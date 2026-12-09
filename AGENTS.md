@@ -10,3 +10,5 @@ Lire README et docs avant toute mission. La bible fixe la vision; le cahier des 
 8. Aucun secret, abonnement, fournisseur, collecte de fonds, contrat ou déploiement réel engagé sans validation. Respecter propriété et licences des médias/dépendances.
 9. Mettre à jour docs/ADR/roadmap et rapport de PR (objectif, changements, tests, risques, rollback, reste à faire).
 10. Pas d'écriture NOMADE ni autre mémoire externe sans consentement distinct. Aucun développement applicatif avant issue et cadrage de la phase correspondante.
+
+11. Respecter le panier mono-boutique par défaut et l'éligibilité serveur de toute commande multi-boutiques; ne jamais inventer de partenaire, tarif ni capacité. Lire docs/LOGISTIQUE.md avant toute mission logistique.

@@ -16,3 +16,6 @@ Tests avec producteurs peu numériques, acheteurs, professionnels et support; me
 
 ## Mise à jour v1.0
 Direction des trois illustrations approuvée. Voir [charte graphique](CHARTE-GRAPHIQUE.md), [interfaces](INTERFACES.md) et [design system](../design/README.md) pour les spécifications normatives de conception; les anciens éléments candidats restent historiques.
+
+## Panier et choix de livraison
+Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution logistique éligible est proposée par le serveur. Une livraison consolidée nécessite une capacité confirmée et un tarif explicite; les expéditions séparées sont proposées uniquement si autorisées et chiffrées, avec accord explicite du client. Sans solution compatible, conserver le panier mono-boutique. Afficher regroupement par boutique, frais totaux et détaillés, nombre de livraisons, délais estimés et créneaux. Ne pas vider le panier sans confirmation. En consolidation, suivi par sous-commande et étape globale, signalement des retards et choix explicite avant expédition partielle.

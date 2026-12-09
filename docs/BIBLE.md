@@ -21,3 +21,6 @@ Mobile first, FR/AR, RTL, faible débit, prix DZD, pas de frais cachés, pas de 
 Volume de ventes livrées et réglées avec satisfaction mesurable; suivre simultanément la marge contributive, le réachat et la qualité des vendeurs. GMV n'est pas le revenu Mentouji.
 ## Hors périmètre initial
 Export, entrepôts propres, crédit, portefeuille monétaire interne, chaîne du froid et déploiement national immédiat. Les futures extensions nécessitent validation et ressources.
+
+## Décision logistique validée
+Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution logistique éligible est proposée par le serveur. Une livraison consolidée nécessite une capacité confirmée et un tarif explicite; les expéditions séparées sont proposées uniquement si autorisées et chiffrées, avec accord explicite du client. Sans solution compatible, conserver le panier mono-boutique. Mentouji Hub peut être exploité par un partenaire; aucun entrepôt propre obligatoire.

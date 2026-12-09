@@ -186,7 +186,10 @@
         "quantites",
         "prix",
         "remises",
-        "frais estimes"
+        "frais estimes",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "modifier",
@@ -214,7 +217,10 @@
         "livraison",
         "paiement",
         "total",
-        "conditions"
+        "conditions",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "confirmer"
@@ -241,7 +247,10 @@
         "statuts",
         "expedition",
         "paiement",
-        "total"
+        "total",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "suivre",
@@ -805,7 +814,10 @@
         "HT",
         "taxes applicables",
         "TTC",
-        "facture"
+        "facture",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "suivre",
@@ -1148,7 +1160,10 @@
         "capacites",
         "zones",
         "tarifs",
-        "statut autorisation"
+        "statut autorisation",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "configurer",
@@ -1175,7 +1190,10 @@
         "wilayas",
         "communes",
         "eligibilite",
-        "feature flags"
+        "feature flags",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
       ],
       "actions": [
         "planifier",
@@ -1397,6 +1415,61 @@
         "ready"
       ],
       "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-12",
+      "experience": "backoffice",
+      "title": "Hubs et consolidation",
+      "role": "ADMIN|MANAGER",
+      "scope": "permission explicite et périmètre",
+      "data": [
+        "hubs",
+        "colis entrants",
+        "lots",
+        "réceptions",
+        "expédition finale"
+      ],
+      "actions": [
+        "contrôler",
+        "consolider",
+        "signaler incident"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "P1/P2 selon qualification"
+    },
+    {
+      "id": "ADM-13",
+      "experience": "backoffice",
+      "title": "Tournées et capacités",
+      "role": "ADMIN|MANAGER",
+      "scope": "permission explicite et périmètre",
+      "data": [
+        "zones",
+        "créneaux",
+        "capacités",
+        "collectes"
+      ],
+      "actions": [
+        "planifier",
+        "affecter",
+        "suspendre"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "P1/P2 selon qualification"
     }
   ]
 }

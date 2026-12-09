@@ -31,3 +31,6 @@ Chaque décision consigne date, statut, auteur, options, justification, impacts 
 
 ## Complément validé
 Administration dynamique des paramètres métier et démarrage Vercel/Supabase selon conditions d'usage; voir [CONFIGURATION.md](CONFIGURATION.md). La direction artistique des trois concepts est approuvée; tokens précis et logo final restent à valider.
+
+## Décision validée — D-V5
+Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution logistique éligible est proposée par le serveur. Une livraison consolidée nécessite une capacité confirmée et un tarif explicite; les expéditions séparées sont proposées uniquement si autorisées et chiffrées, avec accord explicite du client. Sans solution compatible, conserver le panier mono-boutique. Moteur commun B2C/B2B et pilotage admin. Les tournées, hubs et modes sont à activer progressivement. Partenaires, tarifs, capacité, conditions alimentaires et encaissement restent ouverts; aucun contrat conclu.

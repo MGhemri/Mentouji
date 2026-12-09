@@ -14,7 +14,7 @@ Version 0.1. P0 = pilote indispensable; P1 = extension proche; P2 = cible. Chaqu
 - BUY-01 P0: accueil, recherche, détails, boutique, panier mono-vendeur, adresse, devis livraison, récapitulatif complet, validation, historique, suivi.
 - BUY-02 P0: annulation selon état, demande de retour/litige, assistance, notifications transactionnelles et préférences.
 - BUY-03 P1: favoris, suivi producteurs, avis uniquement sur achat livré, modération, promotions non trompeuses.
-- BUY-04 P1: panier multi-vendeur avec sous-commandes indépendantes et frais explicites, aucun statut global trompeur.
+- BUY-04 P1: panier multi-boutiques uniquement si solution logistique éligible, sous-commandes indépendantes et frais explicites, aucun statut global trompeur.
 ## Application vendeur + portail web
 - SEL-01 P0: onboarding assisté ou autonome, boutique, ajout/modification produits, photos compressées, stock, prix et disponibilité.
 - SEL-02 P0: commandes, acceptation/refus motivé, préparation, bordereau et suivi; alertes et historique.
@@ -37,3 +37,6 @@ B2B-01 P0: dossier professionnel, catalogue autorisé, devis simple, commande et
 - NFR-06: clients Android/iOS envisagés, plateformes et versions minimales à arbitrer selon budget et parc réel. Android prioritaire proposé; aucun engagement de calendrier.
 ## Acceptation globale
 Un acheteur passe commande, vendeur prépare, transporteur livre, preuve d'encaissement rapprochée, commission calculée une seule fois, relevé vendeur correct, support peut traiter un incident sans accéder aux données non autorisées. Tous les états d'échec sont testés. Aucun lancement réel sans validation conformité, transport et encaissement.
+
+## LOG-01 à LOG-05 — logistique commune
+LOG-01 P0: panier mono-boutique, plusieurs références compatibles, devis serveur. LOG-02 P1: panier multi-boutiques sous éligibilité B2C/B2B, sous-commandes par boutique, choix explicite entre modes disponibles. LOG-03 P1: collecte, hub partenaire, réception par lot, consolidation et livraison finale. LOG-04 P1: règles administrables, coûts complets, exceptions et remboursement partiel. LOG-05 P2: tournées programmées mutualisant plusieurs clients et retrait partenaire. Voir LOGISTIQUE.md.

@@ -12,3 +12,6 @@ Loading: skeleton stable; empty: explication + CTA pertinent; error: message loc
 Mobile portrait prioritaire pour achats et vendeur; tablette/desktop utilisent panneaux et tables. Pas de scroll horizontal sauf tableau explicitement prévu. RTL complet: alignements logiques, retour directionnel inversé, nombres/identifiants isolés bidi, images et logos non retournés. Tous textes UI via clés i18n FR/AR; aucun texte métier dans images. Tester libellés longs, clavier, zoom 200%, contraste et lecteur écran.
 ## Critères de recette design
 Pour chaque écran: référence ID, rôle, priorité, maquette FR/AR, données normales/vides/erreur, actions et permissions, responsive, contraste, tests d'accessibilité et preuve visuelle. Les maquettes validées ne remplacent pas les règles métier. Les données de démonstration sont fictives et isolées de la production.
+
+## Parcours logistique
+Panier par boutique, sélection de modes éligibles et prix complet, créneaux, suivi des sous-commandes et consolidation, incidents et choix de résolution. Back-office: hubs, couverture, capacité, tournées, réception et rapprochement; accès par permission et périmètre. Aucun mode groupé affiché comme disponible sans validation serveur.

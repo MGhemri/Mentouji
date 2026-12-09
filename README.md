@@ -21,3 +21,6 @@ Version documentaire 0.1 — 9 décembre 2026. Les hypothèses ne constituent pa
 - [Charte graphique](docs/CHARTE-GRAPHIQUE.md)
 - [Interfaces](docs/INTERFACES.md)
 - [Configuration et infrastructure](docs/CONFIGURATION.md)
+
+## Logistique
+- [Mentouji Logistics et Hub](docs/LOGISTIQUE.md) : livraison directe, consolidation B2C/B2B et tournées programmées.

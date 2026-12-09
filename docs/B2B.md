@@ -17,3 +17,6 @@ Brief budget/unité, quantités, personnalisation, date, échantillon, compositi
 Prospect identifié > contacté > qualifié > dossier > actif > première commande > récurrent/perdu. Responsable, prochaines actions, consentement de contact, historique et motif perte. Manager voit uniquement ses équipes. Mesurer conversion, délai premier achat, volume livré, rétention, impayés et marge.
 ## Recette
 Devis expiré/refusé, prix réservé au bon professionnel, MOQ invalide, offre concurrente inaccessible, attribution unique malgré double clic, récurrence sans doublon, annulation partielle et rapprochement par fournisseur.
+
+## Logistique commune B2C/B2B
+Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution logistique éligible est proposée par le serveur. Une livraison consolidée nécessite une capacité confirmée et un tarif explicite; les expéditions séparées sont proposées uniquement si autorisées et chiffrées, avec accord explicite du client. Sans solution compatible, conserver le panier mono-boutique. Le B2B conserve devis, volumes, contrats et exigences spécifiques. Les sous-commandes et relevés restent indépendants. La consolidation ne garantit pas un prix inférieur ni un paiement unique.
