@@ -12,3 +12,5 @@ Lire README et docs avant toute mission. La bible fixe la vision; le cahier des 
 10. Pas d'écriture NOMADE ni autre mémoire externe sans consentement distinct. Aucun développement applicatif avant issue et cadrage de la phase correspondante.
 
 11. Respecter le panier mono-boutique par défaut et l'éligibilité serveur de toute commande multi-boutiques; ne jamais inventer de partenaire, tarif ni capacité. Lire docs/LOGISTIQUE.md avant toute mission logistique.
+
+12. Utiliser exclusivement les logos officiels de design/logos; ne pas recréer les marques. Lire docs/CHARTE-GRAPHIQUE.md et design/tokens.json. Lancer uniquement les missions approuvées; aucun service payant ou production sans accord.

@@ -1,5 +1,5 @@
 # Référentiel des interfaces v1.0
-L'inventaire machine-readable [screens.json](../design/screens.json) décrit les écrans, champs, actions et périmètres. Il couvre 51 écrans conceptuels; les priorités du cahier des charges restent applicables. Deux applications mobiles, Business comme expérience du compte professionnel dans l'application acheteur. Web responsive et back-office partagé.
+L'inventaire machine-readable [screens.json](../design/screens.json) décrit les écrans, champs, actions et périmètres. Il couvre 53 écrans conceptuels; les priorités du cahier des charges restent applicables. Deux applications mobiles, Business comme expérience du compte professionnel dans l'application acheteur. Web responsive et back-office partagé.
 ## Contrats transverses
 Tous les montants sont DZD exacts en centimes côté serveur; rendu localisé DA/دج, sans faux taux de TVA. Quantité et unité explicites (L, kg, g, pièce). Dates locales Africa/Algiers affichées, UTC stocké. Identifiants opaques. Aucun calcul financier de référence côté client; afficher résultats API avec détail. Toute action sensible attend confirmation serveur, requête idempotente et statut réel. Prix et commission figés à la commande. Les illustrations contiennent des chiffres incohérents ou fictifs: ne jamais les reproduire comme transactions.
 ## Navigation et parcours
@@ -15,3 +15,5 @@ Pour chaque écran: référence ID, rôle, priorité, maquette FR/AR, données n
 
 ## Parcours logistique
 Panier par boutique, sélection de modes éligibles et prix complet, créneaux, suivi des sous-commandes et consolidation, incidents et choix de résolution. Back-office: hubs, couverture, capacité, tournées, réception et rapprochement; accès par permission et périmètre. Aucun mode groupé affiché comme disponible sans validation serveur.
+
+Le référentiel d'identité officiel est design/logos; conserver les accents Public vert, Pro or, Business bleu.

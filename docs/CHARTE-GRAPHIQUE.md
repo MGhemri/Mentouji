@@ -1,8 +1,9 @@
 # Charte graphique Mentouji v1.0
 ## Direction approuvée
 Terroir algérien contemporain, authentique, chaleureux, premium accessible. Identité commune aux expériences Public, Pro, Business, web et back-office. Palette olive, terre cuite, or du terroir, crème et sable; photos de produits et paysages réels; typographie éditoriale à empattements, interface sans empattements. Conserver l'esprit des trois mockups approuvés.
-## Logo
-Symbole circulaire paysage: montagnes, soleil doré, champs cultivés, architecture locale, mot Mentouji en vert olive, منتوجي en terre cuite. Pro avec suffixe distinctif terre cuite, Business avec suffixe terre cuite, arabe منتوجي برو / منتوجي للأعمال. Prévoir variantes bilingue, horizontale, compacte, monochrome, icône seule et fond sombre. Zone de protection proposée 1/4 diamètre symbole; ne pas étirer, recolorer arbitrairement, placer sur fond illisible. Fichiers SVG finaux, favicon et icônes stores restent à produire et valider.
+## Identité officielle — décision du 10 décembre 2026
+Les PNG fournis par le propriétaire dans [design/logos](../design/logos/) remplacent le symbole paysager initial: M stylisé, feuille et champs. Public vert, Pro or, Business bleu. L'ambiance olive/terre cuite/crème des interfaces demeure; les accents de marque ne remplacent pas les couleurs sémantiques. Utiliser les fichiers officiels sans redessin ni déformation. Les anciennes illustrations sont des références de composition UI, pas de logo. Business demeure un espace du client acheteur, pas une troisième app obligatoire. Les couleurs exactes des logos, transparence, marges, résolution et adaptation stores doivent être contrôlées avant intégration; aucun SVG final n'est présumé disponible.
+
 ## Palette normalisée proposée
 | Token | HEX | Usage |
 |---|---|---|

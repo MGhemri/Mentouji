@@ -24,3 +24,7 @@ Version documentaire 0.1 — 9 décembre 2026. Les hypothèses ne constituent pa
 
 ## Logistique
 - [Mentouji Logistics et Hub](docs/LOGISTIQUE.md) : livraison directe, consolidation B2C/B2B et tournées programmées.
+
+## Développement
+- [Logos officiels](design/logos/README.md)
+- [Mission initiale E1](docs/MISSION-CLAUDE-E1.md)
