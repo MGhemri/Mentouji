@@ -15,3 +15,9 @@ Projet en cadrage, aucun service opérationnel annoncé. Deux applications mobil
 - [Règles de contribution](AGENTS.md).
 
 Version documentaire 0.1 — 9 décembre 2026. Les hypothèses ne constituent pas des engagements commerciaux. Aucun secret ni donnée personnelle ne doit être publié dans ce dépôt public.
+
+## Référentiel graphique v1.0
+- [Design system](design/README.md)
+- [Charte graphique](docs/CHARTE-GRAPHIQUE.md)
+- [Interfaces](docs/INTERFACES.md)
+- [Configuration et infrastructure](docs/CONFIGURATION.md)

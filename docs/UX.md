@@ -13,3 +13,6 @@ Admin: pilotage, modération, comptes, finances, configuration, audit. Manager: 
 FR/AR dès P0, RTL sur écrans arabes, contenu bilingue avec fallback signalé, recherche translittérations à tester, DZD, dates locales, numéros algériens validés sans hypothèse de longueur rigide avant référentiel. Contrastes, lecteurs écran, focus visible, cibles tactiles, erreurs associées aux champs, pas d'information par couleur seule. Réseau lent: images optimisées, skeleton et états vide/erreur/retry; aucune perte de brouillon.
 ## Recette UX
 Tests avec producteurs peu numériques, acheteurs, professionnels et support; mesurer réussite sans assistance, temps de publication produit, checkout et compréhension commission. Prototypes à valider avant développement; aucune maquette n'est encore approuvée.
+
+## Mise à jour v1.0
+Direction des trois illustrations approuvée. Voir [charte graphique](CHARTE-GRAPHIQUE.md), [interfaces](INTERFACES.md) et [design system](../design/README.md) pour les spécifications normatives de conception; les anciens éléments candidats restent historiques.

@@ -28,3 +28,6 @@ Vérifier textes en vigueur et modifications auprès des sources officielles et 
 - R10 dépôt public: aucun secret, données personnelles ou conditions confidentielles; propriétaire décide de la visibilité et de la licence.
 ## Gouvernance
 Chaque décision consigne date, statut, auteur, options, justification, impacts et liens issues/PR. Les décisions non validées restent des propositions. Les seuils et tarifs réels pourront être conservés dans un espace privé approuvé.
+
+## Complément validé
+Administration dynamique des paramètres métier et démarrage Vercel/Supabase selon conditions d'usage; voir [CONFIGURATION.md](CONFIGURATION.md). La direction artistique des trois concepts est approuvée; tokens précis et logo final restent à valider.
