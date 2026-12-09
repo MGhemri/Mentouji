@@ -1,0 +1,1475 @@
+{
+  "version": "1.0.0",
+  "note": "Référentiel de conception, pas un contrat API ni une liste de fonctionnalités déjà implémentées.",
+  "navigation": {
+    "public": [
+      "Accueil",
+      "Explorer",
+      "Panier",
+      "Commandes",
+      "Profil"
+    ],
+    "pro": [
+      "Accueil",
+      "Commandes",
+      "Produits",
+      "Finances",
+      "Profil"
+    ],
+    "business": [
+      "Accueil",
+      "Explorer",
+      "Devis",
+      "Commandes",
+      "Compte"
+    ],
+    "backoffice": [
+      "Dashboard",
+      "CRM",
+      "Opérations",
+      "Support",
+      "Configuration"
+    ]
+  },
+  "screens": [
+    {
+      "id": "PUB-01",
+      "experience": "public",
+      "title": "Accueil",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "bannières",
+        "categories",
+        "regions",
+        "produits",
+        "producteurs"
+      ],
+      "actions": [
+        "rechercher",
+        "explorer",
+        "ouvrir produit"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-02",
+      "experience": "public",
+      "title": "Recherche et filtres",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "query",
+        "categorie",
+        "region",
+        "prix",
+        "disponibilite",
+        "pagination"
+      ],
+      "actions": [
+        "filtrer",
+        "trier"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-03",
+      "experience": "public",
+      "title": "Fiche produit",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "sku",
+        "photos",
+        "nom",
+        "origine",
+        "producteur",
+        "prix",
+        "unite",
+        "stock",
+        "allergenes",
+        "preuves",
+        "avis"
+      ],
+      "actions": [
+        "quantite",
+        "ajouter",
+        "partager"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-04",
+      "experience": "public",
+      "title": "Passeport produit",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "origine",
+        "lot",
+        "methode",
+        "preuves publiques",
+        "niveau verification"
+      ],
+      "actions": [
+        "consulter",
+        "signaler"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-05",
+      "experience": "public",
+      "title": "Boutique producteur",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "profil",
+        "region",
+        "produits",
+        "avis autorises"
+      ],
+      "actions": [
+        "suivre",
+        "acheter"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-06",
+      "experience": "public",
+      "title": "Panier",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "lignes",
+        "quantites",
+        "prix",
+        "remises",
+        "frais estimes",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "modifier",
+        "supprimer",
+        "continuer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-07",
+      "experience": "public",
+      "title": "Checkout",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "adresse",
+        "livraison",
+        "paiement",
+        "total",
+        "conditions",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "confirmer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-08",
+      "experience": "public",
+      "title": "Commandes et détail",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "reference",
+        "lignes figées",
+        "statuts",
+        "expedition",
+        "paiement",
+        "total",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "suivre",
+        "annuler si eligible"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-09",
+      "experience": "public",
+      "title": "Favoris et avis",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "produits suivis",
+        "achats eligibles",
+        "avis"
+      ],
+      "actions": [
+        "retirer",
+        "evaluer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-10",
+      "experience": "public",
+      "title": "Profil et assistance",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "coordonnees",
+        "adresses",
+        "consentements",
+        "tickets"
+      ],
+      "actions": [
+        "modifier",
+        "ouvrir ticket",
+        "fermer compte"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-11",
+      "experience": "public",
+      "title": "Connexion et inscription",
+      "role": "BUYER",
+      "scope": "public",
+      "data": [
+        "identifiants",
+        "langue",
+        "consentements"
+      ],
+      "actions": [
+        "inscrire",
+        "connecter",
+        "recuperer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PUB-12",
+      "experience": "public",
+      "title": "Notifications",
+      "role": "BUYER",
+      "scope": "owner",
+      "data": [
+        "evenements",
+        "lecture",
+        "preferences"
+      ],
+      "actions": [
+        "ouvrir",
+        "marquer lu"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-01",
+      "experience": "pro",
+      "title": "Dashboard",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "ventes",
+        "commandes a preparer",
+        "CA",
+        "net",
+        "stock faible",
+        "periode"
+      ],
+      "actions": [
+        "filtrer",
+        "ouvrir commande"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-02",
+      "experience": "pro",
+      "title": "Commandes",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "references",
+        "statuts",
+        "dates",
+        "montants",
+        "actions permises"
+      ],
+      "actions": [
+        "filtrer",
+        "accepter",
+        "refuser"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-03",
+      "experience": "pro",
+      "title": "Préparation et expédition",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "lignes",
+        "quantites",
+        "adresse minimale autorisee",
+        "bordereau",
+        "transport"
+      ],
+      "actions": [
+        "preparer",
+        "expedier"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-04",
+      "experience": "pro",
+      "title": "Catalogue",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "sku",
+        "photo",
+        "prix",
+        "stock",
+        "publication"
+      ],
+      "actions": [
+        "ajouter",
+        "modifier",
+        "archiver"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-05",
+      "experience": "pro",
+      "title": "Éditeur produit",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "nom FR/AR",
+        "description",
+        "origine",
+        "categorie",
+        "unite",
+        "photos",
+        "preuves",
+        "allergenes"
+      ],
+      "actions": [
+        "brouillon",
+        "soumettre"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-06",
+      "experience": "pro",
+      "title": "Stocks et lots",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "quantite disponible",
+        "reservee",
+        "lot",
+        "dates",
+        "mouvements"
+      ],
+      "actions": [
+        "ajuster avec motif"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-07",
+      "experience": "pro",
+      "title": "Finances",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "brut",
+        "commission",
+        "frais",
+        "net",
+        "reversement",
+        "periode"
+      ],
+      "actions": [
+        "exporter",
+        "consulter relevé"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-08",
+      "experience": "pro",
+      "title": "Boutique et vérification",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "identite",
+        "region",
+        "documents privés",
+        "statut"
+      ],
+      "actions": [
+        "soumettre",
+        "modifier"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-09",
+      "experience": "pro",
+      "title": "B2B offres et devis",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "paliers",
+        "MOQ",
+        "capacite",
+        "RFQ",
+        "offres propres"
+      ],
+      "actions": [
+        "proposer",
+        "reviser"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-10",
+      "experience": "pro",
+      "title": "Récoltes et promotions",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "capacite",
+        "dates",
+        "conditions",
+        "remises"
+      ],
+      "actions": [
+        "publier si active"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-11",
+      "experience": "pro",
+      "title": "Support et avis",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "tickets propres",
+        "avis produits"
+      ],
+      "actions": [
+        "repondre",
+        "escalader"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "PRO-12",
+      "experience": "pro",
+      "title": "Notifications et profil",
+      "role": "SELLER",
+      "scope": "store",
+      "data": [
+        "preferences",
+        "langue",
+        "session"
+      ],
+      "actions": [
+        "modifier",
+        "se deconnecter"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-01",
+      "experience": "business",
+      "title": "Accueil sourcing",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "categories",
+        "offres B2B",
+        "fournisseurs",
+        "reapprovisionnement"
+      ],
+      "actions": [
+        "chercher",
+        "demander devis"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-02",
+      "experience": "business",
+      "title": "Catalogue professionnel",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "sku",
+        "unite",
+        "MOQ",
+        "paliers",
+        "prix autorises",
+        "capacite"
+      ],
+      "actions": [
+        "filtrer",
+        "quantite"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-03",
+      "experience": "business",
+      "title": "Demande de devis",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "produit",
+        "quantite",
+        "qualite",
+        "lieu",
+        "date",
+        "frequence"
+      ],
+      "actions": [
+        "brouillon",
+        "envoyer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-04",
+      "experience": "business",
+      "title": "Comparatif des offres",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "versions",
+        "prix complet",
+        "MOQ",
+        "delai",
+        "validite",
+        "conformite"
+      ],
+      "actions": [
+        "comparer",
+        "accepter version"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-05",
+      "experience": "business",
+      "title": "Commande professionnelle",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "reference",
+        "statuts",
+        "lignes",
+        "HT",
+        "taxes applicables",
+        "TTC",
+        "facture",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "suivre",
+        "telecharger"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-06",
+      "experience": "business",
+      "title": "Réapprovisionnement",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "historique",
+        "sku",
+        "prix actuels",
+        "stock"
+      ],
+      "actions": [
+        "recommander"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-07",
+      "experience": "business",
+      "title": "Contrats récurrents",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "periode",
+        "volume",
+        "prix",
+        "conditions",
+        "prochaines echeances"
+      ],
+      "actions": [
+        "proposer",
+        "suspendre selon contrat"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-08",
+      "experience": "business",
+      "title": "Coffrets et sourcing collectif",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "brief",
+        "quantite",
+        "budget",
+        "composition",
+        "propositions"
+      ],
+      "actions": [
+        "soumettre",
+        "valider devis"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-09",
+      "experience": "business",
+      "title": "Compte entreprise",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "raison sociale",
+        "justificatifs",
+        "adresses",
+        "membres autorises"
+      ],
+      "actions": [
+        "modifier",
+        "inviter si habilite"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "BIZ-10",
+      "experience": "business",
+      "title": "Support et notifications",
+      "role": "BUSINESS_BUYER",
+      "scope": "organization",
+      "data": [
+        "tickets",
+        "evenements",
+        "preferences"
+      ],
+      "actions": [
+        "ouvrir ticket",
+        "consulter"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-01",
+      "experience": "backoffice",
+      "title": "Dashboard global",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "GMV",
+        "commissions acquises/encaissées",
+        "retours",
+        "ventes",
+        "territoires"
+      ],
+      "actions": [
+        "filtrer",
+        "export audite"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-02",
+      "experience": "backoffice",
+      "title": "Comptes et rôles",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "utilisateurs",
+        "roles",
+        "scopes",
+        "statuts"
+      ],
+      "actions": [
+        "inviter",
+        "revoquer",
+        "attribuer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-03",
+      "experience": "backoffice",
+      "title": "Validation vendeurs et pros",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "dossiers",
+        "preuves privées",
+        "historique"
+      ],
+      "actions": [
+        "valider",
+        "refuser",
+        "suspendre"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-04",
+      "experience": "backoffice",
+      "title": "Catalogue et modération",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "produits",
+        "categories",
+        "signalements",
+        "lot"
+      ],
+      "actions": [
+        "moderer",
+        "retirer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-05",
+      "experience": "backoffice",
+      "title": "Opérations et livraison",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "commandes",
+        "colis",
+        "statuts",
+        "incidents"
+      ],
+      "actions": [
+        "escalader",
+        "corriger par evenement"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-06",
+      "experience": "backoffice",
+      "title": "Finances",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "ledger",
+        "rapprochement",
+        "reversements",
+        "ecarts"
+      ],
+      "actions": [
+        "preparer",
+        "approuver selon separation"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-07",
+      "experience": "backoffice",
+      "title": "Configuration commissions",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "regles",
+        "priorite",
+        "assiette",
+        "dates",
+        "versions"
+      ],
+      "actions": [
+        "simuler",
+        "approuver",
+        "publier"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-08",
+      "experience": "backoffice",
+      "title": "Configuration livraison/paiements",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "prestataires",
+        "capacites",
+        "zones",
+        "tarifs",
+        "statut autorisation",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "configurer",
+        "tester",
+        "activer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-09",
+      "experience": "backoffice",
+      "title": "Territoires et modules",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "wilayas",
+        "communes",
+        "eligibilite",
+        "feature flags",
+        "modes logistiques eligibles",
+        "devis et frais détaillés",
+        "sous-commandes et suivi si applicable"
+      ],
+      "actions": [
+        "planifier",
+        "activer",
+        "rollback"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-10",
+      "experience": "backoffice",
+      "title": "Conformité",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "documents",
+        "versions",
+        "exigences",
+        "approbations"
+      ],
+      "actions": [
+        "publier",
+        "exiger consentement"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-11",
+      "experience": "backoffice",
+      "title": "Audit",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "permission",
+      "data": [
+        "acteur",
+        "action",
+        "scope",
+        "motif",
+        "horodatage"
+      ],
+      "actions": [
+        "filtrer",
+        "export audite"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "MGR-01",
+      "experience": "backoffice",
+      "title": "Supervision équipe",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "team",
+      "data": [
+        "objectifs",
+        "conversion",
+        "portefeuilles",
+        "SLA"
+      ],
+      "actions": [
+        "affecter",
+        "escalader"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "MGR-02",
+      "experience": "backoffice",
+      "title": "Dossiers et litiges",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "team",
+      "data": [
+        "dossiers",
+        "tickets",
+        "delegations"
+      ],
+      "actions": [
+        "valider si delegue"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "CRM-01",
+      "experience": "backoffice",
+      "title": "Pipeline vendeurs et B2B",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "assigned",
+      "data": [
+        "prospects",
+        "etapes",
+        "responsable",
+        "prochaine action"
+      ],
+      "actions": [
+        "qualifier",
+        "relancer"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "CRM-02",
+      "experience": "backoffice",
+      "title": "Fiche prospect",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "assigned",
+      "data": [
+        "coordonnees autorisees",
+        "consentement",
+        "activites"
+      ],
+      "actions": [
+        "noter",
+        "planifier"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "CRM-03",
+      "experience": "backoffice",
+      "title": "Support",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "assigned",
+      "data": [
+        "ticket",
+        "priorite",
+        "SLA",
+        "conversation",
+        "preuves"
+      ],
+      "actions": [
+        "repondre",
+        "escalader"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "CRM-04",
+      "experience": "backoffice",
+      "title": "Onboarding assisté",
+      "role": "ADMIN|MANAGER|COMMERCIAL",
+      "scope": "assigned",
+      "data": [
+        "dossier",
+        "statut",
+        "documents autorises"
+      ],
+      "actions": [
+        "aider",
+        "soumettre"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "voir exigences P0/P1/P2; pas de mise en production automatique"
+    },
+    {
+      "id": "ADM-12",
+      "experience": "backoffice",
+      "title": "Hubs et consolidation",
+      "role": "ADMIN|MANAGER",
+      "scope": "permission explicite et périmètre",
+      "data": [
+        "hubs",
+        "colis entrants",
+        "lots",
+        "réceptions",
+        "expédition finale"
+      ],
+      "actions": [
+        "contrôler",
+        "consolider",
+        "signaler incident"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "P1/P2 selon qualification"
+    },
+    {
+      "id": "ADM-13",
+      "experience": "backoffice",
+      "title": "Tournées et capacités",
+      "role": "ADMIN|MANAGER",
+      "scope": "permission explicite et périmètre",
+      "data": [
+        "zones",
+        "créneaux",
+        "capacités",
+        "collectes"
+      ],
+      "actions": [
+        "planifier",
+        "affecter",
+        "suspendre"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "error",
+        "offline",
+        "forbidden",
+        "ready"
+      ],
+      "delivery": "P1/P2 selon qualification"
+    }
+  ]
+}
