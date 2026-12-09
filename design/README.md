@@ -7,3 +7,6 @@ Direction artistique approuvée par le propriétaire le 9 décembre 2026 sur tro
 - [Références visuelles](references/README.md)
 - [Configuration et infrastructure](../docs/CONFIGURATION.md)
 Les données sont fictives. Business reste une expérience de l'application acheteur, distincte visuellement, sauf décision explicite d'une troisième application. Les fichiers JSON sont des données de conception, non du code applicatif.
+
+## Identité finale approuvée
+Utiliser [logos officiels](logos/README.md). Les concepts initiaux restent des références UI; tokens v1.1 et inventaire de 53 écrans.

@@ -34,3 +34,6 @@ Administration dynamique des paramètres métier et démarrage Vercel/Supabase s
 
 ## Décision validée — D-V5
 Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution logistique éligible est proposée par le serveur. Une livraison consolidée nécessite une capacité confirmée et un tarif explicite; les expéditions séparées sont proposées uniquement si autorisées et chiffrées, avec accord explicite du client. Sans solution compatible, conserver le panier mono-boutique. Moteur commun B2C/B2B et pilotage admin. Les tournées, hubs et modes sont à activer progressivement. Partenaires, tarifs, capacité, conditions alimentaires et encaissement restent ouverts; aucun contrat conclu.
+
+## D-V6 — identité officielle
+Le propriétaire approuve les logos M/feuille/champs et les dépose dans design/logos sur main. Cette décision remplace le logo conceptuel antérieur. Les trois expériences gardent leur cohérence UI et leurs rôles existants.
