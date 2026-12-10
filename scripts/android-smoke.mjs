@@ -55,13 +55,48 @@ const dump = () => {
   return nodes;
 };
 const has = (nodes, s) => nodes.filter((n) => n.text.includes(s) || n.desc.includes(s));
+// Boîtes de dialogue système (« <app système> ne répond pas ») : cause réelle du délai constaté en CI (écran du lanceur
+// Pixel Launcher au premier plan, l'app étant vivante derrière). On les ferme, puis on relance l'app si elle n'a plus le focus.
+const ANR_RE = /isn't responding|ne répond pas|لا يستجيب/i;
+const dismissSystemDialogs = (nodes) => {
+  if (!nodes.some((n) => ANR_RE.test(n.text) || ANR_RE.test(n.desc))) return false;
+  const wait = nodes.find((n) => /^(wait|attendre|انتظار)$/i.test(n.text.trim()));
+  if (wait) tap(wait);
+  else adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  results.dismissedDialogs = (results.dismissedDialogs ?? 0) + 1;
+  return true;
+};
+const focusedOnApp = () => {
+  try {
+    return adb("shell", "dumpsys", "window")
+      .split("\n")
+      .some((l) => /mCurrentFocus/.test(l) && l.includes(pkg));
+  } catch {
+    return false;
+  }
+};
 const waitFor = async (pred, what, timeoutMs = 60000) => {
   const t0 = Date.now();
   let nodes = [];
+  let relaunched = 0;
   while (Date.now() - t0 < timeoutMs) {
     try {
       nodes = dump();
       if (pred(nodes)) return nodes;
+      if (dismissSystemDialogs(nodes)) {
+        await sleep(1000);
+        continue;
+      }
+      // L'app est vivante mais pas au premier plan depuis un moment : la ramener (au plus 3 fois).
+      if (
+        Date.now() - t0 > 20000 * (relaunched + 1) &&
+        relaunched < 3 &&
+        alive() &&
+        !focusedOnApp()
+      ) {
+        relaunched++;
+        adb("shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1");
+      }
     } catch {
       /* UI pas prête */
     }
@@ -69,13 +104,45 @@ const waitFor = async (pred, what, timeoutMs = 60000) => {
   }
   check(`attente : ${what}`, false, "délai dépassé");
   try {
-    console.log("--- diagnostic : processus vivant =", alive());
-    console.log("--- diagnostic : textes à l'écran =", JSON.stringify(dump().map((n) => n.text || n.desc).filter(Boolean).slice(0, 30)));
-    console.log("--- diagnostic : logcat (erreurs et ReactNativeJS) ---\n" + adb("logcat", "-d", "-t", "400", "ReactNativeJS:V", "AndroidRuntime:E", "ReactNative:W", "*:E"));
+    console.log(
+      "--- diagnostic : processus vivant =",
+      alive(),
+      "; focus sur l'app =",
+      focusedOnApp(),
+    );
+    const cur = dump();
+    console.log(
+      "--- diagnostic : textes à l'écran =",
+      JSON.stringify(
+        cur
+          .map((n) => n.text || n.desc)
+          .filter(Boolean)
+          .slice(0, 30),
+      ),
+    );
+    writeFileSync(path.join(outDir, "ui-dump.xml"), adb("exec-out", "cat", "/sdcard/ui.xml"));
+    writeFileSync(path.join(outDir, "dumpsys-window.txt"), adb("shell", "dumpsys", "window"));
+    console.log(
+      "--- diagnostic : logcat (erreurs et ReactNativeJS) ---\n" +
+        adb(
+          "logcat",
+          "-d",
+          "-t",
+          "400",
+          "ReactNativeJS:V",
+          "AndroidRuntime:E",
+          "ReactNative:W",
+          "*:E",
+        ),
+    );
   } catch (e) {
     console.log("diagnostic indisponible :", String(e.message));
   }
-  shot(`timeout-${what.replace(/\W+/g, "-")}`);
+  try {
+    shot(`timeout-${what.replace(/\W+/g, "-")}`);
+  } catch {
+    /* capture indisponible */
+  }
   throw new Error(`Délai dépassé : ${what}`);
 };
 const tap = (n) => adb("shell", "input", "tap", String(Math.round(n.cx)), String(Math.round(n.cy)));

@@ -30,7 +30,7 @@ jobs:
   android:
     name: Android émulateur (${{ matrix.app }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -76,11 +76,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Smoke test sur émulateur
+        # Borne dure : un émulateur qui ne se termine pas ne doit jamais bloquer la file (cause d'un blocage de 37 min constaté).
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # Image AOSP sans services Google : pas d'assistant ni de Pixel Launcher qui monopolisent le CPU et déclenchent
+          # des boîtes « ne répond pas » par-dessus l'application.
+          target: default
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           profile: pixel_6
           disable-animations: true
           script: |
