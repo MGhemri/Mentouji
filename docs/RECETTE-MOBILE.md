@@ -37,17 +37,23 @@ cd ../.. && node scripts/android-smoke.mjs dz.mentouji.app smoke-out/buyer-mobil
 
 Alternative interactive : `pnpm --filter @mentouji/buyer-mobile exec expo start` puis Expo Go / appareil, à parcourir à la main avec la même liste.
 
-## 3. iOS — **non exécuté**
+## 3. iOS — simulateur sur runner macOS GitHub (gratuit pour un dépôt public)
+Workflow `.github/workflows/mobile-smoke-ios.yml`, script `scripts/ios-smoke.sh` : `expo prebuild`, `pod install`, `xcodebuild` Release pour simulateur (sans signature), installation, démarrage, vérification que l'application reste active 12 s, captures sur le plus petit et le plus grand iPhone disponibles. **Exécuté et vert** pour les deux apps.
 
-Le simulateur iOS exige un runner macOS ; les minutes macOS GitHub sont facturées au-delà du quota gratuit (et dépendent de l'offre du dépôt). Par prudence budgétaire il n'est **pas** exécuté ni configuré. Protocole manuel (Mac avec Xcode) :
+**Non exécuté sur iOS** : bascule FR/AR, persistance, RTL natif, navigation (le simulateur ne permet pas de toucher l'écran sans outil UI tiers). Pistes gratuites : XCUITest ou Maestro épinglé ; à traiter en E2.6. Si le dépôt devient privé, les minutes macOS sont facturées : à revérifier avant.
+
+Reproduction locale (Mac avec Xcode) :
 
 ```bash
 cd apps/buyer-mobile && pnpm exec expo prebuild --platform ios --no-install --clean
-pnpm exec expo run:ios --configuration Release     # simulateur iPhone SE puis iPhone 15 Pro Max
+cd ios && pod install && xcodebuild -workspace Mentouji.xcworkspace -scheme Mentouji -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Mêmes points 1 à 6 ; captures via `xcrun simctl io booted screenshot`. Marquer chaque point « non exécuté » tant qu'il n'a pas été fait.
+## 4. Appareils physiques — non exécuté
+Protocole à dérouler à la main sur au moins un Android et un iPhone réels : installation d'un build interne, FR puis AR (RTL), persistance après fermeture forcée, polices, logo, réseau lent/coupé, rotation, tailles d'écran, accessibilité (TalkBack/VoiceOver). Chaque ligne reste « non exécuté » tant qu'elle n'est pas cochée dans la PR.
 
-## 4. Résultats
+## 5. Cause racine des erreurs Gradle/Xcode rencontrées
+`react-native` 0.89 dépassait la matrice Expo SDK 58 (0.88.2) : les gabarits natifs générés par `expo prebuild` ne correspondaient plus (`fabricEnabled` introuvable sous Android, `AppDelegate` non compatible sous iOS). Correction durable : versions alignées sur `expo/bundledNativeModules.json`. Un échec intermittent distinct du portail de plugins Gradle et des boîtes « isn't responding » de l'émulateur CI est absorbé par des tentatives et une tolérance explicites, signalées dans les journaux.
 
-Voir le commentaire de la PR #5 : SHA testé, statut de chaque job, artefacts. Toute ligne non exécutée y est déclarée « non exécuté ».
+## 6. Résultats
+Voir le commentaire de la PR #5 : SHA testé, statut de chaque job, artefacts (captures, `results.json`, `logcat.txt`).
