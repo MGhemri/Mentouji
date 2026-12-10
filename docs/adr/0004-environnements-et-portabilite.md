@@ -11,3 +11,6 @@
 
 ## Conséquences
 La recette E1 est entièrement reproductible hors ligne (PostgreSQL local ou service CI). Une recette staging sur vraie pile Supabase reste à planifier après validation de D06/D07.
+
+## Décision du propriétaire (2026-12-10) — environnements de test
+Supabase distant : **non créé** (le compte gratuit a déjà 2 projets actifs, limite du plan). Recette sur pile Supabase réelle en CI et en local ; Vercel limité à la prévisualisation du front, sans donnée réelle. À rouvrir si un emplacement gratuit est libéré.
