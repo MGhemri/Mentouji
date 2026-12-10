@@ -96,6 +96,7 @@ try {
   adb("shell", "settings", "put", "global", "transition_animation_scale", "0");
   adb("shell", "settings", "put", "global", "animator_duration_scale", "0");
   adb("logcat", "-c");
+  await sleep(30000); // laisser l'émulateur terminer son démarrage (services système)
 
   // 0. Permissions : seul le strict nécessaire, aucune permission dangereuse (caméra, position, contacts, stockage…).
   const pkgInfo = adb("shell", "dumpsys", "package", pkg);
