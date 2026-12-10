@@ -69,12 +69,17 @@ export const handleEmailConfirm = async (
   opts: { defaultNext: string; errorPath: string },
 ) => {
   const url = new URL(request.url);
+  const code = url.searchParams.get("code"); // flux PKCE (lien passant par le serveur d'authentification)
   const tokenHash = url.searchParams.get("token_hash");
   const type = parseOtpType(url.searchParams.get("type"));
   const next = safeRedirectPath(url.searchParams.get("next"), opts.defaultNext);
   const fail = NextResponse.redirect(new URL(opts.errorPath, url.origin), 303);
-  if (!tokenHash || !type) return fail;
   const client = await serverSupabaseFromRequest();
+  if (code) {
+    const { error } = await client.auth.exchangeCodeForSession(code);
+    return error ? fail : NextResponse.redirect(new URL(next, url.origin), 303);
+  }
+  if (!tokenHash || !type) return fail;
   const { error } = await client.auth.verifyOtp({ token_hash: tokenHash, type });
   if (error) return fail;
   return NextResponse.redirect(new URL(next, url.origin), 303);

@@ -126,28 +126,28 @@ describe.skipIf(!enabled)("SSR sur pile réelle (@mentouji/auth-ssr)", () => {
     expect((await clientFor(again).auth.signInWithPassword({ email, password })).error).toBeNull(); // le compte reste utilisable
   });
 
-  it("réinitialisation par e-mail : lien à usage unique, session établie, ancien mot de passe invalidé", async () => {
+  it("réinitialisation par e-mail (flux PKCE) : lien à usage unique, session établie, ancien mot de passe invalidé", async () => {
     const anon = newJar();
-    await clientFor(anon).auth.resetPasswordForEmail(email);
+    await clientFor(anon).auth.resetPasswordForEmail(email, {
+      redirectTo: "http://127.0.0.1:3000/auth/confirm",
+    });
     const mail = await mailTo(email);
-    const m = /token_hash=([^&"'\s]+)&(?:amp;)?type=recovery/.exec(mail.html + mail.text);
+    const m = /href="([^"]*\/auth\/v1\/verify[^"]*)"/.exec(mail.html);
     expect(
       m,
       `lien de récupération absent du courriel : ${(mail.html + mail.text).slice(0, 600)}`,
     ).not.toBeNull();
-    const tokenHash = m![1]!;
-    const session = newJar();
-    const first = await clientFor(session).auth.verifyOtp({
-      token_hash: tokenHash,
-      type: "recovery",
-    });
+    // Le lien passe par GoTrue (/verify) qui redirige vers l'application avec un code PKCE à usage unique.
+    const hop = await fetch(m![1]!.replace(/&amp;/g, "&"), { redirect: "manual" });
+    const location = hop.headers.get("location") ?? "";
+    const code = new URL(location).searchParams.get("code");
+    expect(code, `redirection sans code : ${location}`).not.toBeNull();
+    const session = anon; // le vérificateur PKCE est dans les cookies du client demandeur
+    const first = await clientFor(session).auth.exchangeCodeForSession(code!);
     expect(first.error).toBeNull();
     expect((await resolveSession(clientFor(newJar(session)))).status).toBe("authenticated");
-    const reuse = await clientFor(newJar()).auth.verifyOtp({
-      token_hash: tokenHash,
-      type: "recovery",
-    });
-    expect(reuse.error).not.toBeNull(); // jeton déjà consommé
+    const reuse = await clientFor(newJar()).auth.exchangeCodeForSession(code!);
+    expect(reuse.error).not.toBeNull(); // code déjà consommé / sans vérificateur
     const next = `Mj2-${randomUUID()}`;
     expect((await clientFor(session).auth.updateUser({ password: next })).error).toBeNull();
     expect(
