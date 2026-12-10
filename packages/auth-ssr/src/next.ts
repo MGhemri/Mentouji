@@ -41,7 +41,9 @@ export const refreshSessionProxy = async (request: NextRequest): Promise<NextRes
     },
   });
   await client.auth.getUser(); // vérification serveur + renouvellement du jeton
-  response.headers.set("Cache-Control", "private, no-store");
+  // Jamais de cache partagé pour une réponse liée à une session ; les pages anonymes restent cacheables.
+  if (request.cookies.getAll().some((c) => c.name.startsWith("sb-")))
+    response.headers.set("Cache-Control", "private, no-store");
   return response;
 };
 

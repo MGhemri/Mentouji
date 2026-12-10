@@ -77,6 +77,11 @@ for (const app of APPS) {
       const r = await request.get(`${app.base}/fr`);
       expect(r.headers()["x-frame-options"]).toBe("DENY");
       expect(r.headers()["x-content-type-options"]).toBe("nosniff");
+      const csp = r.headers()["content-security-policy"] ?? "";
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("object-src 'none'");
+      expect(r.headers()["strict-transport-security"]).toContain("max-age=");
       const root = await request.get(`${app.base}/`, { maxRedirects: 0 });
       expect([307, 308]).toContain(root.status());
     });
@@ -152,6 +157,11 @@ for (const app of APPS) {
       const r = await request.get(`${app.base}/fr/connexion`);
       expect(r.headers()["x-frame-options"]).toBe("DENY");
       expect(r.headers()["x-content-type-options"]).toBe("nosniff");
+      const csp = r.headers()["content-security-policy"] ?? "";
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(csp).toContain("object-src 'none'");
+      expect(r.headers()["strict-transport-security"]).toContain("max-age=");
     });
   });
 }
