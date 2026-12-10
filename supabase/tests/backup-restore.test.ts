@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import pg from "pg";
@@ -8,7 +8,7 @@ import { as, createDb, type Db } from "./helpers";
 import { buildWorld, type World } from "./fixtures";
 
 /**
- * Sauvegarde ET restauration effectives (pg_dump / pg_restore) : la base restaurée doit être identique en contenu
+ * Sauvegarde ET restauration effectives (pg_dump / psql) : la base restaurée doit être identique en contenu
  * (comptes par table, empreinte du journal d'audit) et conserver RLS, politiques et fonctions utilisables. Données fictives.
  */
 let db: Db;
