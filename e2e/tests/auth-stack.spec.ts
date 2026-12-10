@@ -157,3 +157,16 @@ test("candidature vendeur : formulaire -> brouillon -> soumission, sans privilè
   await expect(page.getByText("Coopérative de test")).toHaveCount(0);
   await expect(page.getByText("Aucune candidature.")).toBeVisible();
 });
+
+test("catalogue public : lisible sans compte (RLS), recherche robuste aux caractères spéciaux", async ({
+  page,
+}) => {
+  await page.goto(`${BASE}/fr/catalogue`);
+  await expect(page.getByRole("heading", { name: "Catalogue" })).toBeVisible();
+  await expect(page.getByText("Aucun produit publié pour le moment.")).toBeVisible();
+  await page.goto(`${BASE}/fr/catalogue?q=${encodeURIComponent("%,);--")}`);
+  await expect(page.getByRole("heading", { name: "Catalogue" })).toBeVisible();
+  await expect(page.getByText("n'est pas disponible")).toHaveCount(0);
+  const r = await page.request.get(`${BASE}/fr/catalogue/not-a-uuid`);
+  expect(r.status()).toBe(404);
+});

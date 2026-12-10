@@ -23,7 +23,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| BUY-01 | Absent | squelettes `apps/web`, `apps/buyer-mobile` | `e2e/tests/smoke.spec.ts` | parcours complet (E2.5) |
+| BUY-01 | Partiel | `apps/web/app/[locale]/catalogue/page.tsx` (liste, recherche FR/AR), fiche produit avec offres selon l'audience, squelettes `apps/buyer-mobile` | `e2e/tests/auth-stack.spec.ts`, `supabase/tests/catalog.test.ts`, `e2e/tests/smoke.spec.ts` | panier, adresse, devis livraison, checkout de test, suivi, mobile (E2.5) |
 | BUY-02 à BUY-04 | Absent | `packages/domain/src/logistics.ts` (contrat panier mono-boutique) | `packages/domain/src/domain.test.ts` | E3 / P1 |
 ## Vendeur
 
