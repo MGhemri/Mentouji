@@ -59,7 +59,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | NFR-02 | Partiel | — | `supabase/tests/robustness.test.ts` (2000 lectures, p95) | charge représentative, écritures |
 | NFR-03 | Fait (socle) | RLS, MFA, `packages/auth-ssr/src/rate-limit.ts`, CSP/HSTS | `supabase/tests/rate-limit.test.ts`, `supabase/tests/hardening.test.ts` | stockage privé, scan d'uploads |
 | NFR-04 | Partiel | migrations + rollback `supabase/rollback` | CI base vierge | sauvegarde/restauration (T13) |
-| NFR-05 | Partiel | idempotence des RPC, audit | `supabase/tests/robustness.test.ts` | outbox, retries, webhooks |
+| NFR-05 | Partiel | `supabase/migrations/20261210000007_idempotency.sql` (clé liée à l'acteur et à l'empreinte, atomique), audit | `supabase/tests/idempotency.test.ts`, `supabase/tests/robustness.test.ts` | enveloppe REST `/v1` + OpenAPI, outbox, retries, webhooks |
 | NFR-06 | Partiel | Expo SDK 58 Android + iOS | `scripts/android-smoke.mjs`, `scripts/ios-smoke.sh` | appareils physiques |
 ## Scénarios obligatoires (ROADMAP)
 
