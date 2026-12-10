@@ -63,7 +63,13 @@ jobs:
           cat "$f"
       - name: Construire l'APK release (x86_64, JS embarqué)
         working-directory: apps/${{ matrix.app }}/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint
+        # Le portail de plugins Gradle échoue par intermittence (résolution réseau) : 3 tentatives.
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint && exit 0
+            echo "Tentative $i échouée"; sleep 20
+          done
+          exit 1
         env:
           NODE_ENV: production
       - name: Activer KVM
