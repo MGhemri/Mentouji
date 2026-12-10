@@ -90,6 +90,27 @@ try {
   adb("shell", "settings", "put", "global", "animator_duration_scale", "0");
   adb("logcat", "-c");
 
+  // 0. Permissions : seul le strict nécessaire, aucune permission dangereuse (caméra, position, contacts, stockage…).
+  const pkgInfo = adb("shell", "dumpsys", "package", pkg);
+  const requested = [
+    ...(
+      pkgInfo.split("requested permissions:")[1]?.split(/\n\s*\n|install permissions:/)[0] ?? ""
+    ).matchAll(/(android\.permission\.[A-Z_]+|[a-z.]+\.permission\.[A-Z_]+)/g),
+  ].map((m) => m[1]);
+  const allowed = new Set([
+    "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.VIBRATE",
+  ]);
+  const extra = [...new Set(requested)].filter(
+    (p) => !allowed.has(p) && !p.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"),
+  );
+  check(
+    "permissions Android déclarées : réseau seulement",
+    extra.length === 0,
+    `demandées=${[...new Set(requested)].join(",")} ; hors liste=${extra.join(",") || "aucune"}`,
+  );
+
   // 1. Démarrage, français par défaut
   await launch();
   let nodes = await waitFor((n) => has(n, FR_BANNER).length > 0, "bandeau démonstrateur FR", 90000);

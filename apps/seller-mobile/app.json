@@ -11,7 +11,13 @@
       "bundleIdentifier": "dz.mentouji.pro"
     },
     "android": {
-      "package": "dz.mentouji.pro"
+      "package": "dz.mentouji.pro",
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "extra": {
       "note": "Identifiants validés par le propriétaire (2026-12-10). Rien n'est enregistré dans les stores."

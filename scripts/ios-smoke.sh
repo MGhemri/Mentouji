@@ -12,7 +12,9 @@ pod install
 WS=$(ls -d *.xcworkspace | head -1); SCHEME="${WS%.xcworkspace}"
 xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build | tail -n 40
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES EXCLUDED_ARCHS=x86_64 \
+  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > "$OUT/xcodebuild.log" 2>&1 || {
+  echo "== erreurs xcodebuild =="; grep -E "error:|fatal|failed" "$OUT/xcodebuild.log" | head -40; tail -n 15 "$OUT/xcodebuild.log"; exit 1; }
 APP=$(find build/Build/Products -name '*.app' -maxdepth 3 | head -1)
 echo "Application : $APP"
 RESULTS="$OUT/results.txt"; : > "$RESULTS"

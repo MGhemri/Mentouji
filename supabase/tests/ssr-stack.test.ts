@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { createMobileSupabase, type SecureKeyValue } from "@mentouji/auth-native";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   createRateLimiter,
@@ -65,6 +66,8 @@ describe.skipIf(!enabled)("SSR sur pile réelle (@mentouji/auth-ssr)", () => {
   const password = `Mj-${randomUUID()}`;
   const email = `ssr-${randomUUID().slice(0, 8)}@example.test`;
   let jar: Jar;
+  let currentPw = password;
+  const currentPassword = () => currentPw;
 
   beforeAll(async () => {
     const r = await fetch(`${API_URL}/auth/v1/signup`, {
@@ -149,6 +152,7 @@ describe.skipIf(!enabled)("SSR sur pile réelle (@mentouji/auth-ssr)", () => {
     const reuse = await clientFor(newJar()).auth.exchangeCodeForSession(code!);
     expect(reuse.error).not.toBeNull(); // code déjà consommé / sans vérificateur
     const next = `Mj2-${randomUUID()}`;
+    currentPw = next;
     expect((await clientFor(session).auth.updateUser({ password: next })).error).toBeNull();
     expect(
       (await clientFor(newJar()).auth.signInWithPassword({ email, password })).error,
@@ -156,6 +160,32 @@ describe.skipIf(!enabled)("SSR sur pile réelle (@mentouji/auth-ssr)", () => {
     expect(
       (await clientFor(newJar()).auth.signInWithPassword({ email, password: next })).error,
     ).toBeNull();
+  });
+
+  it("mobile : session conservée dans le coffre (relance de l'app), révoquée à la déconnexion", async () => {
+    const data = new Map<string, string>();
+    const vault: SecureKeyValue = {
+      getItem: async (k) => data.get(k) ?? null,
+      setItem: async (k, v) => {
+        expect(v.length, "valeur plus grande que la limite du coffre natif").toBeLessThanOrEqual(
+          2048,
+        );
+        data.set(k, v);
+      },
+      deleteItem: async (k) => void data.delete(k),
+    };
+    const app = createMobileSupabase({ url: API_URL!, anonKey: ANON_KEY!, storage: vault });
+    expect(
+      (await app.auth.signInWithPassword({ email, password: currentPassword() })).error,
+    ).toBeNull();
+    expect(data.size).toBeGreaterThan(1);
+    const relaunched = createMobileSupabase({ url: API_URL!, anonKey: ANON_KEY!, storage: vault });
+    const { data: u } = await relaunched.auth.getUser();
+    expect(u.user?.email).toBe(email);
+    await relaunched.auth.signOut({ scope: "global" });
+    expect(data.size).toBe(0);
+    const again = createMobileSupabase({ url: API_URL!, anonKey: ANON_KEY!, storage: vault });
+    expect((await again.auth.getUser()).data.user).toBeNull();
   });
 
   it("limitation de débit sur la vraie base, 40 requêtes concurrentes : exactement la limite passe", async () => {

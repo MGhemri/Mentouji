@@ -211,6 +211,16 @@ importers:
         specifier: ^22.0.0
         version: 22.20.7
 
+  packages/auth-native:
+    dependencies:
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
+    devDependencies:
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)
+
   packages/auth-ssr:
     dependencies:
       '@supabase/ssr':
@@ -337,6 +347,9 @@ importers:
 
   supabase/tests:
     dependencies:
+      '@mentouji/auth-native':
+        specifier: workspace:*
+        version: link:../../packages/auth-native
       '@mentouji/auth-ssr':
         specifier: workspace:*
         version: link:../../packages/auth-ssr
