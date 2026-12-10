@@ -3,20 +3,19 @@
 Mis à jour à chaque jalon. Permet de reprendre sans refaire l'analyse. Détail par exigence : `TRACABILITE.md`.
 
 ## Dernier état vérifié
-- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA stable : `4075cb1`.
-- CI : https://github.com/MGhemri/Mentouji/actions/runs/48639720338 (succès, dont 5 tests de stockage privé sur pile réelle avec Storage, 19 tests de pile réelle, 7 e2e). Android : https://github.com/MGhemri/Mentouji/actions/runs/48639719906 (succès). iOS : voir ci-dessous.
-- iOS : l'acheteur est annulé par GitHub (capacité macOS) sur plusieurs SHA ; relance via `rerun-failed-jobs`. Ne jamais compter iOS comme validé tant qu'il n'est pas vert sur le SHA.
+- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA poussé : `549869c`. Dernier SHA entièrement vérifié en CI : `1755362` — CI 8/8 (dont stockage privé sur pile réelle, sauvegarde/restauration, e2e /v1) https://github.com/MGhemri/Mentouji/actions/runs/48650356004 ; Android vert https://github.com/MGhemri/Mentouji/actions/runs/48650355978 ; iOS : acheteur vert, vendeur annulé (annulation par nouveau push ou capacité macOS) — à relancer, ne pas compter comme validé.
+- Chaque push annule les jobs mobiles en cours (concurrence) : grouper les pushes.
 
 ## Terminé (testé automatiquement, jamais en production)
-Migrations 0001–0013 (IAM, RLS, MFA, rate limit, configuration versionnée, idempotence, Logistics, outbox, onboarding, catalogue/stock, justificatifs). Web : connexion, compte, candidature, catalogue public, vendeur (produit, SKU, stock, soumission). Back-office : revue des dossiers/documents (MFA). Stockage privé testé sur pile réelle.
+Migrations 0001–0016 : IAM/RLS/MFA, configuration versionnée, idempotence, outbox, onboarding, catalogue/stock, justificatifs, adresses/panier mono-boutique/checkout SIMULÉ idempotent/suivi de commande (0014), données personnelles export/effacement/rétention (0015), expéditions Logistics (0016). Web : connexion, compte (export/effacement), candidature, catalogue, fiche + ajout au panier, panier/adresses/checkout, commandes, vendeur (produit, SKU, stock, soumission). Back-office : revue dossiers/documents, expéditions. API /v1 : products, me, me/export. Mobile acheteur : catalogue réel si URL publique configurée (non exercé par les smoke). Tests : stockage privé sur pile réelle, sauvegarde/restauration pg_dump+psql, charge d'écriture concurrente avec conservation du stock.
 
 ## En cours / prochaines tâches (ordre)
-1. Couche `/v1` (routes appliquant `packages/domain/src/api.ts`, permissions, tests).
-2. Tests e2e navigateur des pages vendeur et back-office sur pile réelle (non écrits).
-3. Mobile branché (connexion, candidature, catalogue).
-4. E3 : panier mono-boutique (D-V5), adresses, réservation, checkout simulé sans encaissement, suivi.
-5. Rétention/export/suppression des données personnelles ; sauvegarde/restauration testée ; charge lecture/écriture ; états loading/empty/error/offline/forbidden.
-6. E4–E8 selon dépendances ; Business et Logistics natifs dans modèles, permissions, parcours.
+1. Vérifier la CI sur `549869c` (migration 0016, expéditions) ; relancer iOS si « cancelled ».
+2. Tests e2e navigateur sur pile réelle : parcours vendeur (produit→SKU→stock), panier→checkout→commande, revue de dossier back-office, expéditions.
+3. Business natif : tarifs B2B par paliers en base, devis simple, commande professionnelle (B2B-01) ; RFQ/réassort (E7).
+4. Logistics : devis de livraison, couverture territoriale configurable, retours/incidents.
+5. Mobile : connexion (auth-native) et panier ; app vendeur branchée.
+6. Remboursement/annulation de commande (restock), états offline/forbidden sur les écrans web connectés, accessibilité axe sur les nouvelles pages, modération et CRM back-office.
 
 ## Dépendances et décisions prises
 - Pile Supabase : local + CI uniquement (choix de Neo). Storage activé dans le job `supabase-stack`.
