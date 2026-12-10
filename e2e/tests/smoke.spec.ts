@@ -170,7 +170,9 @@ for (const app of APPS) {
 import AxeBuilder from "@axe-core/playwright";
 for (const app of APPS) {
   for (const locale of ["fr", "ar"] as const) {
-    for (const path of ["", "/connexion", "/etats/error", "/etats/forbidden"]) {
+    const paths = ["", "/connexion", "/etats/error", "/etats/forbidden"];
+    if (app.name === "web") paths.push("/catalogue"); // catalogue public : état « indisponible » sans configuration
+    for (const path of paths) {
       test(`${app.name} ${locale}${path || "/"} : axe-core sans violation critique/sérieuse`, async ({
         page,
       }) => {
