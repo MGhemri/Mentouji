@@ -29,7 +29,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| SEL-01 à SEL-03 | Absent | `apps/seller-mobile` (squelette), `stores` | `supabase/tests/rbac.test.ts` | E2.2, E3 |
+| SEL-01 à SEL-03 | Partiel | `apps/web/app/[locale]/vendeur/produits/page.tsx` (création de produit via RPC `product_create`), `apps/seller-mobile` (squelette) | `supabase/tests/catalog.test.ts`, `supabase/tests/rbac.test.ts` | SKU/stock UI, test e2e navigateur, mobile (E2.2, E3) |
 | SEL-04 | Contrat | `packages/domain/src/b2b.ts` | `packages/domain/src/b2b.test.ts` | persistance E4 |
 ## Back-office
 
