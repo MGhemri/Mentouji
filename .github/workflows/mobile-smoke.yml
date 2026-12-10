@@ -33,6 +33,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - app: buyer-mobile
@@ -63,11 +64,11 @@ jobs:
           cat "$f"
       - name: Construire l'APK release (x86_64, JS embarqué)
         working-directory: apps/${{ matrix.app }}/android
-        # Le portail de plugins Gradle échoue par intermittence (résolution réseau) : 3 tentatives.
+        # Le portail de plugins Gradle échoue par intermittence (résolution réseau) : 5 tentatives.
         run: |
-          for i in 1 2 3; do
+          for i in 1 2 3 4 5; do
             ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint && exit 0
-            echo "Tentative $i échouée"; sleep 20
+            echo "Tentative $i échouée"; sleep 60
           done
           exit 1
         env:
