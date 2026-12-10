@@ -15,9 +15,9 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| CAT-01 | Partiel | table `territories` | `supabase/tests/schema-invariants.test.ts` | référentiel wilaya/commune versionné, recherche FR/AR |
-| CAT-02 | Absent | boutique (`stores`) seulement | `supabase/tests/rbac.test.ts` (boutiques) | produits, variantes, modération (E2.2) |
-| CAT-03 | Absent | — | — | lots, stock, réservation atomique, T03 (E2.3) |
+| CAT-01 | Partiel | table `territories`, catégories FR/AR administrées (`supabase/migrations/20261210000012_catalog_stock.sql`) | `supabase/tests/schema-invariants.test.ts`, `supabase/tests/catalog.test.ts` | référentiel wilaya/commune versionné, recherche FR/AR, filtres |
+| CAT-02 | Partiel | `supabase/migrations/20261210000012_catalog_stock.sql` (produits, SKU, modération avec motif, visibilité B2C/B2B/les deux, brouillon invisible) | `supabase/tests/catalog.test.ts` (T02) | photos, ingrédients/allergènes, péremption par catégorie, signalement, UI |
+| CAT-03 | Partiel | `supabase/migrations/20261210000012_catalog_stock.sql` (lots, journal immuable, réservation atomique à durée configurée, consommation FEFO) | `supabase/tests/catalog.test.ts` (T03 : 16 acheteurs, un article, une réservation) | prix figés à la commande (E3) |
 | CAT-04, CAT-05 | Absent | — | — | P1/P2 |
 ## Acheteur
 
@@ -63,4 +63,4 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | NFR-06 | Partiel | Expo SDK 58 Android + iOS | `scripts/android-smoke.mjs`, `scripts/ios-smoke.sh` | appareils physiques |
 ## Scénarios obligatoires (ROADMAP)
 
-T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T12 : partiel. T02, T03, T04–T09, T11, T13, T14, T16 : non implémentables avant leurs modules (catalogue, commande, ledger, devis).
+T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts (`supabase/tests/catalog.test.ts`). T12 : partiel. T04–T09, T11, T13, T14, T16 : non implémentables avant leurs modules (catalogue, commande, ledger, devis).

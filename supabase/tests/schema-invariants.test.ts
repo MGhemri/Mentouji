@@ -50,13 +50,19 @@ describe("invariants du schéma", () => {
     ).rows;
     expect(rows).toEqual([]);
   });
-  it("anon n'a accès en lecture qu'à stores; aucune écriture pour anon", async () => {
+  it("anon n'a accès en lecture qu'à la boutique et au catalogue publié; aucune écriture pour anon", async () => {
     const rows = (
       await db.admin.query(
         "select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'",
       )
     ).rows;
-    expect(rows).toEqual([{ table_name: "stores", privilege_type: "SELECT" }]);
+    // Lecture publique : boutiques et catalogue publié (politiques RLS), jamais d'écriture.
+    expect(rows.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
+      "categories:SELECT",
+      "products:SELECT",
+      "skus:SELECT",
+      "stores:SELECT",
+    ]);
   });
   it("authenticated n'a aucun DELETE/TRUNCATE et aucune écriture sur les tables sensibles", async () => {
     const rows = (
@@ -91,7 +97,13 @@ describe("invariants du schéma", () => {
          and (has_function_privilege('anon', p.oid, 'execute'))`,
       )
     ).rows;
-    expect(rows).toEqual([{ fn: "iam.org_validated" }]);
+    // Aides de politiques RLS (lecture publique du catalogue) : seules fonctions exécutables par anon, sans effet de bord.
+    expect(rows.map((r) => (r as { fn: string }).fn).sort()).toEqual([
+      "iam.audience_allows",
+      "iam.buyer_kind",
+      "iam.org_validated",
+      "iam.product_public",
+    ]);
     const boot = (
       await db.admin.query(
         `select has_function_privilege('authenticated','iam.bootstrap_first_admin(uuid)','execute') a,
