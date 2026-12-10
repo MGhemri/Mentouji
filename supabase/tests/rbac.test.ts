@@ -199,6 +199,16 @@ describe("T02 : vendeur non validé ne publie pas", () => {
     await db.admin.query("update stores set status = 'draft' where id = $1", [w.s.a2]);
     await db.admin.query("commit");
   });
+  it("un vendeur crée une boutique brouillon et la relit dans la même requête (INSERT ... RETURNING)", async () => {
+    const rows = await as(db, w.u.sellerA, (q) =>
+      q(
+        "insert into stores (organization_id, name) values ($1, 'Nouvelle boutique') returning id, status",
+        [w.orgA],
+      ),
+    );
+    expect(rows).toHaveLength(1);
+    expect((rows[0] as { status: string }).status).toBe("draft");
+  });
   it("un vendeur ne peut pas créer une boutique directement active", async () => {
     expect(
       await denied(

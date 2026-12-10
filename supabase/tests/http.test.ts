@@ -123,6 +123,13 @@ describe("utilisateurs authentifiés via HTTP", () => {
       body: { status: "active" },
     });
     expect(publish.status).toBeGreaterThanOrEqual(400);
+    const created = await api.call("/stores", {
+      method: "POST",
+      token: t,
+      body: { organization_id: w.orgA, name: "Créée via HTTP" },
+    });
+    expect(created.status).toBe(201);
+    expect(created.json).toHaveLength(1);
     const roles = await api.call("/role_assignments", {
       method: "POST",
       token: t,

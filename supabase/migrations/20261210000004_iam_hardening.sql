@@ -110,6 +110,12 @@ create policy stores_update on public.stores for update to authenticated
     or iam.can_on_store('store.moderate', id)
   );
 
+-- 6b. Lecture par périmètre sur les colonnes de la ligne elle-même : un INSERT ... RETURNING ne « voit » pas
+-- sa propre ligne depuis une fonction qui relit la table (trouvé sur la vraie pile Supabase).
+drop policy stores_select_scope on public.stores;
+create policy stores_select_scope on public.stores for select to authenticated
+  using (iam.can_on_org('store.read', organization_id) or iam.can_on_store('store.read', id));
+
 -- 7. RPC de statut : transitions explicites + verrou de ligne (atomique).
 create or replace function public.set_organization_status(
   p_org uuid, p_status public.dossier_status, p_reason text
