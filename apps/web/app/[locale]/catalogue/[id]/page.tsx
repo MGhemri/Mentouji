@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t, otherLocale } from "@mentouji/i18n";
 import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { setItem } from "../../panier/actions";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,15 @@ export default async function Produit({
             {String(s.code)} — {String(s.unit)}
             {s.net_weight_g ? ` (${s.net_weight_g} g)` : ""} —{" "}
             <strong>{formatDinar(toCentimes(String(s.price_cents)), intlLocale(locale))}</strong>
+            <form
+              action={setItem}
+              style={{ display: "inline", marginInlineStart: "var(--space-3)" }}
+            >
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="sku" value={String(s.id)} />
+              <input type="hidden" name="quantity" value="1" />
+              <button type="submit">{t(locale, "cart.add")}</button>
+            </form>
           </li>
         ))}
       </ul>

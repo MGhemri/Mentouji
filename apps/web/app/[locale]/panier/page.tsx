@@ -1,0 +1,108 @@
+import { randomUUID } from "node:crypto";
+import { notFound, redirect } from "next/navigation";
+import { formatDinar, toCentimes } from "@mentouji/domain";
+import { intlLocale, isLocale, t } from "@mentouji/i18n";
+import { guard, resolveSession } from "@mentouji/auth-ssr";
+import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
+import { addAddress, checkout, setItem } from "./actions";
+
+// Panier : lu sous RLS (le sien uniquement). Le paiement est SIMULÉ : aucun encaissement réel.
+export const dynamic = "force-dynamic";
+
+export default async function Panier({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+}) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  if (!readPublicEnv()) redirect(`/${locale}/connexion?erreur=indisponible`);
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  const { erreur } = await searchParams;
+  const { data: items } = await client
+    .from("cart_items")
+    .select("sku_id,quantity,skus(code,price_cents,products(name_fr,name_ar))");
+  const { data: addresses } = await client.from("buyer_addresses").select("id,label,city");
+  type Row = {
+    sku_id: string;
+    quantity: number;
+    skus: {
+      code: string;
+      price_cents: number;
+      products: { name_fr: string; name_ar: string | null };
+    };
+  };
+  const rows = (items ?? []) as unknown as Row[];
+  const total = rows.reduce((n, r) => n + BigInt(r.skus.price_cents) * BigInt(r.quantity), 0n);
+  const hidden = <input type="hidden" name="locale" value={locale} />;
+  return (
+    <main style={{ maxInlineSize: "40rem" }}>
+      <h1 className="mj-title">{t(locale, "cart.title")}</h1>
+      {erreur && (
+        <p role="alert">{t(locale, erreur === "2" ? "cart.error.singleStore" : "cart.error")}</p>
+      )}
+      {rows.length === 0 ? (
+        <p>{t(locale, "cart.empty")}</p>
+      ) : (
+        <ul data-testid="cart-items">
+          {rows.map((r) => (
+            <li key={r.sku_id}>
+              {locale === "ar" && r.skus.products.name_ar
+                ? r.skus.products.name_ar
+                : r.skus.products.name_fr}{" "}
+              ({r.skus.code}) ×{" "}
+              <form action={setItem} style={{ display: "inline" }}>
+                {hidden}
+                <input type="hidden" name="sku" value={r.sku_id} />
+                <input name="quantity" type="number" min={0} max={999} defaultValue={r.quantity} />
+                <button type="submit">{t(locale, "cart.update")}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rows.length > 0 && (
+        <>
+          <p>
+            <strong>
+              {t(locale, "cart.total")} : {formatDinar(toCentimes(total), intlLocale(locale))}
+            </strong>
+          </p>
+          <p>{t(locale, "cart.simulated")}</p>
+          {(addresses ?? []).length > 0 && (
+            <form action={checkout}>
+              {hidden}
+              <input type="hidden" name="key" value={randomUUID()} />
+              <label>
+                {t(locale, "cart.address")}
+                <select name="address">
+                  {(addresses ?? []).map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label} — {a.city}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit">{t(locale, "cart.checkout")}</button>
+            </form>
+          )}
+        </>
+      )}
+      <h2>{t(locale, "cart.newAddress")}</h2>
+      <form action={addAddress} style={{ display: "grid", gap: "var(--space-3)" }}>
+        {hidden}
+        {(["label", "recipient", "line1", "city", "wilaya"] as const).map((f) => (
+          <label key={f}>
+            {t(locale, `cart.field.${f}`)}
+            <input name={f} required maxLength={200} />
+          </label>
+        ))}
+        <button type="submit">{t(locale, "cart.addAddress")}</button>
+      </form>
+    </main>
+  );
+}
