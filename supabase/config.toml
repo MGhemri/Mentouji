@@ -38,7 +38,7 @@ subject = "Mentouji : confirmation de l'adresse e-mail"
 content_path = "./supabase/templates/confirmation.html"
 
 # Courrier de test local uniquement (Mailpit/Inbucket) : aucune adresse réelle n'est jamais jointe.
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 
