@@ -34,7 +34,11 @@ for DEV in "$SMALL" "$LARGE"; do
   sleep 12
   NAME=$(echo "$DEV" | tr -c 'A-Za-z0-9' '_')
   xcrun simctl io "$UDID" screenshot "$OUT/$NAME.png"
-  if xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE"; then
+  # Capturer la sortie avant de filtrer : « grep -q » qui quitte tôt provoque un SIGPIPE sur launchctl, et avec
+  # pipefail le test échouait par intermittence alors que l'application était bien active (cause du faux échec constaté).
+  LIVE=$(xcrun simctl spawn "$UDID" launchctl list 2>&1 || true)
+  echo "$LIVE" | grep "$BUNDLE" > "$OUT/launchctl-$NAME.txt" || true
+  if [ -s "$OUT/launchctl-$NAME.txt" ]; then
     echo "OK  $DEV : application démarrée et toujours active après 12 s" | tee -a "$RESULTS"
   else
     echo "ECHEC $DEV : application arrêtée" | tee -a "$RESULTS"; exit 1
