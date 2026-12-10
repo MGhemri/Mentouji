@@ -76,19 +76,23 @@ afterAll(async () => {
 });
 
 describe("sauvegarde et restauration effectives", () => {
-  it("pg_dump puis pg_restore dans une base neuve : contenu, audit, RLS et politiques identiques", async () => {
-    const dump = path.join(tmp, "backup.dump");
-    execFileSync("pg_dump", ["-Fc", "--no-owner", "-f", dump, ...conn(db.name)], { env });
-    expect(execFileSync("pg_restore", ["--list", dump], { env }).toString()).toContain(
-      "audit_events",
-    );
+  it("pg_dump puis restauration (psql) dans une base neuve : contenu, audit, RLS et politiques identiques", async () => {
+    const dump = path.join(tmp, "backup.sql");
+    execFileSync("pg_dump", ["-Fp", "--no-owner", "-f", dump, ...conn(db.name)], { env });
+    // Le client pg_dump du poste/runner peut être plus récent que le serveur : on retire les seuls paramètres de session absents du serveur 16.
+    const sql = readFileSync(dump, "utf8")
+      .split("\n")
+      .filter((l) => !/^SET transaction_timeout/.test(l))
+      .join("\n");
+    expect(sql).toContain("CREATE TABLE public.audit_events");
+    writeFileSync(dump, sql);
 
     restoredName = `${db.name}_restored`;
     const root = new pg.Client({ connectionString: base.toString() });
     await root.connect();
     await root.query(`create database ${restoredName}`);
     await root.end();
-    execFileSync("pg_restore", ["--no-owner", "--exit-on-error", ...conn(restoredName), dump], {
+    execFileSync("psql", ["-q", "-v", "ON_ERROR_STOP=1", ...conn(restoredName), "-f", dump], {
       env,
     });
 

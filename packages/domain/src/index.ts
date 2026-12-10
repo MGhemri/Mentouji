@@ -6,3 +6,4 @@ export * from "./logistics";
 export * from "./view-state";
 export * from "./b2b";
 export * from "./api";
+export * from "./catalogue-client";

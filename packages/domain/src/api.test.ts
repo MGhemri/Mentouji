@@ -67,3 +67,36 @@ describe("contrat d'API /v1", () => {
     });
   });
 });
+
+import { fetchCatalogue } from "./catalogue-client";
+describe("fetchCatalogue (client mobile)", () => {
+  const cfg = { url: "https://x.test/", anonKey: "pub" };
+  const res = (body: unknown, ok = true) =>
+    (async () => ({ ok, json: async () => body }) as Response) as typeof fetch;
+  it("liste prête, vide, refusée, injoignable, corps invalide", async () => {
+    expect(
+      (await fetchCatalogue(cfg, res([{ id: "1", name_fr: "Miel", name_ar: null }]))).state,
+    ).toBe("ready");
+    expect((await fetchCatalogue(cfg, res([]))).state).toBe("empty");
+    expect((await fetchCatalogue(cfg, res({ message: "x" }, false))).state).toBe("error");
+    expect((await fetchCatalogue(cfg, res({ not: "array" }))).state).toBe("error");
+    expect(
+      (
+        await fetchCatalogue(cfg, (async () => {
+          throw new Error("réseau");
+        }) as typeof fetch)
+      ).state,
+    ).toBe("offline");
+  });
+  it("n'envoie que la clé publique et encode l'URL sans double barre", async () => {
+    let seen: { url: string; headers: Record<string, string> } | undefined;
+    await fetchCatalogue(cfg, (async (u: string, init?: { headers?: Record<string, string> }) => {
+      seen = { url: u, headers: init?.headers ?? {} };
+      return { ok: true, json: async () => [] } as Response;
+    }) as unknown as typeof fetch);
+    expect(seen?.url).toBe(
+      "https://x.test/rest/v1/products?select=id,name_fr,name_ar&order=created_at.desc&limit=20",
+    );
+    expect(Object.keys(seen!.headers)).toEqual(["apikey", "accept"]);
+  });
+});

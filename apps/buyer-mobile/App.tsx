@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Image, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { Catalogue } from "./Catalogue";
 import { type Experience, VIEW_STATES, navigationFor, type ViewState } from "@mentouji/domain";
 import { otherLocale, t } from "@mentouji/i18n";
 import {
@@ -14,6 +15,8 @@ import {
   usePersistedLocale,
 } from "@mentouji/ui-native";
 
+const API_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const API_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const EXPERIENCES: Experience[] = "public,business".split(",") as Experience[];
 const LOGOS: Record<string, number> = {
   public: require("./assets/brand/logo-public.png"),
@@ -72,6 +75,7 @@ export default function App() {
           <PrimaryButton key={s} locale={locale} label={s} onPress={() => setState(s)} />
         ))}
         <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
+        {API_URL && API_KEY ? <Catalogue locale={locale} url={API_URL} anonKey={API_KEY} /> : null}
       </Screen>
       <BottomNav
         items={items}
