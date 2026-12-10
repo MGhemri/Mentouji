@@ -1,0 +1,66 @@
+# Matrice de traçabilité — exigences → implémentation → tests
+
+Tenue à jour à chaque incrément. Statuts : **Fait** (implémenté et testé), **Partiel** (une partie testée, reste indiqué), **Contrat** (types/règles pures sans persistance), **Absent**. Les chemins entre accents graves sont vérifiés par `scripts/check-traceability.mjs` (exécuté en CI) : un fichier cité qui n'existe pas fait échouer la CI. Un test non exécuté n'est jamais compté « Fait ».
+
+Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.test.ts`, `supabase/tests/schema-invariants.test.ts`, `supabase/tests/robustness.test.ts`, `supabase/tests/rate-limit.test.ts`, `supabase/tests/business.test.ts` (PostgreSQL 16 vierge), `supabase/tests/stack.test.ts` + `supabase/tests/ssr-stack.test.ts` (pile Supabase réelle en CI), `e2e/tests/smoke.spec.ts` (navigateur + axe-core), `scripts/android-smoke.mjs` / `scripts/ios-smoke.sh` (natif en CI).
+
+## Identité et comptes
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| IAM-01 | Partiel | `supabase/migrations/20261210000002_iam_functions.sql` (profil + BUYER à l'inscription), `packages/auth-ssr/src/next.ts` (connexion, récupération, confirmation e-mail PKCE) | `supabase/tests/rbac.test.ts`, `supabase/tests/ssr-stack.test.ts`, `packages/auth-ssr/src/auth-ssr.test.ts` | consentements versionnés, adresses, fermeture de compte, vérification téléphone |
+| IAM-02 | Partiel | `supabase/migrations/20261210000003_rls_and_rpc.sql` (états dossier, motif, historique, affectation) | `supabase/tests/rbac.test.ts`, `supabase/tests/business.test.ts` | documents privés (stockage), formulaires de demande |
+| IAM-03 | Partiel | MFA aal2 internes, `revoke_membership`, rôles à portée, `packages/auth-ssr/src/session.ts` | `supabase/tests/rbac.test.ts` (T15), `supabase/tests/robustness.test.ts`, `supabase/tests/stack.test.ts` | invitation nominative, contexte actif explicite, multi-appartenances côté UI |
+## Catalogue
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| CAT-01 | Partiel | table `territories` | `supabase/tests/schema-invariants.test.ts` | référentiel wilaya/commune versionné, recherche FR/AR |
+| CAT-02 | Absent | boutique (`stores`) seulement | `supabase/tests/rbac.test.ts` (boutiques) | produits, variantes, modération (E2.2) |
+| CAT-03 | Absent | — | — | lots, stock, réservation atomique, T03 (E2.3) |
+| CAT-04, CAT-05 | Absent | — | — | P1/P2 |
+## Acheteur
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| BUY-01 | Absent | squelettes `apps/web`, `apps/buyer-mobile` | `e2e/tests/smoke.spec.ts` | parcours complet (E2.5) |
+| BUY-02 à BUY-04 | Absent | `packages/domain/src/logistics.ts` (contrat panier mono-boutique) | `packages/domain/src/domain.test.ts` | E3 / P1 |
+## Vendeur
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| SEL-01 à SEL-03 | Absent | `apps/seller-mobile` (squelette), `stores` | `supabase/tests/rbac.test.ts` | E2.2, E3 |
+| SEL-04 | Contrat | `packages/domain/src/b2b.ts` | `packages/domain/src/b2b.test.ts` | persistance E4 |
+## Back-office
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| OPS-01 | Partiel | `packages/domain/src/config-engine.ts` (contrat), rôles/permissions | `packages/domain/src/domain.test.ts`, `supabase/tests/rbac.test.ts` | tables de règles versionnées, commissions, transporteurs |
+| OPS-02, OPS-03 | Partiel | `dossier_assignments`, périmètre commercial/manager | `supabase/tests/rbac.test.ts`, `supabase/tests/business.test.ts` | prospects, tickets, objectifs |
+| OPS-04 | Partiel | `audit_events` append-only | `supabase/tests/robustness.test.ts`, `supabase/tests/hardening.test.ts` | exports audités, tableaux GMV |
+| OPS-05 | Contrat | `packages/domain/src/b2b.ts` (étapes CRM) | `packages/domain/src/b2b.test.ts` | P1 |
+## Professionnels
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| B2B-01 | Partiel | organisation BUSINESS, rôle BUSINESS_BUYER, dossier, expérience Business | `supabase/tests/business.test.ts`, `packages/domain/src/b2b.test.ts` | catalogue autorisé, devis, commande (E4) |
+| B2B-02, B2B-03 | Contrat / Absent | `packages/domain/src/b2b.ts` (paliers, MOQ, RFQ) | `packages/domain/src/b2b.test.ts` | E7 / P2 |
+## Logistique
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| LOG-01 | Contrat | `packages/domain/src/logistics.ts` | `packages/domain/src/domain.test.ts` | moteur d'éligibilité serveur |
+| LOG-02 à LOG-05 | Absent | interfaces seulement | — | P1/P2 |
+## Non fonctionnel
+
+| Exigence | Statut | Implémentation | Tests | Reste |
+|---|---|---|---|---|
+| NFR-01 | Partiel | `packages/i18n`, `packages/ui`, RTL | `e2e/tests/smoke.spec.ts` (16 pages axe), `scripts/android-smoke.mjs` | RTL iOS, parcours P0 complets |
+| NFR-02 | Partiel | — | `supabase/tests/robustness.test.ts` (2000 lectures, p95) | charge représentative, écritures |
+| NFR-03 | Fait (socle) | RLS, MFA, `packages/auth-ssr/src/rate-limit.ts`, CSP/HSTS | `supabase/tests/rate-limit.test.ts`, `supabase/tests/hardening.test.ts` | stockage privé, scan d'uploads |
+| NFR-04 | Partiel | migrations + rollback `supabase/rollback` | CI base vierge | sauvegarde/restauration (T13) |
+| NFR-05 | Partiel | idempotence des RPC, audit | `supabase/tests/robustness.test.ts` | outbox, retries, webhooks |
+| NFR-06 | Partiel | Expo SDK 58 Android + iOS | `scripts/android-smoke.mjs`, `scripts/ios-smoke.sh` | appareils physiques |
+## Scénarios obligatoires (ROADMAP)
+
+T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T12 : partiel. T02, T03, T04–T09, T11, T13, T14, T16 : non implémentables avant leurs modules (catalogue, commande, ledger, devis).

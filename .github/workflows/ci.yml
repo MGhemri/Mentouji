@@ -33,6 +33,8 @@ jobs:
         run: pnpm check:secrets
       - name: Tokens synchronisés avec design/tokens.json
         run: node scripts/gen-tokens.mjs --check
+      - name: Traçabilité des exigences
+        run: node scripts/check-traceability.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Tests unitaires (domaine, i18n, tokens, logos, UI)
