@@ -19,3 +19,11 @@ create or replace function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.jwt(), auth.uid() to anon, authenticated;
+
+-- Rôle de connexion type Supabase pour PostgREST (tests HTTP) : ne peut que basculer vers anon/authenticated.
+do $$ begin
+  if not exists (select from pg_roles where rolname = 'authenticator') then
+    create role authenticator noinherit login password 'authenticator';
+  end if;
+end $$;
+grant anon, authenticated to authenticator;

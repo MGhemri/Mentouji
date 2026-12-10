@@ -1,4 +1,13 @@
-import { type Db, mkMember, mkOrg, mkRole, mkStore, mkTerritory, mkUser } from "./helpers";
+import {
+  type Db,
+  mkAssignment,
+  mkMember,
+  mkOrg,
+  mkRole,
+  mkStore,
+  mkTerritory,
+  mkUser,
+} from "./helpers";
 
 /** Scénario fictif : deux territoires, trois boutiques d'organisations différentes, tous les rôles. */
 export const buildWorld = async (db: Db) => {
@@ -41,6 +50,11 @@ export const buildWorld = async (db: Db) => {
   await mkRole(db, u.managerT2, "MANAGER", "territory", t2);
   await mkRole(db, u.admin, "ADMIN");
   await mkRole(db, u.admin2, "ADMIN");
+
+  // Affectation explicite : commercial T1 -> orgA, orgC (pas orgX); commercial T2 -> orgB.
+  await mkAssignment(db, orgA, u.commercialT1);
+  await mkAssignment(db, orgC, u.commercialT1);
+  await mkAssignment(db, orgB, u.commercialT2);
 
   const s = {
     a1: await mkStore(db, orgA, "Boutique A1 active", "active"),

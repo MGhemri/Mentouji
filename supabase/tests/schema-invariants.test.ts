@@ -77,7 +77,7 @@ describe("invariants du schéma", () => {
     ).toEqual([]);
     expect(rows.some((r) => r.table_name === "iam_settings")).toBe(false);
   });
-  it("aucune fonction n'est exécutable par anon ou PUBLIC, hors schémas système", async () => {
+  it("seule iam.org_validated est exécutable par anon (visibilité publique des boutiques); bootstrap_first_admin par personne", async () => {
     const rows = (
       await db.admin.query(
         `select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -85,7 +85,14 @@ describe("invariants du schéma", () => {
          and (has_function_privilege('anon', p.oid, 'execute'))`,
       )
     ).rows;
-    expect(rows).toEqual([]);
+    expect(rows).toEqual([{ fn: "iam.org_validated" }]);
+    const boot = (
+      await db.admin.query(
+        `select has_function_privilege('authenticated','iam.bootstrap_first_admin(uuid)','execute') a,
+              has_function_privilege('anon','iam.bootstrap_first_admin(uuid)','execute') b`,
+      )
+    ).rows[0];
+    expect(boot).toEqual({ a: false, b: false });
   });
   it("les fonctions SECURITY DEFINER fixent leur search_path", async () => {
     const rows = (

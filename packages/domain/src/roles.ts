@@ -34,6 +34,7 @@ export const PERMISSIONS = [
   "store.moderate",
   "dossier.prepare",
   "dossier.validate",
+  "dossier.assign",
   "role.assign",
   "audit.read",
   "config.read",

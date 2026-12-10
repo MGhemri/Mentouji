@@ -14,6 +14,7 @@ export const migrationFiles = (): string[] =>
 
 export type Db = {
   name: string;
+  url: string;
   admin: pg.Client; // superuser : contourne la RLS (préparation de fixtures uniquement)
   applyMigrations: (files?: string[]) => Promise<void>;
   drop: () => Promise<void>;
@@ -44,6 +45,7 @@ export const createDb = async (opts: { migrate?: boolean; mfa?: boolean } = {}):
   }
   return {
     name,
+    url: url.toString(),
     admin,
     applyMigrations,
     drop: async () => {
@@ -177,4 +179,17 @@ export const mkStore = async (
   ).rows[0].id;
   await db.admin.query("commit");
   return id;
+};
+
+/** Second client indépendant (tests de concurrence). Superutilisateur : appeler `as`-like manuellement. */
+export const extraClient = async (db: Db): Promise<pg.Client> => {
+  const c = new pg.Client({ connectionString: db.url });
+  await c.connect();
+  return c;
+};
+export const mkAssignment = async (db: Db, org: string, user: string): Promise<void> => {
+  await db.admin.query(
+    "insert into dossier_assignments (organization_id, user_id) values ($1, $2)",
+    [org, user],
+  );
 };

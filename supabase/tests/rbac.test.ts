@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Db, as, createDb, denied, errorOf, mkUser } from "./helpers";
+import { type Db, as, createDb, denied, errorOf, mkAssignment, mkUser } from "./helpers";
 import { type World, buildWorld } from "./fixtures";
 
 let db: Db;
@@ -213,11 +213,11 @@ describe("T02 : vendeur non validé ne publie pas", () => {
 });
 
 describe("T10 : périmètre territorial", () => {
-  it("le commercial T1 voit les organisations et boutiques de T1, pas celles de T2", async () => {
+  it("le commercial T1 ne voit que ses dossiers affectés (pas tout le territoire), jamais ceux de T2", async () => {
     const orgs = await as(db, w.u.commercialT1, (q) =>
       q<{ id: string }>("select id from organizations"),
     );
-    expect(orgs.map((o) => o.id).sort()).toEqual([w.orgA, w.orgC, w.orgX].sort());
+    expect(orgs.map((o) => o.id).sort()).toEqual([w.orgA, w.orgC].sort()); // orgX (T1) non affecté : invisible
     const stores = await as(db, w.u.commercialT1, (q) =>
       q<{ id: string }>("select id from stores where status <> 'active' or true"),
     );
@@ -276,6 +276,20 @@ describe("T10 : périmètre territorial", () => {
         ),
       ),
     ).toBe(true);
+    // Pas de contournement : « submitted » ne peut pas être validé sans examen.
+    expect(
+      await errorOf(
+        as(db, w.u.managerT1, (q) =>
+          q("select set_organization_status($1, 'validated', 'x')", [w.orgC]),
+        ),
+      ),
+    ).toMatch(/Transition interdite/);
+    await as(
+      db,
+      w.u.commercialT1,
+      (q) => q("select set_organization_status($1, 'under_review', 'prise en charge')", [w.orgC]),
+      { commit: true },
+    );
     await as(
       db,
       w.u.managerT1,
@@ -397,6 +411,7 @@ describe("attribution des rôles (admin)", () => {
 describe("T15 : retrait de droits effectif immédiatement", () => {
   it("révoquer le rôle coupe l'accès au prochain appel (même session)", async () => {
     const user = await mkUser(db, "comm-temp");
+    await mkAssignment(db, w.orgA, user);
     const ra = (
       await db.admin.query(
         "insert into role_assignments (user_id, role, scope_type, scope_id) values ($1,'COMMERCIAL','territory',$2) returning id",
@@ -441,6 +456,7 @@ describe("T15 : retrait de droits effectif immédiatement", () => {
   });
   it("un compte désactivé perd tous ses droits", async () => {
     const user = await mkUser(db, "comm-disabled");
+    await mkAssignment(db, w.orgA, user);
     await db.admin.query(
       "insert into role_assignments (user_id, role, scope_type, scope_id) values ($1,'COMMERCIAL','territory',$2)",
       [user, w.t1],
@@ -452,7 +468,7 @@ describe("T15 : retrait de droits effectif immédiatement", () => {
 });
 
 describe("audit append-only", () => {
-  it("refuse update, delete et truncate, même au superutilisateur", async () => {
+  it("refuse update, delete et truncate par les triggers (un propriétaire de base peut les désactiver : voir ADR 0002)", async () => {
     await db.admin.query("insert into audit_events (action, target_type) values ('x', 'x')");
     expect(await denied(db.admin.query("update audit_events set action = 'y'"))).toBe(true);
     expect(await denied(db.admin.query("delete from audit_events"))).toBe(true);
