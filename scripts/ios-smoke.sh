@@ -19,8 +19,13 @@ APP=$(find build/Build/Products -name '*.app' -maxdepth 3 | head -1)
 echo "Application : $APP"
 RESULTS="$OUT/results.txt"; : > "$RESULTS"
 echo "sha=$SHA bundle=$BUNDLE" >> "$RESULTS"
-for DEV in "iPhone SE (3rd generation)" "iPhone 15 Pro Max"; do
-  UDID=$(xcrun simctl list devices available | grep -F "$DEV (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+xcrun simctl list devices available | tee "$OUT/simulateurs.txt"
+# Plus petit et plus grand iPhone disponibles (tailles d'écran extrêmes), selon les images du runner.
+SMALL=$(grep -E "iPhone (SE|[0-9]+ mini|1[0-9]e?)( |\()" "$OUT/simulateurs.txt" | head -1 | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*/\1/' || true)
+LARGE=$(grep -E "iPhone [0-9]+ (Pro Max|Plus)" "$OUT/simulateurs.txt" | tail -1 | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*/\1/' || true)
+for DEV in "$SMALL" "$LARGE"; do
+  [ -n "$DEV" ] || { echo "SKIP: aucun simulateur correspondant" | tee -a "$RESULTS"; continue; }
+  UDID=$(grep -F "$DEV (" "$OUT/simulateurs.txt" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)
   if [ -z "$UDID" ]; then echo "SKIP: $DEV indisponible" | tee -a "$RESULTS"; continue; fi
   xcrun simctl boot "$UDID" || true
   xcrun simctl bootstatus "$UDID" -b
@@ -39,3 +44,5 @@ for DEV in "iPhone SE (3rd generation)" "iPhone 15 Pro Max"; do
   fi
   xcrun simctl shutdown "$UDID" || true
 done
+# Garde-fou : un « SKIP » ne doit jamais passer pour un succès.
+if ! grep -q '^OK ' "$RESULTS"; then echo "ECHEC : aucun simulateur n'a exécuté l'application" | tee -a "$RESULTS"; exit 1; fi
