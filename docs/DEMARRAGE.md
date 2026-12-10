@@ -44,3 +44,11 @@ Pages de démonstration (données fictives) : `/fr`, `/ar`, `/{locale}/etats/{lo
 ## Dépannage
 - `ECONNREFUSED` aux tests DB : PostgreSQL n'écoute pas sur `DATABASE_URL`.
 - Tests DB `permission denied to create database/role` : utiliser un super-utilisateur local jetable.
+
+## Authentification (SSR) et variables d'environnement
+Copier `.env.example` vers `.env.local` (jamais commité). Sans `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`, l'authentification est **désactivée** : la page `/{locale}/connexion` répond « non configurée » et aucune session n'est créée (échec fermé). `SUPABASE_SERVICE_ROLE_KEY` est réservée au serveur (limiteur de débit) et ne doit jamais être préfixée `NEXT_PUBLIC_` ni embarquée dans une application mobile. En production, le limiteur refuse de démarrer sans elle (pas de repli en mémoire).
+
+Pile locale réelle (Docker requis) : `supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta`, puis `supabase status -o env` pour `API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY`, `DB_URL` ; `MAIL_URL=http://127.0.0.1:54324` ; `pnpm --filter @mentouji/db-tests exec vitest run stack.test.ts ssr-stack.test.ts`.
+
+## Retour arrière
+Les migrations sont **en avant seulement** ; un retour arrière se fait par restauration de sauvegarde (procédure d'exercice à valider en E2) ou par un script de retour dédié (`supabase/rollback/`, fourni pour la migration 0005). Les migrations 0001 à 0004 posent le modèle de sécurité : ne pas les défaire sans restauration complète.

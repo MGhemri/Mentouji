@@ -165,3 +165,24 @@ for (const app of APPS) {
     });
   });
 }
+
+// Accessibilité outillée (axe-core, WCAG 2.x A/AA) : aucune violation critique ou sérieuse.
+import AxeBuilder from "@axe-core/playwright";
+for (const app of APPS) {
+  for (const locale of ["fr", "ar"] as const) {
+    for (const path of ["", "/connexion", "/etats/error", "/etats/forbidden"]) {
+      test(`${app.name} ${locale}${path || "/"} : axe-core sans violation critique/sérieuse`, async ({
+        page,
+      }) => {
+        await page.goto(`${app.base}/${locale}${path}`);
+        const results = await new AxeBuilder({ page })
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+          .analyze();
+        const blocking = results.violations.filter(
+          (v) => v.impact === "critical" || v.impact === "serious",
+        );
+        expect(blocking.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+      });
+    }
+  }
+}
