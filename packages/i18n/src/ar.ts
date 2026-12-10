@@ -28,6 +28,7 @@ export const ar: Record<keyof typeof fr, string> = {
   "role.SELLER": "بائع",
   "role.COMMERCIAL": "تجاري",
   "role.MANAGER": "مدير فريق",
+  "role.LOGISTICS_OPERATOR": "مشغّل لوجستي",
   "role.ADMIN": "مسؤول النظام",
   "state.loading.title": "جارٍ التحميل",
   "state.loading.body": "يرجى الانتظار لحظات.",

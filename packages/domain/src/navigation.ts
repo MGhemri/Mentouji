@@ -45,6 +45,8 @@ export const EXPERIENCES_BY_ROLE: Record<Role, readonly Experience[]> = {
   COMMERCIAL: ["backoffice"],
   MANAGER: ["backoffice"],
   ADMIN: ["backoffice"],
+  // Partenaire logistique : expérience du back-office restreinte à son organisation (D-A2) ; le serveur reste la barrière.
+  LOGISTICS_OPERATOR: ["backoffice"],
 };
 
 export const experiencesForRoles = (roles: readonly Role[]): Experience[] => {

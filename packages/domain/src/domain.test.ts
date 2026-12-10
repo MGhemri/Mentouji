@@ -15,12 +15,13 @@ import {
 } from "./index";
 
 describe("roles", () => {
-  it("expose exactement les six rôles validés", () => {
+  it("expose les six rôles validés et le rôle partenaire logistique", () => {
     expect([...ROLES].sort()).toEqual([
       "ADMIN",
       "BUSINESS_BUYER",
       "BUYER",
       "COMMERCIAL",
+      "LOGISTICS_OPERATOR",
       "MANAGER",
       "SELLER",
     ]);

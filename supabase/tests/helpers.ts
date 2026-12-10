@@ -127,7 +127,7 @@ export const mkTerritory = async (db: Db, code: string): Promise<string> =>
   ).rows[0].id;
 export const mkOrg = async (
   db: Db,
-  type: "SELLER" | "BUSINESS",
+  type: "SELLER" | "BUSINESS" | "LOGISTICS",
   name: string,
   territory: string | null,
   status = "validated",

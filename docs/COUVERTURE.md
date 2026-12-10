@@ -20,6 +20,9 @@ Le cahier fait de la logistique un **moteur commun B2C/B2B administré** (D-V5, 
 ## Administration centrale
 Couvert : séparation des privilèges, MFA interne, audit, rate limiting, affectations, aucune auto-escalade (tests). Écarts : moteur de configuration persistant (versionnement, priorités, conflits, simulation, rollback par nouvelle version, snapshot à la commande), permissions de finance séparées (préparation/approbation), feature flags serveur avec défaut sûr, secrets de prestataires hors base publique. Action : E2.0 (tables `config_rule_versions`, flags, permissions finance) car **aucun paramètre commercial ne doit être codé en dur** et que toutes les règles E2+ en dépendent.
 
+## Avancement (2026-12-10)
+Fondations Logistics en base (migrations 0008–0009) : organisation LOGISTICS, rôle LOGISTICS_OPERATOR (portée organisation, expérience back-office restreinte), permissions `logistics.read/operate/configure`, prestataires et hubs administrés avec motif et audit, isolation testée (`supabase/tests/logistics.test.ts`). Appliqué selon la recommandation D-A1/D-A2, **réversible tant que rien n'est en production** (voir `supabase/rollback`). Le libellé arabe « مشغّل لوجستي » est de ma main, à valider. Outbox (0010) prête pour notifications et événements partenaires.
+
 ## Décisions d'architecture à valider (D-A)
 - D-A1 : créer le type d'organisation et le rôle Logistics (recommandé, fondations E2, désactivés par flag).
 - D-A2 : traiter Logistics comme expérience du back-office à portée d'organisation (recommandé) plutôt qu'une app mobile supplémentaire.

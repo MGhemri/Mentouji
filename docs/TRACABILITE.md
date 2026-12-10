@@ -50,7 +50,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
 | LOG-01 | Contrat | `packages/domain/src/logistics.ts` | `packages/domain/src/domain.test.ts` | moteur d'éligibilité serveur |
-| LOG-02 à LOG-05 | Absent | interfaces seulement | — | P1/P2 |
+| LOG-02 à LOG-05 | Partiel (fondations) | `supabase/migrations/20261210000009_logistics_foundations.sql` (organisation LOGISTICS, rôle LOGISTICS_OPERATOR, prestataires, hubs, permissions `logistics.*`), drapeaux multi-boutiques désactivés | `supabase/tests/logistics.test.ts`, `supabase/tests/config.test.ts` | devis, plans de collecte, colis, consolidation, incidents, adaptateurs (E3/E5, P1/P2) |
 ## Non fonctionnel
 
 | Exigence | Statut | Implémentation | Tests | Reste |
@@ -59,7 +59,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | NFR-02 | Partiel | — | `supabase/tests/robustness.test.ts` (2000 lectures, p95) | charge représentative, écritures |
 | NFR-03 | Fait (socle) | RLS, MFA, `packages/auth-ssr/src/rate-limit.ts`, CSP/HSTS | `supabase/tests/rate-limit.test.ts`, `supabase/tests/hardening.test.ts` | stockage privé, scan d'uploads |
 | NFR-04 | Partiel | migrations + rollback `supabase/rollback` | CI base vierge | sauvegarde/restauration (T13) |
-| NFR-05 | Partiel | `supabase/migrations/20261210000007_idempotency.sql` (clé liée à l'acteur et à l'empreinte, atomique), audit | `supabase/tests/idempotency.test.ts`, `supabase/tests/robustness.test.ts` | enveloppe REST `/v1` + OpenAPI, outbox, retries, webhooks |
+| NFR-05 | Partiel | `supabase/migrations/20261210000007_idempotency.sql` (clé liée à l'acteur et à l'empreinte, atomique), `supabase/migrations/20261210000010_outbox.sql` (outbox, bail, recul exponentiel, dead-letter), audit | `supabase/tests/idempotency.test.ts`, `supabase/tests/outbox.test.ts`, `supabase/tests/robustness.test.ts` | enveloppe REST `/v1` + OpenAPI, webhooks |
 | NFR-06 | Partiel | Expo SDK 58 Android + iOS | `scripts/android-smoke.mjs`, `scripts/ios-smoke.sh` | appareils physiques |
 ## Scénarios obligatoires (ROADMAP)
 

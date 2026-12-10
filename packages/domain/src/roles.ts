@@ -1,4 +1,4 @@
-/** Les six rôles validés (D-V3). Identiques à l'enum SQL `app_role` (vérifié par test). */
+/** Les six rôles validés (D-V3) + LOGISTICS_OPERATOR (partenaire logistique, D-A1, fondations E2). Identiques à l'enum SQL `app_role` (vérifié par test). */
 export const ROLES = [
   "BUYER",
   "BUSINESS_BUYER",
@@ -6,6 +6,7 @@ export const ROLES = [
   "COMMERCIAL",
   "MANAGER",
   "ADMIN",
+  "LOGISTICS_OPERATOR",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -42,5 +43,8 @@ export const PERMISSIONS = [
   "config.publish",
   "finance.config.prepare",
   "finance.config.approve",
+  "logistics.read",
+  "logistics.operate",
+  "logistics.configure",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

@@ -27,6 +27,7 @@ export const fr = {
   "role.COMMERCIAL": "Commercial",
   "role.MANAGER": "Manager",
   "role.ADMIN": "Administrateur",
+  "role.LOGISTICS_OPERATOR": "Opérateur logistique",
   "state.loading.title": "Chargement en cours",
   "state.loading.body": "Merci de patienter quelques instants.",
   "state.empty.title": "Rien à afficher pour le moment",
