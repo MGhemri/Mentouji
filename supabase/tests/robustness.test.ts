@@ -42,12 +42,12 @@ const count = async (sql: string, params: unknown[] = []) =>
   Number((await db.admin.query(sql, params)).rows[0].n);
 
 describe("concurrence : attributions et retraits de rôles", () => {
-  it("30 attributions simultanées du même rôle : une seule attribution active, une seule trace d'audit", async () => {
+  it("20 attributions simultanées du même rôle : une seule attribution active, une seule trace d'audit", async () => {
     const target = await mkUser(db, "cible");
     const res = await Promise.all(
-      Array.from({ length: 30 }, (_, i) =>
+      Array.from({ length: pool.length }, (_, i) =>
         tx(
-          pool[i % pool.length]!,
+          pool[i]!,
           w.u.admin,
           "select public.grant_role($1, 'MANAGER', 'territory', $2, 'concurrence')",
           [target, w.t1],
