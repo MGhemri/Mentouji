@@ -1,0 +1,124 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Parcours d'authentification de bout en bout sur la VRAIE pile Supabase (GoTrue + PostgREST) :
+ * formulaire -> Server Action -> cookie de session -> page protégée -> déconnexion -> révocation.
+ * Exécuté uniquement avec E2E_STACK=1 (workflow « supabase-stack »). Comptes fictifs, aucune donnée réelle.
+ */
+const API = process.env.API_URL ?? "";
+const SERVICE = process.env.SERVICE_ROLE_KEY ?? "";
+const BASE = "http://localhost:3000";
+const PASSWORD = "Mdp-de-test-" + Date.now();
+
+const createUser = async (email: string) => {
+  const r = await fetch(`${API}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: {
+      apikey: SERVICE,
+      Authorization: `Bearer ${SERVICE}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email, password: PASSWORD, email_confirm: true }),
+  });
+  expect(r.status).toBe(200);
+};
+
+test.describe.configure({ mode: "serial" });
+
+test("page protégée : anonyme redirigé vers la connexion", async ({ page }) => {
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page).toHaveURL(/\/fr\/connexion/);
+});
+
+test("mauvais mot de passe : message d'erreur, aucune session", async ({ page }) => {
+  const email = `inconnu-${Date.now()}@example.test`;
+  await page.goto(`${BASE}/fr/connexion`);
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', "faux-mot-de-passe");
+  await page.click('button:has-text("Se connecter")');
+  await expect(page).toHaveURL(/erreur=invalide/);
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((c) => c.name.startsWith("sb-"))).toHaveLength(0);
+});
+
+test("connexion, cookie durci, page protégée, falsification, déconnexion et révocation", async ({
+  page,
+  context,
+}) => {
+  const email = `parcours-${Date.now()}@example.test`;
+  await createUser(email);
+
+  await page.goto(`${BASE}/fr/connexion`);
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Se connecter")');
+  await page.waitForURL(`${BASE}/fr`);
+
+  // Cookie de session : HttpOnly, SameSite=Lax, absent de document.cookie.
+  const session = (await context.cookies()).filter((c) => c.name.startsWith("sb-"));
+  expect(session.length).toBeGreaterThan(0);
+  for (const c of session) {
+    expect(c.httpOnly).toBe(true);
+    expect(c.sameSite).toBe("Lax");
+  }
+  expect(await page.evaluate(() => document.cookie)).not.toContain("sb-");
+
+  // Page protégée : identité vérifiée côté serveur, rôle BUYER attribué à l'inscription.
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page.getByTestId("account-email")).toHaveText(email);
+  await expect(page.getByTestId("account-roles")).toContainText("Acheteur");
+
+  // Rôle interne non obtenu par inscription : aucun rôle ADMIN/MANAGER/COMMERCIAL.
+  await expect(page.getByTestId("account-roles")).not.toContainText("Administrateur");
+
+  // Falsification du cookie : session refusée.
+  const saved = session.map((c) => ({ ...c }));
+  await context.clearCookies();
+  await context.addCookies(saved.map((c) => ({ ...c, value: c.value.slice(0, -4) + "AAAA" })));
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page).toHaveURL(/\/fr\/connexion/);
+
+  // Reconnexion, puis déconnexion (POST même origine, révocation globale).
+  await context.clearCookies();
+  await page.goto(`${BASE}/fr/connexion`);
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Se connecter")');
+  await page.waitForURL(`${BASE}/fr`);
+  const valid = (await context.cookies())
+    .filter((c) => c.name.startsWith("sb-"))
+    .map((c) => ({ ...c }));
+  await page.goto(`${BASE}/fr/compte`);
+  await page.click('button:has-text("Se déconnecter")');
+  await expect(page).toHaveURL(/\/fr\/connexion/);
+  expect((await context.cookies()).filter((c) => c.name.startsWith("sb-") && c.value)).toHaveLength(
+    0,
+  );
+
+  // Révocation : le jeton volé avant la déconnexion ne donne plus accès.
+  await context.addCookies(valid);
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page).toHaveURL(/\/fr\/connexion/);
+});
+
+test("déconnexion : refus d'une requête d'une autre origine", async ({ request }) => {
+  const r = await request.post(`${BASE}/auth/signout`, {
+    headers: { Origin: "https://evil.example" },
+    maxRedirects: 0,
+  });
+  expect(r.status()).toBe(403);
+});
+
+test("limitation de débit répartie : trop de tentatives sur un compte, message dédié", async ({
+  page,
+}) => {
+  const email = `debit-${Date.now()}@example.test`;
+  for (let i = 0; i < 7; i++) {
+    await page.goto(`${BASE}/fr/connexion`);
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', "faux-" + i);
+    await page.click('button:has-text("Se connecter")');
+    await page.waitForURL(/erreur=/);
+  }
+  await expect(page).toHaveURL(/erreur=debit/);
+});

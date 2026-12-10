@@ -61,6 +61,8 @@ export const ar: Record<keyof typeof fr, string> = {
   "auth.reset.submit": "إرسال رابط إعادة التعيين",
   "auth.reset.sent": "إذا وُجد حساب مطابق، فقد أُرسلت رسالة إلكترونية.",
   "auth.logout": "تسجيل الخروج",
+  "account.title": "حسابي",
+  "account.roles": "الأدوار",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",

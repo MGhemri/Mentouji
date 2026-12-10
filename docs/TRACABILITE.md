@@ -8,7 +8,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| IAM-01 | Partiel | `supabase/migrations/20261210000002_iam_functions.sql` (profil + BUYER à l'inscription), `packages/auth-ssr/src/next.ts` (connexion, récupération, confirmation e-mail PKCE) | `supabase/tests/rbac.test.ts`, `supabase/tests/ssr-stack.test.ts`, `packages/auth-ssr/src/auth-ssr.test.ts` | consentements versionnés, adresses, fermeture de compte, vérification téléphone |
+| IAM-01 | Partiel | `apps/web/app/[locale]/compte/page.tsx` (page protégée, identité vérifiée serveur), `supabase/migrations/20261210000002_iam_functions.sql` (profil + BUYER à l'inscription), `packages/auth-ssr/src/next.ts` (connexion, récupération, confirmation e-mail PKCE) | `supabase/tests/rbac.test.ts`, `supabase/tests/ssr-stack.test.ts`, `packages/auth-ssr/src/auth-ssr.test.ts`, `e2e/tests/auth-stack.spec.ts` (formulaire → cookie durci → page protégée → falsification → déconnexion → révocation, sur pile réelle en CI) | consentements versionnés, adresses, fermeture de compte, vérification téléphone, inscription par formulaire |
 | IAM-02 | Partiel | `supabase/migrations/20261210000003_rls_and_rpc.sql` (états dossier, motif, historique, affectation) | `supabase/tests/rbac.test.ts`, `supabase/tests/business.test.ts` | documents privés (stockage), formulaires de demande |
 | IAM-03 | Partiel | MFA aal2 internes, `revoke_membership`, rôles à portée, `packages/auth-ssr/src/session.ts` | `supabase/tests/rbac.test.ts` (T15), `supabase/tests/robustness.test.ts`, `supabase/tests/stack.test.ts` | invitation nominative, contexte actif explicite, multi-appartenances côté UI |
 ## Catalogue

@@ -9,18 +9,22 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: { launchOptions: executablePath ? { executablePath } : {} },
-  webServer: [
-    {
-      command: "pnpm --filter @mentouji/web start",
-      url: "http://localhost:3000/fr",
-      reuseExistingServer: true,
-      timeout: 60_000,
-    },
-    {
-      command: "pnpm --filter @mentouji/backoffice start",
-      url: "http://localhost:3001/fr",
-      reuseExistingServer: true,
-      timeout: 60_000,
-    },
-  ],
+  // E2E_STACK=1 : parcours d'authentification sur la vraie pile Supabase (le web est démarré par le workflow avec son environnement).
+  webServer: process.env.E2E_STACK
+    ? []
+    : [
+        {
+          command: "pnpm --filter @mentouji/web start",
+          url: "http://localhost:3000/fr",
+          reuseExistingServer: true,
+          timeout: 60_000,
+        },
+        {
+          command: "pnpm --filter @mentouji/backoffice start",
+          url: "http://localhost:3001/fr",
+          reuseExistingServer: true,
+          timeout: 60_000,
+        },
+      ],
+  testIgnore: process.env.E2E_STACK ? ["**/smoke.spec.ts"] : ["**/auth-stack.spec.ts"],
 });

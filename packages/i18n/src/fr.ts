@@ -60,6 +60,8 @@ export const fr = {
   "auth.reset.submit": "Envoyer le lien de réinitialisation",
   "auth.reset.sent": "Si un compte correspond, un e-mail vient d'être envoyé.",
   "auth.logout": "Se déconnecter",
+  "account.title": "Mon compte",
+  "account.roles": "Rôles",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",
