@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Mentouji",
+    "slug": "buyer-mobile",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/icon-public.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "dz.mentouji.provisoire.buyer" },
+    "android": { "package": "dz.mentouji.provisoire.buyer" },
+    "extra": { "note": "Identifiants de paquet PROVISOIRES : à valider par le propriétaire avant tout compte développeur / publication (D07)." }
+  }
+}

@@ -1,0 +1,148 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PERMISSIONS, ROLES } from "@mentouji/domain";
+import { type Db, as, createDb, migrationFiles, mkUser } from "./helpers";
+
+let db: Db;
+beforeAll(async () => {
+  db = await createDb();
+});
+afterAll(async () => {
+  await db.drop();
+});
+
+describe("invariants du schéma", () => {
+  it("l'enum SQL app_role correspond exactement aux six rôles du domaine TypeScript", async () => {
+    const rows = (await db.admin.query("select unnest(enum_range(null::app_role))::text as r"))
+      .rows;
+    expect(rows.map((r) => r.r).sort()).toEqual([...ROLES].sort());
+  });
+  it("les permissions SQL correspondent exactement aux clés du domaine", async () => {
+    const rows = (await db.admin.query("select key from permissions")).rows;
+    expect(rows.map((r) => r.key).sort()).toEqual([...PERMISSIONS].sort());
+  });
+  it("BUYER n'a aucune permission de gestion; aucune permission financière n'existe encore (E5)", async () => {
+    const buyer = (await db.admin.query("select * from role_permissions where role = 'BUYER'"))
+      .rows;
+    expect(buyer).toHaveLength(0);
+    const fin = (await db.admin.query("select key from permissions where key like 'finance%'"))
+      .rows;
+    expect(fin).toHaveLength(0);
+  });
+  it("seul ADMIN détient role.assign et config.manage", async () => {
+    const rows = (
+      await db.admin.query(
+        "select distinct role::text from role_permissions where permission in ('role.assign','config.manage')",
+      )
+    ).rows;
+    expect(rows.map((r) => r.role)).toEqual(["ADMIN"]);
+  });
+  it("toutes les tables du schéma public ont la RLS activée", async () => {
+    const rows = (
+      await db.admin.query(
+        "select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity",
+      )
+    ).rows;
+    expect(rows).toEqual([]);
+  });
+  it("anon n'a accès en lecture qu'à stores; aucune écriture pour anon", async () => {
+    const rows = (
+      await db.admin.query(
+        "select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'",
+      )
+    ).rows;
+    expect(rows).toEqual([{ table_name: "stores", privilege_type: "SELECT" }]);
+  });
+  it("authenticated n'a aucun DELETE/TRUNCATE et aucune écriture sur les tables sensibles", async () => {
+    const rows = (
+      await db.admin.query(
+        "select table_name, privilege_type from information_schema.role_table_grants where grantee = 'authenticated' and table_schema = 'public'",
+      )
+    ).rows;
+    expect(
+      rows.filter((r) =>
+        ["DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"].includes(r.privilege_type),
+      ),
+    ).toEqual([]);
+    const sensitive = [
+      "role_assignments",
+      "audit_events",
+      "role_permissions",
+      "permissions",
+      "iam_settings",
+      "memberships",
+      "organizations",
+    ];
+    expect(
+      rows.filter((r) => sensitive.includes(r.table_name) && r.privilege_type !== "SELECT"),
+    ).toEqual([]);
+    expect(rows.some((r) => r.table_name === "iam_settings")).toBe(false);
+  });
+  it("aucune fonction n'est exécutable par anon ou PUBLIC, hors schémas système", async () => {
+    const rows = (
+      await db.admin.query(
+        `select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname in ('public','iam')
+         and (has_function_privilege('anon', p.oid, 'execute'))`,
+      )
+    ).rows;
+    expect(rows).toEqual([]);
+  });
+  it("les fonctions SECURITY DEFINER fixent leur search_path", async () => {
+    const rows = (
+      await db.admin.query(
+        `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname in ('public','iam') and p.prosecdef and not coalesce(p.proconfig::text, '') like '%search_path%'`,
+      )
+    ).rows;
+    expect(rows).toEqual([]);
+  });
+});
+
+describe("migrations", () => {
+  it("s'appliquent sur base vierge (déjà exercé) et sont horodatées dans l'ordre", () => {
+    const files = migrationFiles();
+    expect(files.length).toBeGreaterThanOrEqual(3);
+    expect(files).toEqual([...files].sort());
+  });
+  it("mise à niveau : des données créées après la première migration survivent aux suivantes", async () => {
+    const up = await createDb({ migrate: false });
+    try {
+      const [first, ...rest] = migrationFiles();
+      await up.applyMigrations([first!]);
+      await up.admin.query("insert into territories (code, name) values ('UP', 'Upgrade')");
+      await up.applyMigrations(rest);
+      const rows = (await up.admin.query("select code from territories")).rows;
+      expect(rows).toEqual([{ code: "UP" }]);
+      const u = await mkUser(up, "upgrade");
+      const roles = (
+        await up.admin.query("select role from role_assignments where user_id = $1", [u])
+      ).rows;
+      expect(roles).toEqual([{ role: "BUYER" }]);
+    } finally {
+      await up.drop();
+    }
+  });
+});
+
+describe("MFA des rôles internes (IAM-03)", () => {
+  it("sans MFA (aal1) un admin n'a aucun droit; avec aal2 il les retrouve", async () => {
+    const m = await createDb({ mfa: true });
+    try {
+      const admin = await mkUser(m, "admin");
+      await m.admin.query("insert into role_assignments (user_id, role) values ($1, 'ADMIN')", [
+        admin,
+      ]);
+      const comm = await mkUser(m, "buyer");
+      await m.admin.query("insert into territories (code, name) values ('Z','Z')");
+      expect(await as(m, admin, (q) => q("select id from profiles"), { aal: "aal1" })).toHaveLength(
+        1,
+      ); // seulement le sien
+      expect(await as(m, admin, (q) => q("select id from profiles"), { aal: "aal2" })).toHaveLength(
+        2,
+      ); // + comm
+      expect(comm).toBeTruthy();
+    } finally {
+      await m.drop();
+    }
+  });
+});

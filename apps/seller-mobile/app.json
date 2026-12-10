@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Mentouji Pro",
+    "slug": "seller-mobile",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/icon-pro.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "dz.mentouji.provisoire.seller" },
+    "android": { "package": "dz.mentouji.provisoire.seller" },
+    "extra": { "note": "Identifiants de paquet PROVISOIRES : à valider par le propriétaire avant tout compte développeur / publication (D07)." }
+  }
+}

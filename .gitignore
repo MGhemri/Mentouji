@@ -1,0 +1,13 @@
+node_modules
+.next
+.expo
+dist
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+**/public/brand/
+**/assets/brand/
+.DS_Store
+next-env.d.ts

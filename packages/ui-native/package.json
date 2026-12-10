@@ -1,0 +1,16 @@
+{
+  "name": "@mentouji/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.tsx",
+  "types": "./src/index.tsx",
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": {
+    "@mentouji/design-tokens": "workspace:*",
+    "@mentouji/domain": "workspace:*",
+    "@mentouji/i18n": "workspace:*"
+  },
+  "peerDependencies": { "react": "^19.0.0", "react-native": "*" },
+  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "react-native": "^0.89.0" }
+}

@@ -1,0 +1,36 @@
+// Copie octet pour octet les logos officiels vers les apps (noms ASCII). Aucune transformation.
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const manifest = JSON.parse(
+  readFileSync(path.join(root, "packages/brand/src/manifest.json"), "utf8"),
+);
+const srcDir = path.join(root, "design/logos");
+const byNfc = new Map(readdirSync(srcDir).map((f) => [f.normalize("NFC"), f]));
+const targets = [
+  [
+    "apps/web/public/brand",
+    ["logo-main.png", "logo-public.png", "logo-dark.png", "icon-public.png"],
+  ],
+  ["apps/backoffice/public/brand", ["logo-main.png", "logo-dark.png", "icon-public.png"]],
+  [
+    "apps/buyer-mobile/assets/brand",
+    ["logo-public.png", "logo-business.png", "icon-public.png", "icon-business.png"],
+  ],
+  ["apps/seller-mobile/assets/brand", ["logo-pro.png", "icon-pro.png"]],
+];
+for (const [dir, assets] of targets) {
+  mkdirSync(path.join(root, dir), { recursive: true });
+  for (const asset of assets) {
+    const entry = manifest.logos.find((l) => l.asset === asset);
+    if (!entry) throw new Error(`Asset hors manifeste : ${asset}`);
+    const buf = readFileSync(path.join(srcDir, byNfc.get(entry.source.normalize("NFC"))));
+    const sha = createHash("sha256").update(buf).digest("hex");
+    if (sha !== entry.sha256) throw new Error(`Logo modifié : ${entry.source}`);
+    writeFileSync(path.join(root, dir, asset), buf);
+  }
+}
+console.log("Logos officiels synchronisés (octet pour octet).");

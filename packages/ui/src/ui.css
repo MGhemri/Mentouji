@@ -1,0 +1,168 @@
+/* Composants de base Mentouji. Valeurs issues de tokens.css (générées depuis design/tokens.json). */
+.mj-root {
+  font-family: var(--font-body);
+  color: var(--color-brand-charcoal);
+  background: var(--color-brand-cream);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+.mj-root[dir="rtl"] {
+  font-family: var(--font-arabic);
+  line-height: var(--line-height-arabic);
+}
+.mj-title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-heading);
+  margin: 0 0 var(--space-3);
+}
+[dir="rtl"] .mj-title {
+  font-family: var(--font-arabic);
+}
+
+.mj-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+  padding-inline: var(--space-6);
+  border-radius: var(--radius-medium);
+  border: 2px solid var(--color-brand-olive);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease;
+}
+.mj-btn--primary {
+  background: var(--color-brand-olive);
+  color: var(--color-semantic-on-primary);
+}
+.mj-btn--secondary {
+  background: transparent;
+  color: var(--color-brand-olive);
+}
+.mj-btn--tertiary {
+  background: transparent;
+  color: var(--color-brand-olive);
+  border-color: transparent;
+  text-decoration: underline;
+}
+.mj-btn--destructive {
+  background: var(--color-semantic-danger);
+  border-color: var(--color-semantic-danger);
+  color: var(--color-semantic-on-primary);
+}
+.mj-btn[disabled],
+.mj-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.mj-btn:focus-visible,
+.mj-link:focus-visible {
+  outline: 3px solid var(--color-semantic-focus);
+  outline-offset: 2px;
+}
+
+.mj-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-semantic-surface);
+  border: 1px solid var(--color-semantic-border);
+  border-radius: var(--radius-large);
+  border-inline-start-width: 6px;
+}
+.mj-state--loading {
+  border-inline-start-color: var(--color-semantic-info);
+}
+.mj-state--empty {
+  border-inline-start-color: var(--color-brand-sand);
+}
+.mj-state--error {
+  border-inline-start-color: var(--color-semantic-danger);
+}
+.mj-state--offline {
+  border-inline-start-color: var(--color-semantic-warning);
+}
+.mj-state--forbidden {
+  border-inline-start-color: var(--color-semantic-danger);
+}
+.mj-state--ready {
+  border-inline-start-color: var(--color-semantic-success);
+}
+.mj-state__icon {
+  font-size: var(--font-size-title);
+}
+.mj-state__title {
+  font-weight: 700;
+  font-size: var(--font-size-subtitle);
+  margin: 0;
+}
+.mj-state__body {
+  margin: 0;
+  color: var(--color-semantic-muted);
+}
+.mj-skeleton {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--space-4);
+  border-radius: var(--radius-small);
+  background: linear-gradient(
+    90deg,
+    var(--color-brand-sand),
+    var(--color-brand-cream),
+    var(--color-brand-sand)
+  );
+  background-size: 200% 100%;
+  animation: mj-shimmer var(--motion-slow) linear infinite alternate;
+}
+@keyframes mj-shimmer {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mj-skeleton {
+    animation: none;
+  }
+  .mj-btn {
+    transition: none;
+  }
+}
+
+.mj-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mj-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-medium);
+  color: var(--color-brand-charcoal);
+  text-decoration: none;
+}
+.mj-nav a[aria-current="page"] {
+  background: var(--color-brand-olive);
+  color: var(--color-semantic-on-primary);
+}
+.mj-logo {
+  display: block;
+  block-size: auto;
+  max-inline-size: 100%;
+}
+.mj-link {
+  color: var(--color-semantic-info);
+}

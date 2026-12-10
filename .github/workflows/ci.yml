@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+
+jobs:
+  quality:
+    name: Lint, typecheck, tests unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aucun secret dans les fichiers suivis
+        run: pnpm check:secrets
+      - name: Tokens synchronisés avec design/tokens.json
+        run: node scripts/gen-tokens.mjs --check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Tests unitaires (domaine, i18n, tokens, logos, UI)
+        run: pnpm -r --filter '!@mentouji/db-tests' --if-present test
+
+  database:
+    name: Migrations base vierge et tests RBAC/RLS
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrations sur base vierge (psql)
+        run: |
+          createdb -h localhost -U postgres smoke
+          psql -h localhost -U postgres -d smoke -v ON_ERROR_STOP=1 -f supabase/tests/shim.sql
+          for f in supabase/migrations/*.sql; do psql -h localhost -U postgres -d smoke -v ON_ERROR_STOP=1 -f "$f"; done
+        env:
+          PGPASSWORD: postgres
+      - name: Tests d'intégration DB (RBAC négatifs, isolation, mise à niveau, audit)
+        run: pnpm test:db
+
+  web:
+    name: Build web (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, backoffice]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mentouji/${{ matrix.app }} build
+
+  mobile:
+    name: Vérification mobile (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [buyer-mobile, seller-mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck + export Android (bundle Metro)
+        run: pnpm --filter @mentouji/${{ matrix.app }} check

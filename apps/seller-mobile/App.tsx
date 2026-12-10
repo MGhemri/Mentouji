@@ -1,0 +1,66 @@
+import { useState } from "react";
+import { Image, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { type Experience, VIEW_STATES, navigationFor, type ViewState } from "@mentouji/domain";
+import { type Locale, otherLocale, t } from "@mentouji/i18n";
+import { AppText, BottomNav, PrimaryButton, Screen, StateCard } from "@mentouji/ui-native";
+
+const EXPERIENCES: Experience[] = "pro".split(",") as Experience[];
+const LOGOS: Record<string, number> = {
+  pro: require("./assets/brand/logo-pro.png"),
+};
+
+/** Squelette : navigation par expérience, états et FR/AR RTL. Données fictives; aucune règle métier côté client. */
+export default function App() {
+  const [locale, setLocale] = useState<Locale>("fr");
+  const [experience, setExperience] = useState<Experience>(EXPERIENCES[0]!);
+  const items = navigationFor(experience);
+  const [tab, setTab] = useState<string>(items[0]!.id);
+  const [state, setState] = useState<ViewState>("ready");
+  const select = (id: string) => {
+    setTab(id);
+    setState("ready");
+  };
+  const logo = LOGOS[experience];
+  return (
+    <View style={{ flex: 1 }}>
+      <StatusBar style="dark" />
+      <Screen locale={locale}>
+        {logo ? (
+          <Image
+            source={logo}
+            accessibilityLabel={t(locale, "brand.logo.alt")}
+            style={{ width: 200, height: 86, resizeMode: "contain" }}
+          />
+        ) : null}
+        <PrimaryButton
+          locale={locale}
+          label={t(locale, "locale.switch")}
+          onPress={() => setLocale(otherLocale(locale))}
+        />
+        {EXPERIENCES.length > 1
+          ? EXPERIENCES.map((e) => (
+              <PrimaryButton
+                key={e}
+                locale={locale}
+                label={e}
+                onPress={() => {
+                  setExperience(e);
+                  setTab(navigationFor(e)[0]!.id);
+                }}
+              />
+            ))
+          : null}
+        <AppText locale={locale} size={24} bold>
+          {t(locale, "skeleton.page.title")}
+        </AppText>
+        <AppText locale={locale}>{t(locale, "skeleton.page.body")}</AppText>
+        {VIEW_STATES.map((s) => (
+          <PrimaryButton key={s} locale={locale} label={s} onPress={() => setState(s)} />
+        ))}
+        <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
+      </Screen>
+      <BottomNav items={items} activeId={tab} onSelect={select} locale={locale} />
+    </View>
+  );
+}

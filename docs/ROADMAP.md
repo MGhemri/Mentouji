@@ -30,3 +30,6 @@ GMV livré réglé, commissions acquises et encaissées, marge contributive = re
 
 ## Recette logistique complémentaire
 T17 panier mono-boutique plusieurs références; T18 ajout autre boutique sans couverture refusé sans perdre panier; T19 consolidation B2C/B2B éligible avec sous-commandes et tarif complet; T20 devis expiré/capacité perdue au checkout; T21 colis manquant ou endommagé au hub, quarantaine et choix client; T22 coût et reversement sans doublon; T23 désactivation zone n'empêche pas suivi/retour; T24 tournée programmée capacité et créneau; T25 expéditions séparées uniquement avec consentement et prix clair; T26 lots et quantités traçables de bout en bout. P0 direct, P1 consolidation partenaire après preuve de faisabilité, P2 tournées et retrait. Pas de promesse de date ni de tarif sans devis.
+
+## État E1 (fondations techniques)
+Socle livré en PR liée à l'issue #4 : monorepo, schéma IAM/RBAC avec tests RLS, tokens/i18n FR-AR RTL, squelettes web/back-office/mobiles, CI. Voir [recette E1](E1-RECETTE.md) et [ADR](adr/README.md). Les ADR restent « proposés » tant que le propriétaire ne les a pas validés; D01 à D08 restent ouvertes.

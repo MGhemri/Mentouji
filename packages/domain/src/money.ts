@@ -1,0 +1,32 @@
+/** Argent exact : entiers en centimes de DZD. Aucun flottant (AGENTS.md #5). */
+export type Centimes = bigint;
+
+export const CURRENCY = "DZD" as const;
+
+export const toCentimes = (value: bigint | number | string): Centimes => {
+  if (typeof value === "number" && !Number.isSafeInteger(value)) {
+    throw new RangeError("Montant non entier : utiliser des centimes entiers.");
+  }
+  if (typeof value === "string" && !/^-?\d+$/.test(value)) {
+    throw new RangeError("Montant invalide : entier en centimes attendu.");
+  }
+  return BigInt(value);
+};
+
+export const addMoney = (a: Centimes, b: Centimes): Centimes => a + b;
+
+/**
+ * Affichage uniquement. Le calcul de référence reste côté serveur.
+ * `locale` ex. "fr-DZ" ou "ar-DZ"; le symbole local est fourni par Intl.
+ */
+export const formatDinar = (amount: Centimes, locale: string): string => {
+  const negative = amount < 0n;
+  const abs = negative ? -amount : amount;
+  const units = abs / 100n;
+  const cents = abs % 100n;
+  const number = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(units) + Number(cents) / 100);
+  return `${negative ? "-" : ""}${number} ${locale.startsWith("ar") ? "دج" : "DA"}`;
+};
