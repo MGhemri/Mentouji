@@ -170,3 +170,23 @@ test("catalogue public : lisible sans compte (RLS), recherche robuste aux caract
   const r = await page.request.get(`${BASE}/fr/catalogue/not-a-uuid`);
   expect(r.status()).toBe(404);
 });
+
+test("API /v1 : catalogue public paginé, erreurs stables, identité exigée", async ({ page }) => {
+  const list = await page.request.get(`${BASE}/api/v1/products?limit=5`);
+  expect(list.status()).toBe(200);
+  expect(list.headers()["x-request-id"]).toBeTruthy();
+  const body = (await list.json()) as { data: unknown[]; meta: { limit: number } };
+  expect(Array.isArray(body.data)).toBe(true);
+  expect(body.meta.limit).toBe(5);
+  const bad = await page.request.get(`${BASE}/api/v1/products?limit=9999`, {
+    headers: { "x-request-id": "req-test-0001" },
+  });
+  expect(bad.status()).toBe(422);
+  expect(
+    ((await bad.json()) as { error: { code: string; requestId: string } }).error,
+  ).toMatchObject({ code: "validation_failed", requestId: "req-test-0001" });
+  expect((await page.request.get(`${BASE}/api/v1/products?sort=password`)).status()).toBe(422);
+  const me = await page.request.get(`${BASE}/api/v1/me`);
+  expect(me.status()).toBe(401);
+  expect(me.headers()["cache-control"]).toBe("no-store");
+});
