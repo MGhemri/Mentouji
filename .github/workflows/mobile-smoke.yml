@@ -51,6 +51,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - run: pnpm install --frozen-lockfile
       - run: node scripts/sync-brand.mjs
       - name: Générer le projet natif Android (expo prebuild, non versionné)
