@@ -26,5 +26,5 @@ Permissions finance (préparation/approbation séparées, E5), CRM/tickets (E6),
 
 ## Conséquences
 - Tests d'intégration à deux niveaux : (a) SQL direct avec un **shim minimal du schéma `auth`** ; (b) **HTTP réel** : PostgREST 16.7 (le moteur d'API de Supabase, image épinglée par empreinte) devant PostgreSQL, JWT HS256 signés (claims `sub`, `role`, `aal`), RPC par HTTP, jeton falsifié/expiré/`alg:none`, rôle SQL privilégié réclamé, AAL1/AAL2, révocation avec le **même jeton**.
-- **Limite restante, bloquante pour une recette complète** : GoTrue (émission réelle des jetons, enrôlement MFA, inscription) et la pile Supabase CLI n'ont pas pu être exécutés ici : le réseau de l'environnement refuse le registre d'images de Supabase (`public.ecr.aws` / `d2glxqk2uabbnd.cloudfront.net`). Les jetons sont simulés par signature. À rejouer sur `supabase start` (voir recette).
+- **Pile réelle** : le job CI `supabase-stack` lance `supabase start` (GoTrue, PostgREST/Kong réels), applique `supabase/migrations` et rejoue inscription, MFA TOTP (aal1→aal2), RPC et révocation. Les tests locaux hors CI simulent les jetons par signature (le réseau de l'environnement de développement refuse les images Supabase).
 - Coût : requêtes d'autorisation évaluées par appel; index ajoutés, mesure de charge à faire (NFR-02).
