@@ -30,3 +30,11 @@ export const formatDinar = (amount: Centimes, locale: string): string => {
   }).format(Number(units) + Number(cents) / 100);
   return `${negative ? "-" : ""}${number} ${locale.startsWith("ar") ? "دج" : "DA"}`;
 };
+
+/** Saisie en dinars (« 12,50 » ou « 12.5 ») → centimes entiers, sans flottant ; null si invalide ou nulle. */
+export const parseDinarToCentimes = (raw: string): Centimes | null => {
+  const m = /^(\d{1,9})(?:[.,](\d{1,2}))?$/.exec(raw.trim());
+  if (!m) return null;
+  const cents = BigInt(m[1] as string) * 100n + BigInt((m[2] ?? "").padEnd(2, "0") || "0");
+  return cents > 0n ? cents : null;
+};

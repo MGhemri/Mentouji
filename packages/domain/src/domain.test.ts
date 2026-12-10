@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   EXPERIENCES_BY_ROLE,
+  parseDinarToCentimes,
   INTERNAL_ROLES,
   NAVIGATION,
   ROLES,
@@ -71,4 +72,17 @@ describe("logistique et états", () => {
     expect(isSingleStoreCart({ ...base, storeIds: ["a", "b"] })).toBe(false);
   });
   it("six états d'écran", () => expect(VIEW_STATES).toHaveLength(6));
+});
+
+describe("parseDinarToCentimes", () => {
+  it("convertit sans flottant", () => {
+    expect(parseDinarToCentimes("12,50")).toBe(1250n);
+    expect(parseDinarToCentimes("12.5")).toBe(1250n);
+    expect(parseDinarToCentimes("3")).toBe(300n);
+    expect(parseDinarToCentimes("0.05")).toBe(5n);
+  });
+  it("refuse les valeurs invalides ou nulles", () => {
+    for (const v of ["", "0", "0,00", "-1", "1e3", "1,234", "abc", "1 000"])
+      expect(parseDinarToCentimes(v)).toBeNull();
+  });
 });

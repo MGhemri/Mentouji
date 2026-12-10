@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
@@ -75,7 +76,7 @@ export default async function VendeurProduits({
       <ul data-testid="seller-products">
         {(products ?? []).map((p) => (
           <li key={p.id}>
-            {label(p)} — {p.status}
+            <Link href={`/${locale}/vendeur/produits/${p.id}`}>{label(p)}</Link> — {p.status}
           </li>
         ))}
       </ul>
