@@ -3,14 +3,14 @@
 Mis à jour à chaque jalon. Permet de reprendre sans refaire l'analyse. Détail par exigence : `TRACABILITE.md`.
 
 ## Dernier état vérifié
-- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA poussé : `549869c`. Dernier SHA entièrement vérifié en CI : `1755362` — CI 8/8 (dont stockage privé sur pile réelle, sauvegarde/restauration, e2e /v1) https://github.com/MGhemri/Mentouji/actions/runs/48650356004 ; Android vert https://github.com/MGhemri/Mentouji/actions/runs/48650355978 ; iOS : acheteur vert, vendeur annulé (annulation par nouveau push ou capacité macOS) — à relancer, ne pas compter comme validé.
+- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `549869c` — CI https://github.com/MGhemri/Mentouji/actions/runs/48665557100 (succès), Android https://github.com/MGhemri/Mentouji/actions/runs/48665556494 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48665559819 (succès) : 12/12.
 - Chaque push annule les jobs mobiles en cours (concurrence) : grouper les pushes.
 
 ## Terminé (testé automatiquement, jamais en production)
 Migrations 0001–0016 : IAM/RLS/MFA, configuration versionnée, idempotence, outbox, onboarding, catalogue/stock, justificatifs, adresses/panier mono-boutique/checkout SIMULÉ idempotent/suivi de commande (0014), données personnelles export/effacement/rétention (0015), expéditions Logistics (0016). Web : connexion, compte (export/effacement), candidature, catalogue, fiche + ajout au panier, panier/adresses/checkout, commandes, vendeur (produit, SKU, stock, soumission). Back-office : revue dossiers/documents, expéditions. API /v1 : products, me, me/export. Mobile acheteur : catalogue réel si URL publique configurée (non exercé par les smoke). Tests : stockage privé sur pile réelle, sauvegarde/restauration pg_dump+psql, charge d'écriture concurrente avec conservation du stock.
 
 ## En cours / prochaines tâches (ordre)
-1. Vérifier la CI sur `549869c` (migration 0016, expéditions) ; relancer iOS si « cancelled ».
+1. (fait) CI 12/12 sur `549869c`.
 2. Tests e2e navigateur sur pile réelle : parcours vendeur (produit→SKU→stock), panier→checkout→commande, revue de dossier back-office, expéditions.
 3. Business natif : tarifs B2B par paliers en base, devis simple, commande professionnelle (B2B-01) ; RFQ/réassort (E7).
 4. Logistics : devis de livraison, couverture territoriale configurable, retours/incidents.
