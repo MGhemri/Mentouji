@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { LOCALES, direction, isLocale, t } from "@mentouji/i18n";
 import "@mentouji/design-tokens/tokens.css";
+import "@mentouji/ui/fonts";
 import "@mentouji/ui/ui.css";
 
 export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
@@ -10,7 +11,11 @@ export const dynamicParams = false;
 export const generateMetadata = async ({ params }: { params: Promise<{ locale: string }> }) => {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return { title: `${t(locale, "app.name")} — Back-office`, description: t(locale, "app.tagline") };
+  return {
+    title: `${t(locale, "app.name")} — Back-office`,
+    description: t(locale, "app.tagline"),
+    icons: { icon: "/brand/icon-public.png" },
+  };
 };
 
 export default async function LocaleLayout({

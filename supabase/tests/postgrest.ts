@@ -33,6 +33,7 @@ export type Postgrest = {
   call: (
     path: string,
     init?: { method?: string; token?: string; body?: unknown; headers?: Record<string, string> },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- corps JSON arbitraire de l'API
   ) => Promise<{ status: number; json: any }>;
   stop: () => void;
 };

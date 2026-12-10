@@ -11,3 +11,6 @@ coverage
 **/assets/brand/
 .DS_Store
 next-env.d.ts
+**/third-party-notices.txt
+test-results
+playwright-report

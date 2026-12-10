@@ -46,5 +46,7 @@ export const ar: Record<keyof typeof fr, string> = {
   "locale.switch": "التبديل إلى الفرنسية",
   "skeleton.page.title": "صفحة هيكلية",
   "skeleton.page.body": "شاشة عرض للأساس التقني (بيانات وهمية).",
+  "demo.banner":
+    "عرض تقني تجريبي: شاشات غير موثَّقة وبيانات وهمية. الصلاحيات الفعلية تُطبَّق من الخادم فقط.",
   "brand.logo.alt": "شعار منتوجي",
 };

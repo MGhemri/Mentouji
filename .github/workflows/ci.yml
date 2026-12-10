@@ -66,7 +66,7 @@ jobs:
           for f in supabase/migrations/*.sql; do psql -h localhost -U postgres -d smoke -v ON_ERROR_STOP=1 -f "$f"; done
         env:
           PGPASSWORD: postgres
-      - name: Tests d'intégration DB (RBAC négatifs, isolation, mise à niveau, audit)
+      - name: Tests d'intégration DB (RBAC négatifs, isolation, mise à niveau, audit) + HTTP réels PostgREST (Docker)
         run: pnpm test:db
 
   web:
@@ -103,3 +103,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck + export Android (bundle Metro)
         run: pnpm --filter @mentouji/${{ matrix.app }} check
+
+  e2e:
+    name: Smoke tests navigateur (Playwright, web + back-office)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - run: pnpm --filter @mentouji/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: e2e/test-results

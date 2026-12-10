@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { VIEW_STATES, type ViewState } from "@mentouji/domain";
 import { LOCALES, isLocale } from "@mentouji/i18n";
-import { StateView } from "@mentouji/ui";
+import { DemoBanner, StateView } from "@mentouji/ui";
 
 export const generateStaticParams = () =>
   LOCALES.flatMap((locale) => VIEW_STATES.map((state) => ({ locale, state })));
@@ -16,6 +16,7 @@ export default async function StatePage({
   if (!isLocale(locale) || !(VIEW_STATES as readonly string[]).includes(state)) notFound();
   return (
     <main>
+      <DemoBanner locale={locale} />
       <StateView state={state as ViewState} locale={locale} />
     </main>
   );

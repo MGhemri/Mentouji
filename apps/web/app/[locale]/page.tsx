@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { VIEW_STATES, navigationFor, type Role } from "@mentouji/domain";
 import { isLocale, otherLocale, t } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch, NavBar } from "@mentouji/ui";
+import { BrandLogo, DemoBanner, LocaleSwitch, NavBar } from "@mentouji/ui";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -9,6 +9,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const roles = "BUYER,BUSINESS_BUYER,SELLER".split(",") as Role[];
   return (
     <main>
+      <DemoBanner locale={locale} />
       <header
         style={{
           display: "flex",

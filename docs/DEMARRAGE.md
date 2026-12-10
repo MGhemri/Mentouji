@@ -17,6 +17,12 @@ pnpm test:db
 ```
 Le shim `supabase/tests/shim.sql` imite uniquement `auth.users`, `auth.uid()`, `auth.jwt()` et les rôles `anon/authenticated/service_role`. **Ne pas l'appliquer sur Supabase.** Sur un projet Supabase, `supabase db push` applique `supabase/migrations`.
 
+## Tests HTTP (PostgREST) et navigateur
+Les tests DB incluent `http.test.ts` : il lance PostgREST dans Docker (image épinglée par empreinte, `--network host`) devant la base jetable. Docker est donc requis pour `pnpm test:db` (en CI, le runner l'a). Smoke tests navigateur : `pnpm build:web && pnpm exec playwright install chromium && pnpm test:e2e`.
+
+## Premier administrateur
+Après création du compte via Auth, en console SQL du propriétaire de la base : `select iam.bootstrap_first_admin('<uuid>');` (une seule fois, tant qu'aucun ADMIN actif n'existe; non exposée par l'API).
+
 ## Applications
 ```bash
 pnpm --filter @mentouji/web dev           # http://localhost:3000  (marketplace)

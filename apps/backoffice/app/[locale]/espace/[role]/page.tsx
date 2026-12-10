@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { experiencesForRoles, isRole, navigationFor, type Role } from "@mentouji/domain";
 import { LOCALES, isLocale, t } from "@mentouji/i18n";
-import { NavBar } from "@mentouji/ui";
+import { DemoBanner, NavBar } from "@mentouji/ui";
 
 const ROLES_HERE = "COMMERCIAL,MANAGER,ADMIN".split(",") as Role[];
 
@@ -19,6 +19,7 @@ export default async function RoleSpace({
   if (!isLocale(locale) || !isRole(role) || !ROLES_HERE.includes(role)) notFound();
   return (
     <main>
+      <DemoBanner locale={locale} />
       <h1 className="mj-title">{t(locale, `role.${role}`)}</h1>
       {experiencesForRoles([role]).map((exp) => (
         <NavBar

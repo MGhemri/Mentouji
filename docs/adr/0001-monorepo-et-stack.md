@@ -24,4 +24,5 @@ Deux applications mobiles (acheteur incluant l'espace Business, vendeur Pro), un
 ## Conséquences
 - Versions épinglées par `pnpm-lock.yaml`; Dependabot hebdomadaire proposé.
 - Licences vérifiées (`pnpm licenses list --prod`) : essentiellement MIT/Apache/ISC/BSD. À noter : `@img/sharp-libvips` (LGPL-3.0, dépendance optionnelle de Next pour l'optimisation d'images, non utilisée en export statique), `lightningcss` (MPL-2.0), `node-forge` (BSD-3 OU GPL-2.0, choix BSD), `caniuse-lite` (CC-BY-4.0). Aucune licence bloquante identifiée; **revue juridique des licences à refaire avant publication commerciale**.
-- Polices Lora / Inter / Noto Sans Arabic (OFL attendu) **non embarquées** : piles de repli système en attendant validation (voir ADR 0003).
+- Polices Lora / Inter / Noto Sans Arabic : **auto-hébergées** (Fontsource pour le web, `@expo-google-fonts` pour le mobile), licence OFL-1.1 vérifiée sur les versions exactes, notices dans [THIRD-PARTY-NOTICES](../THIRD-PARTY-NOTICES.md) et copiées dans les builds.
+- **Next.js en export statique : provisoire.** Les écrans actuels sont des squelettes sans données. Dès E2, les apps web devront tourner avec un serveur Next (SSR/route handlers) et le client Supabase, sans changer le domaine ni la base.

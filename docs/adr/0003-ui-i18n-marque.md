@@ -11,7 +11,9 @@
 - **Navigation** : entrées issues de `design/screens.json` (test de cohérence), 5 maximum.
 
 ## Points à valider par le propriétaire
-1. Les PNG transparents présentent un **liseré vert fluo** (halo d'alpha) autour des lettres et du symbole; à décider avant stores/impression (version vectorielle ou détourage fourni par le propriétaire).
+1. Les PNG transparents présentent un **halo/liseré vert** (alpha diffus) selon le fond. Les originaux restent intacts et seuls utilisés. Des **dérivés proposés** (non intégrés) sont dans [design/proposals/logos-sans-halo](../../design/proposals/logos-sans-halo/README.md) avec planche de comparaison sur fonds blanc, crème et sombre : validation visuelle du propriétaire requise, ou fourniture de fichiers détourés/vectoriels. Aucun SVG « fidèle » n'est fabriqué.
 2. Attribution des fichiers aux usages d'après leurs noms (`design/logos/README.md`) : `icon-public` utilise « Logo M vert avec feuille et champs stylisés »; Pro/Business utilisent les icônes dorée/bleue (fond opaque).
-3. Polices Lora / Inter / Noto Sans Arabic : licences à confirmer, hébergement local à décider; en attendant, piles de repli (`Georgia`, `system-ui`, `Segoe UI`).
-4. Identifiants de paquet mobile `dz.mentouji.provisoire.*` : provisoires.
+3. Polices : Lora / Inter / Noto Sans Arabic intégrées localement (OFL-1.1, notices incluses, aucun appel à un CDN : test E2E). Rendu FR/AR vérifié dans Chromium; **rendu natif sur appareil non vérifié**.
+4. Identifiants de paquet mobile **candidats** `dz.mentouji.app` et `dz.mentouji.pro` : à confirmer (domaine, identité éditeur, disponibilité) avant publication; rien n'est enregistré dans les stores.
+5. Les routes `/{locale}/espace/{ROLE}` sont des **démonstrateurs non authentifiés** : bandeau permanent (test E2E) ; aucune autorisation côté client, le serveur reste la barrière.
+6. L'icône d'onglet utilise le PNG officiel non redimensionné (1,5 Mo) faute de dérivé approuvé : à optimiser après validation d'un dérivé 32/180/512 px.

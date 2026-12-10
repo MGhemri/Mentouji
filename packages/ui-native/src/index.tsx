@@ -4,8 +4,35 @@ import { tokens } from "@mentouji/design-tokens";
 import type { NavItem, ViewState } from "@mentouji/domain";
 import { type Locale, type MessageKey, direction, t } from "@mentouji/i18n";
 
+import { useFonts } from "expo-font";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
+import { Lora_700Bold } from "@expo-google-fonts/lora/700Bold";
+import { NotoSansArabic_400Regular } from "@expo-google-fonts/noto-sans-arabic/400Regular";
+import { NotoSansArabic_700Bold } from "@expo-google-fonts/noto-sans-arabic/700Bold";
+
 const c = tokens.color;
-const font = (locale: Locale) => (locale === "ar" ? tokens.font.arabic : tokens.font.body);
+
+/** Charge les polices auto-hébergées (OFL-1.1, empaquetées avec l'app). Retourne true quand elles sont prêtes. */
+export const useMentoujiFonts = (): boolean => {
+  const [loaded, error] = useFonts({
+    Inter_400Regular,
+    Inter_700Bold,
+    Lora_700Bold,
+    NotoSansArabic_400Regular,
+    NotoSansArabic_700Bold,
+  });
+  return loaded || error != null; // en cas d'échec, repli sur la police système plutôt que bloquer l'app
+};
+
+const font = (locale: Locale, bold = false): string =>
+  locale === "ar"
+    ? bold
+      ? "NotoSansArabic_700Bold"
+      : "NotoSansArabic_400Regular"
+    : bold
+      ? "Inter_700Bold"
+      : "Inter_400Regular";
 
 /** Racine d'écran : `direction` pilote le miroir RTL des mises en page (sans redémarrage). */
 export const Screen = ({ locale, children }: { locale: Locale; children: ReactNode }) => (
@@ -36,7 +63,7 @@ export const AppText = ({
         size * (locale === "ar" ? tokens.font.lineHeight.arabic : tokens.font.lineHeight.body),
       writingDirection: direction(locale),
       textAlign: "auto",
-      fontFamily: font(locale),
+      fontFamily: font(locale, bold),
     }}
   >
     {children}
@@ -184,5 +211,23 @@ export const BottomNav = ({
         </Pressable>
       );
     })}
+  </View>
+);
+
+/** Bandeau obligatoire sur les écrans de démonstration : ces espaces ne sont PAS authentifiés. */
+export const DemoBanner = ({ locale }: { locale: Locale }) => (
+  <View
+    accessibilityRole="alert"
+    style={{
+      padding: tokens.space[3],
+      borderRadius: tokens.radius.medium,
+      backgroundColor: c.brand.sand,
+      borderWidth: 1,
+      borderColor: c.semantic.warning,
+    }}
+  >
+    <AppText locale={locale} size={tokens.font.size.small} bold>
+      {t(locale, "demo.banner")}
+    </AppText>
   </View>
 );

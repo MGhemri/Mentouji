@@ -45,5 +45,7 @@ export const fr = {
   "locale.switch": "Passer en arabe",
   "skeleton.page.title": "Page squelette",
   "skeleton.page.body": "Écran de démonstration de la fondation technique (données fictives).",
+  "demo.banner":
+    "Démonstrateur technique : écrans non authentifiés, données fictives. Les droits réels sont appliqués uniquement par le serveur.",
   "brand.logo.alt": "Logo Mentouji",
 } as const;

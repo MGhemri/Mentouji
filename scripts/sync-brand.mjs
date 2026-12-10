@@ -33,4 +33,10 @@ for (const [dir, assets] of targets) {
     writeFileSync(path.join(root, dir, asset), buf);
   }
 }
-console.log("Logos officiels synchronisés (octet pour octet).");
+// Notices de licence des polices : livrées avec chaque build (obligation OFL-1.1).
+const notices = readFileSync(path.join(root, "docs/THIRD-PARTY-NOTICES.md"));
+for (const dir of ["apps/web/public", "apps/backoffice/public", "apps/buyer-mobile/assets", "apps/seller-mobile/assets"]) {
+  mkdirSync(path.join(root, dir), { recursive: true });
+  writeFileSync(path.join(root, dir, "third-party-notices.txt"), notices);
+}
+console.log("Logos officiels et notices de licence synchronisés (octet pour octet).");

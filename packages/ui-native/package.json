@@ -5,12 +5,25 @@
   "type": "module",
   "main": "./src/index.tsx",
   "types": "./src/index.tsx",
-  "scripts": { "typecheck": "tsc -p ." },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
+    "@expo-google-fonts/inter": "0.4.3",
+    "@expo-google-fonts/lora": "0.4.2",
+    "@expo-google-fonts/noto-sans-arabic": "0.4.3",
     "@mentouji/design-tokens": "workspace:*",
     "@mentouji/domain": "workspace:*",
-    "@mentouji/i18n": "workspace:*"
+    "@mentouji/i18n": "workspace:*",
+    "expo-font": "~58.0.12"
   },
-  "peerDependencies": { "react": "^19.0.0", "react-native": "*" },
-  "devDependencies": { "@types/react": "^19.0.0", "react": "^19.0.0", "react-native": "^0.89.0" }
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-native": "*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "react": "^19.0.0",
+    "react-native": "^0.89.0"
+  }
 }

@@ -27,7 +27,7 @@ export default tseslint.config(
       "no-restricted-syntax": [
         "error",
         {
-          selector: "Literal[value=/^(sk_live|service_role)/]",
+          selector: "Literal[value=/^(sk_live|sk_test)/]",
           message: "Pas de secret dans le code.",
         },
       ],

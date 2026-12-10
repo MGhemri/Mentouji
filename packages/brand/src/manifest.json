@@ -1,13 +1,77 @@
 {
   "note": "Logos officiels de design/logos, utilisés sans modification. Les empreintes SHA-256 verrouillent l'intégrité. Attribution d'après README des logos (à contrôler visuellement).",
   "logos": [
-    { "key": "main", "source": "Logo Mentouji – Terroir algérien.png", "asset": "logo-main.png", "sha256": "02cd3556865aab6c73b6080e0385dfe0b0c35b2aa9358afe31ce83589409196f", "width": 2172, "height": 724, "alpha": true },
-    { "key": "public", "source": "Logo vert Mentouji Public.png", "asset": "logo-public.png", "sha256": "59ae751bfe0dfd98ac328de8f47c54a413c71246a54630c27775415593b542fa", "width": 1908, "height": 824, "alpha": true },
-    { "key": "pro", "source": "Logo Mentouji Pro aux couleurs éclatantes.png", "asset": "logo-pro.png", "sha256": "750c3770cecb6f7af3aa97605c3bc4b61ecbfacfcf87c3252bb32284897c5afa", "width": 1911, "height": 823, "alpha": true },
-    { "key": "business", "source": "Logo Mentouji Business vert et bleu.png", "asset": "logo-business.png", "sha256": "de201e1f11208b3e7727344641ebf5bd913c6c466bd2e7a1f1b5c8d3cb60d4da", "width": 1910, "height": 823, "alpha": true },
-    { "key": "icon-public", "source": "Logo M vert avec feuille et champs stylisés.png", "asset": "icon-public.png", "sha256": "348b31d15f92ee535df3b28591fe7d372f3ae863cf8fb3ef4817a66eb2104a51", "width": 1309, "height": 1202, "alpha": true },
-    { "key": "icon-pro", "source": "Icône dorée au logo M feuillu.png", "asset": "icon-pro.png", "sha256": "f5fe64e78465e3aa41a29d14a9455c91939fb3b0f015cb35b4771b07e03b176b", "width": 1254, "height": 1254, "alpha": false },
-    { "key": "icon-business", "source": "Icône livre bleu au feuillage vert.png", "asset": "icon-business.png", "sha256": "6ed6a2439a30dff10a7ecd285a2e814487638cdb03f952f21d0f94cdd43543e6", "width": 1254, "height": 1254, "alpha": false },
-    { "key": "dark", "source": "Logo Mentouji vert forêt sur fond noir.png", "asset": "logo-dark.png", "sha256": "674f0e29e283ff4b60e3f0fe259904e13cb3770b33c56efdfda503d55f275c88", "width": 2172, "height": 724, "alpha": true }
+    {
+      "key": "main",
+      "source": "Logo Mentouji – Terroir algérien.png",
+      "asset": "logo-main.png",
+      "sha256": "02cd3556865aab6c73b6080e0385dfe0b0c35b2aa9358afe31ce83589409196f",
+      "width": 2172,
+      "height": 724,
+      "alpha": true
+    },
+    {
+      "key": "public",
+      "source": "Logo vert Mentouji Public.png",
+      "asset": "logo-public.png",
+      "sha256": "59ae751bfe0dfd98ac328de8f47c54a413c71246a54630c27775415593b542fa",
+      "width": 1908,
+      "height": 824,
+      "alpha": true
+    },
+    {
+      "key": "pro",
+      "source": "Logo Mentouji Pro aux couleurs éclatantes.png",
+      "asset": "logo-pro.png",
+      "sha256": "750c3770cecb6f7af3aa97605c3bc4b61ecbfacfcf87c3252bb32284897c5afa",
+      "width": 1911,
+      "height": 823,
+      "alpha": true
+    },
+    {
+      "key": "business",
+      "source": "Logo Mentouji Business vert et bleu.png",
+      "asset": "logo-business.png",
+      "sha256": "de201e1f11208b3e7727344641ebf5bd913c6c466bd2e7a1f1b5c8d3cb60d4da",
+      "width": 1910,
+      "height": 823,
+      "alpha": true
+    },
+    {
+      "key": "icon-public",
+      "source": "Logo M vert avec feuille et champs stylisés.png",
+      "asset": "icon-public.png",
+      "sha256": "348b31d15f92ee535df3b28591fe7d372f3ae863cf8fb3ef4817a66eb2104a51",
+      "width": 1309,
+      "height": 1202,
+      "alpha": true
+    },
+    {
+      "key": "icon-pro",
+      "source": "Icône dorée au logo M feuillu.png",
+      "asset": "icon-pro.png",
+      "sha256": "f5fe64e78465e3aa41a29d14a9455c91939fb3b0f015cb35b4771b07e03b176b",
+      "width": 1254,
+      "height": 1254,
+      "alpha": false
+    },
+    {
+      "key": "icon-business",
+      "source": "Icône livre bleu au feuillage vert.png",
+      "asset": "icon-business.png",
+      "sha256": "6ed6a2439a30dff10a7ecd285a2e814487638cdb03f952f21d0f94cdd43543e6",
+      "width": 1254,
+      "height": 1254,
+      "alpha": false
+    },
+    {
+      "key": "dark",
+      "source": "Logo Mentouji vert forêt sur fond noir.png",
+      "asset": "logo-dark.png",
+      "sha256": "674f0e29e283ff4b60e3f0fe259904e13cb3770b33c56efdfda503d55f275c88",
+      "width": 2172,
+      "height": 724,
+      "alpha": true
+    }
   ]
 }

@@ -24,9 +24,16 @@ for (const [k, v] of Object.entries(src.font.size))
 for (const [k, v] of Object.entries(src.font.lineHeight)) lines.push(`  --line-height-${k}: ${v};`);
 for (const [k, v] of Object.entries(src.motion)) lines.push(`  --motion-${k}: ${v}ms;`);
 lines.push(`  --touch-target: ${src.touchTarget}px;`);
-lines.push(`  --font-display: "${src.font.display}", Georgia, serif;`);
-lines.push(`  --font-body: "${src.font.body}", system-ui, sans-serif;`);
-lines.push(`  --font-arabic: "${src.font.arabic}", "Segoe UI", Tahoma, sans-serif;`);
+// Les noms « Variable » correspondent aux polices auto-hébergées (Fontsource, OFL-1.1) ; piles de repli système sinon.
+lines.push(
+  `  --font-display: "${src.font.display} Variable", "${src.font.display}", Georgia, serif;`,
+);
+lines.push(
+  `  --font-body: "${src.font.body} Variable", "${src.font.body}", system-ui, sans-serif;`,
+);
+lines.push(
+  `  --font-arabic: "${src.font.arabic} Variable", "${src.font.arabic}", "Segoe UI", Tahoma, sans-serif;`,
+);
 const css = `/* GÉNÉRÉ depuis design/tokens.json — ne pas modifier à la main. */\n:root {\n${lines.join("\n")}\n}\n`;
 
 if (process.argv.includes("--check")) {

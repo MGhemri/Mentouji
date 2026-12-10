@@ -47,7 +47,7 @@
   --motion-normal: 200ms;
   --motion-slow: 300ms;
   --touch-target: 48px;
-  --font-display: "Lora", Georgia, serif;
-  --font-body: "Inter", system-ui, sans-serif;
-  --font-arabic: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Lora Variable", "Lora", Georgia, serif;
+  --font-body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-arabic: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
 }

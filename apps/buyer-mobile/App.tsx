@@ -3,7 +3,15 @@ import { Image, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { type Experience, VIEW_STATES, navigationFor, type ViewState } from "@mentouji/domain";
 import { type Locale, otherLocale, t } from "@mentouji/i18n";
-import { AppText, BottomNav, PrimaryButton, Screen, StateCard } from "@mentouji/ui-native";
+import {
+  AppText,
+  BottomNav,
+  DemoBanner,
+  PrimaryButton,
+  Screen,
+  StateCard,
+  useMentoujiFonts,
+} from "@mentouji/ui-native";
 
 const EXPERIENCES: Experience[] = "public,business".split(",") as Experience[];
 const LOGOS: Record<string, number> = {
@@ -13,6 +21,7 @@ const LOGOS: Record<string, number> = {
 
 /** Squelette : navigation par expérience, états et FR/AR RTL. Données fictives; aucune règle métier côté client. */
 export default function App() {
+  const fontsReady = useMentoujiFonts();
   const [locale, setLocale] = useState<Locale>("fr");
   const [experience, setExperience] = useState<Experience>(EXPERIENCES[0]!);
   const items = navigationFor(experience);
@@ -23,10 +32,12 @@ export default function App() {
     setState("ready");
   };
   const logo = LOGOS[experience];
+  if (!fontsReady) return <View style={{ flex: 1 }} />;
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style="dark" />
       <Screen locale={locale}>
+        <DemoBanner locale={locale} />
         {logo ? (
           <Image
             source={logo}

@@ -6,8 +6,15 @@
     "orientation": "portrait",
     "icon": "./assets/brand/icon-pro.png",
     "userInterfaceStyle": "light",
-    "ios": { "supportsTablet": false, "bundleIdentifier": "dz.mentouji.provisoire.seller" },
-    "android": { "package": "dz.mentouji.provisoire.seller" },
-    "extra": { "note": "Identifiants de paquet PROVISOIRES : à valider par le propriétaire avant tout compte développeur / publication (D07)." }
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "dz.mentouji.pro"
+    },
+    "android": {
+      "package": "dz.mentouji.pro"
+    },
+    "extra": {
+      "note": "Identifiant CANDIDAT à confirmer (domaine, identité éditeur, disponibilité) avant toute publication. Rien n'est enregistré dans les stores."
+    }
   }
 }

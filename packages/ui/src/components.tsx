@@ -143,3 +143,10 @@ export const LocaleSwitch = ({ locale, href }: { locale: Locale; href: string })
     {t(locale, "locale.switch")}
   </a>
 );
+
+/** Bandeau obligatoire sur les pages de démonstration : ces espaces ne sont PAS authentifiés. */
+export const DemoBanner = ({ locale }: { locale: Locale }) => (
+  <p className="mj-demo" role="note" dir={direction(locale)}>
+    {t(locale, "demo.banner")}
+  </p>
+);
