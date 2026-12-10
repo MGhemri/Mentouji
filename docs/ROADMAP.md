@@ -41,7 +41,7 @@ E2 fondations Business ; E4 B2B-01 ; E7 B2B-02 ; B2B-03 conformément aux priori
 |---|---|---|
 | Aucun test sur appareil physique | Haute avant pilote | E2.6 puis E8 (protocole `RECETTE-MOBILE.md`) |
 | iOS : bascule de langue, persistance, RTL, navigation non exécutées | Moyenne | E2.0 (extension du smoke iOS dès que l'UI le permet) |
-| Parcours de connexion mobile et formulaire web → cookie → page protégée non testés de bout en bout | Moyenne | E2.1 (avec l'inscription), test sur pile Supabase réelle |
+| Parcours de connexion mobile non testé ; formulaire web → cookie → page protégée **testé de bout en bout sur la pile réelle depuis le 2026-12-10** (`e2e/tests/auth-stack.spec.ts`) | Moyenne (mobile) | mobile : E2.5 ; web : fait |
 | Modèles d'e-mail de production non appliqués par la CLI locale | Moyenne | E2.0 / avant tout environnement distant |
 | Audit externe de sécurité non réalisé | Haute avant données réelles | E8 |
 | Capacité (charge représentative) non mesurée | Moyenne | E2.6 |
