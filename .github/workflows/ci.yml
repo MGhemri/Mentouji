@@ -137,7 +137,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: "3.5.0"
       - name: Démarrer Supabase local (migrations de supabase/migrations appliquées)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,mailpit,postgres-meta
       - name: Variables de la pile locale
