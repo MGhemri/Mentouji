@@ -2,8 +2,17 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { tokens } from "@mentouji/design-tokens";
 import type { NavItem, ViewState } from "@mentouji/domain";
-import { type Locale, type MessageKey, direction, t } from "@mentouji/i18n";
+import {
+  DEFAULT_LOCALE,
+  type Locale,
+  type MessageKey,
+  direction,
+  isLocale,
+  t,
+} from "@mentouji/i18n";
 
+import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFonts } from "expo-font";
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
@@ -231,3 +240,28 @@ export const DemoBanner = ({ locale }: { locale: Locale }) => (
     </AppText>
   </View>
 );
+
+const LOCALE_KEY = "mentouji.locale";
+
+/** Langue persistée entre deux lancements (préférence non sensible). `ready` passe à true une fois la valeur lue. */
+export const usePersistedLocale = (): {
+  locale: Locale;
+  setLocale: (l: Locale) => void;
+  ready: boolean;
+} => {
+  const [locale, setLocaleState] = useState<Locale>(DEFAULT_LOCALE);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(LOCALE_KEY)
+      .then((v) => {
+        if (isLocale(v)) setLocaleState(v);
+      })
+      .catch(() => undefined) // lecture impossible : langue par défaut
+      .finally(() => setReady(true));
+  }, []);
+  const setLocale = (l: Locale) => {
+    setLocaleState(l);
+    AsyncStorage.setItem(LOCALE_KEY, l).catch(() => undefined);
+  };
+  return { locale, setLocale, ready };
+};

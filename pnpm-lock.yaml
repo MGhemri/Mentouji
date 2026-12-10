@@ -90,6 +90,9 @@ importers:
       '@mentouji/ui-native':
         specifier: workspace:*
         version: link:../../packages/ui-native
+      '@react-native-async-storage/async-storage':
+        specifier: 3.1.1
+        version: 3.1.1(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       expo:
         specifier: ~58.1.2
         version: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
@@ -133,6 +136,9 @@ importers:
       '@mentouji/ui-native':
         specifier: workspace:*
         version: link:../../packages/ui-native
+      '@react-native-async-storage/async-storage':
+        specifier: 3.1.1
+        version: 3.1.1(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       expo:
         specifier: ~58.1.2
         version: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
@@ -290,6 +296,9 @@ importers:
       '@mentouji/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@react-native-async-storage/async-storage':
+        specifier: 3.1.1
+        version: 3.1.1(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       expo-font:
         specifier: ~58.0.12
         version: 58.0.12(expo@58.1.2)(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -1456,6 +1465,12 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  '@react-native-async-storage/async-storage@3.1.1':
+    resolution: {integrity: sha512-z+PnLz1n6ECKhgoHZHkfc+dijXZEyZnNFSajbtE0NEbsJhmX8x9GlOeiMQIKX2E4DUqPSgfIh4FYBv1M49KgPQ==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
   '@react-native/asset-utils@0.88.2':
     resolution: {integrity: sha512-pgCxATgFs5rR7f61ZluwEIW4WDc3qH9HlFqY9NxBO02SgoO9pfhMG/RmDu3TlVLprsfXGLb5hStbd2VEnnARCg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
@@ -2515,6 +2530,9 @@ packages:
   https-proxy-agent@7.0.6:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
+
+  idb@8.0.3:
+    resolution: {integrity: sha512-LtwtVyVYO5BqRvcsKuB2iUMnHwPVByPCXFXOpuU96IZPPoPN6xjOGxZQ74pgSVVLQWtUOYgyeL4GE98BY5D3wg==}
 
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
@@ -4935,6 +4953,12 @@ snapshots:
     dependencies:
       playwright: 1.65.2
 
+  '@react-native-async-storage/async-storage@3.1.1(react-native@0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      idb: 8.0.3
+      react: 19.3.1
+      react-native: 0.89.0(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1)
+
   '@react-native/asset-utils@0.88.2': {}
 
   '@react-native/asset-utils@0.89.0': {}
@@ -6063,6 +6087,8 @@ snapshots:
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
+
+  idb@8.0.3: {}
 
   ignore@5.3.2: {}
 
