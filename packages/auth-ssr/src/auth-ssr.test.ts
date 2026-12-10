@@ -12,6 +12,9 @@ import {
   safeRedirectPath,
   isSameOrigin,
   parseOtpType,
+  accountKey,
+  ipKey,
+  checkAll,
 } from "./index";
 
 const fakeClient = (getUser: unknown, aal: "aal1" | "aal2" = "aal1") =>
@@ -196,5 +199,37 @@ describe("redirections et CSRF", () => {
     expect(parseOtpType("recovery")).toBe("recovery");
     expect(parseOtpType("admin")).toBeNull();
     expect(parseOtpType(null)).toBeNull();
+  });
+});
+
+describe("limitation compte + IP", () => {
+  it("la rotation d'IP n'évite pas le plafond du compte", async () => {
+    const store = memoryStore(() => 0);
+    const acct = createRateLimiter(store, { limit: 3, windowMs: 1000 });
+    const ip = createRateLimiter(store, { limit: 100, windowMs: 1000 });
+    const attempt = (addr: string) =>
+      checkAll([
+        { limiter: acct, key: accountKey("login", "Victime@x.test") },
+        { limiter: ip, key: ipKey("login", addr) },
+      ]);
+    const out = [];
+    for (let i = 0; i < 6; i++) out.push((await attempt(`10.0.0.${i}`)).allowed);
+    expect(out).toEqual([true, true, true, false, false, false]);
+  });
+  it("le bourrage d'identifiants depuis une IP est stoppé même sur des comptes différents", async () => {
+    const store = memoryStore(() => 0);
+    const acct = createRateLimiter(store, { limit: 5, windowMs: 1000 });
+    const ip = createRateLimiter(store, { limit: 4, windowMs: 1000 });
+    const out = [];
+    for (let i = 0; i < 6; i++)
+      out.push(
+        (
+          await checkAll([
+            { limiter: acct, key: accountKey("login", `u${i}@x.test`) },
+            { limiter: ip, key: ipKey("login", "1.1.1.1") },
+          ])
+        ).allowed,
+      );
+    expect(out).toEqual([true, true, true, true, false, false]);
   });
 });

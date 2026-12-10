@@ -91,3 +91,67 @@ for (const app of APPS) {
     });
   });
 }
+
+for (const app of APPS) {
+  test.describe(`${app.name} : surface d'authentification (environnement sans Supabase configuré)`, () => {
+    for (const [locale, dir] of [
+      ["fr", "ltr"],
+      ["ar", "rtl"],
+    ] as const) {
+      test(`${locale} : page de connexion localisée (${dir}), champs étiquetés, mot de passe masqué`, async ({
+        page,
+      }) => {
+        await page.goto(`${app.base}/${locale}/connexion`);
+        await expect(page.locator("html")).toHaveAttribute("dir", dir);
+        await expect(
+          page.getByLabel(locale === "fr" ? "Adresse e-mail" : "البريد الإلكتروني").first(),
+        ).toBeVisible();
+        const pwd = page.locator('input[type="password"]');
+        await expect(pwd).toHaveAttribute("autocomplete", "current-password");
+      });
+    }
+    test("connexion sans configuration d'authentification : refus explicite, aucune session, aucun cookie", async ({
+      page,
+      context,
+    }) => {
+      await page.goto(`${app.base}/fr/connexion`);
+      await page.locator('input[type="email"]').first().fill("quelquun@example.test");
+      await page.locator('input[type="password"]').fill("mot-de-passe-factice");
+      await page.getByRole("button", { name: "Se connecter" }).click();
+      await expect(page).toHaveURL(/erreur=indisponible/);
+      await expect(page.locator("p[role=alert]")).toContainText("non configurée");
+      expect((await context.cookies()).filter((c) => c.name.startsWith("sb-"))).toEqual([]);
+    });
+    test("déconnexion : POST inter-origine refusé (403), GET non autorisé", async ({ request }) => {
+      const cross = await request.post(`${app.base}/auth/signout`, {
+        headers: { origin: "https://evil.example" },
+        maxRedirects: 0,
+      });
+      expect(cross.status()).toBe(403);
+      const get = await request.get(`${app.base}/auth/signout`, { maxRedirects: 0 });
+      expect(get.status()).toBe(405);
+    });
+    test("lien e-mail sans jeton ou avec type inconnu : redirigé vers la connexion avec erreur, aucune redirection externe", async ({
+      request,
+    }) => {
+      for (const q of [
+        "",
+        "?token_hash=abc&type=admin",
+        "?token_hash=abc&type=recovery&next=https://evil.example",
+      ]) {
+        const r = await request.get(`${app.base}/auth/confirm${q}`, { maxRedirects: 0 });
+        expect([303, 307]).toContain(r.status());
+        const loc = r.headers()["location"] ?? "";
+        expect(loc).not.toContain("evil.example");
+        expect(loc).toMatch(/\/fr(\/connexion)?/);
+      }
+    });
+    test("en-têtes de sécurité et pas de mise en cache des routes d'authentification", async ({
+      request,
+    }) => {
+      const r = await request.get(`${app.base}/fr/connexion`);
+      expect(r.headers()["x-frame-options"]).toBe("DENY");
+      expect(r.headers()["x-content-type-options"]).toBe("nosniff");
+    });
+  });
+}

@@ -73,6 +73,34 @@ export const createRateLimiter = (
   };
 };
 
-/** Clé de limitation : action + identifiant normalisé + IP, pour ralentir sans énumérer les comptes. */
+/** Clé combinée action + identifiant normalisé + IP. */
 export const rateLimitKey = (action: string, identifier: string, ip: string): string =>
   `${action}:${identifier.trim().toLowerCase()}:${ip}`;
+
+/** Clé par compte : indépendante de l'IP, car l'en-tête X-Forwarded-For peut être falsifié hors proxy de confiance. */
+export const accountKey = (action: string, identifier: string): string =>
+  `${action}:acct:${identifier.trim().toLowerCase()}`;
+/** Clé par adresse IP : freine le bourrage d'identifiants (credential stuffing) sur de nombreux comptes. */
+export const ipKey = (action: string, ip: string): string => `${action}:ip:${ip}`;
+
+/**
+ * Exige que TOUTES les limites passent (compte ET IP). Les deux compteurs sont toujours incrémentés
+ * afin qu'une rotation d'IP n'épargne pas le plafond du compte, ni l'inverse.
+ */
+export const checkAll = async (
+  checks: { limiter: (key: string) => Promise<RateLimitDecision>; key: string }[],
+): Promise<RateLimitDecision> => {
+  const results = await Promise.all(checks.map((c) => c.limiter(c.key)));
+  const blocked = results.filter((r) => !r.allowed);
+  if (blocked.length === 0)
+    return {
+      allowed: true,
+      remaining: Math.min(...results.map((r) => r.remaining)),
+      retryAfterSeconds: 0,
+    };
+  return {
+    allowed: false,
+    remaining: 0,
+    retryAfterSeconds: Math.max(...blocked.map((r) => r.retryAfterSeconds)),
+  };
+};

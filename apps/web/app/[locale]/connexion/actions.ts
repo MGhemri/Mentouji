@@ -6,14 +6,18 @@ import { requestPasswordReset, signInWithPassword } from "@mentouji/auth-ssr/nex
 // Limites de sécurité (anti force brute) : paramétrables par l'environnement, jamais des règles commerciales.
 const num = (v: string | undefined, d: number) =>
   v && Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : d;
-const loginRule = () => ({
-  limit: num(process.env.AUTH_LOGIN_LIMIT, 5),
-  windowMs: num(process.env.AUTH_LOGIN_WINDOW_SECONDS, 300) * 1000,
+const rules = (prefix: "LOGIN" | "RESET", d: { acct: number; ip: number; win: number }) => ({
+  perAccount: {
+    limit: num(process.env[`AUTH_${prefix}_ACCOUNT_LIMIT`], d.acct),
+    windowMs: num(process.env[`AUTH_${prefix}_WINDOW_SECONDS`], d.win) * 1000,
+  },
+  perIp: {
+    limit: num(process.env[`AUTH_${prefix}_IP_LIMIT`], d.ip),
+    windowMs: num(process.env[`AUTH_${prefix}_WINDOW_SECONDS`], d.win) * 1000,
+  },
 });
-const resetRule = () => ({
-  limit: num(process.env.AUTH_RESET_LIMIT, 3),
-  windowMs: num(process.env.AUTH_RESET_WINDOW_SECONDS, 3600) * 1000,
-});
+const loginRule = () => rules("LOGIN", { acct: 5, ip: 30, win: 300 });
+const resetRule = () => rules("RESET", { acct: 3, ip: 10, win: 3600 });
 
 export const login = async (formData: FormData) => {
   const locale = String(formData.get("locale"));

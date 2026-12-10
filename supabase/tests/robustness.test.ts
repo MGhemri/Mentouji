@@ -349,7 +349,6 @@ describe("charge raisonnable (environnement isolé, base locale)", () => {
     );
     latencies.sort((a, b) => a - b);
     const p = (q: number) => latencies[Math.floor(latencies.length * q)]!;
-    // eslint-disable-next-line no-console
     console.log(
       `CHARGE lectures=${latencies.length} durée=${Date.now() - t0}ms p50=${p(0.5).toFixed(1)}ms p95=${p(0.95).toFixed(1)}ms max=${latencies.at(-1)!.toFixed(1)}ms`,
     );

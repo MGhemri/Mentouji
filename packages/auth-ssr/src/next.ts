@@ -7,7 +7,9 @@ import { clientIp, isSameOrigin, parseOtpType, safeRedirectPath } from "./safe";
 import {
   createRateLimiter,
   memoryStore,
-  rateLimitKey,
+  accountKey,
+  checkAll,
+  ipKey,
   supabaseRateLimitStore,
   type RateLimitRule,
 } from "./rate-limit";
@@ -74,6 +76,7 @@ export const handleEmailConfirm = async (
   const type = parseOtpType(url.searchParams.get("type"));
   const next = safeRedirectPath(url.searchParams.get("next"), opts.defaultNext);
   const fail = NextResponse.redirect(new URL(opts.errorPath, url.origin), 303);
+  if (!readPublicEnv()) return fail; // refus explicite plutôt qu'une erreur 500
   const client = await serverSupabaseFromRequest();
   if (code) {
     const { error } = await client.auth.exchangeCodeForSession(code);
@@ -90,15 +93,14 @@ export const handleSignOut = async (request: NextRequest, opts: { redirectTo: st
   const url = new URL(request.url);
   if (!isSameOrigin(request.headers, url.origin))
     return new NextResponse("Origine refusée", { status: 403 });
-  const client = await serverSupabaseFromRequest();
-  await client.auth.signOut({ scope: "global" });
+  if (readPublicEnv()) {
+    const client = await serverSupabaseFromRequest();
+    await client.auth.signOut({ scope: "global" });
+  }
   return NextResponse.redirect(new URL(opts.redirectTo, url.origin), 303);
 };
 
-export type AuthActionConfig = {
-  login: RateLimitRule;
-  reset: RateLimitRule;
-};
+export type AuthRules = { perAccount: RateLimitRule; perIp: RateLimitRule };
 
 /** Magasin de limitation : base partagée si l'identifiant serveur est présent, sinon mémoire (développement uniquement). */
 export const rateLimitStoreFromEnv = () => {
@@ -116,14 +118,21 @@ export const rateLimitStoreFromEnv = () => {
   return memoryStore();
 };
 
+const gate = async (action: string, identifier: string, rules: AuthRules) => {
+  const ip = clientIp(await headers());
+  const store = rateLimitStoreFromEnv();
+  return checkAll([
+    { limiter: createRateLimiter(store, rules.perAccount), key: accountKey(action, identifier) },
+    { limiter: createRateLimiter(store, rules.perIp), key: ipKey(action, ip) },
+  ]);
+};
+
 export const signInWithPassword = async (
   input: { email: string; password: string },
-  rule: RateLimitRule,
+  rules: AuthRules,
 ): Promise<{ ok: true } | { ok: false; reason: "rate_limited" | "invalid" }> => {
-  const ip = clientIp(await headers());
-  const limiter = createRateLimiter(rateLimitStoreFromEnv(), rule);
-  const decision = await limiter(rateLimitKey("login", input.email, ip));
-  if (!decision.allowed) return { ok: false, reason: "rate_limited" };
+  if (!(await gate("login", input.email, rules)).allowed)
+    return { ok: false, reason: "rate_limited" };
   const client = await serverSupabaseFromRequest();
   const { error } = await client.auth.signInWithPassword(input);
   // Message identique pour mot de passe faux et compte inexistant : pas d'énumération.
@@ -132,12 +141,10 @@ export const signInWithPassword = async (
 
 export const requestPasswordReset = async (
   input: { email: string; redirectTo: string },
-  rule: RateLimitRule,
+  rules: AuthRules,
 ): Promise<{ ok: boolean; reason?: "rate_limited" }> => {
-  const ip = clientIp(await headers());
-  const limiter = createRateLimiter(rateLimitStoreFromEnv(), rule);
-  const decision = await limiter(rateLimitKey("reset", input.email, ip));
-  if (!decision.allowed) return { ok: false, reason: "rate_limited" };
+  if (!(await gate("reset", input.email, rules)).allowed)
+    return { ok: false, reason: "rate_limited" };
   const client = await serverSupabaseFromRequest();
   await client.auth.resetPasswordForEmail(input.email, { redirectTo: input.redirectTo });
   return { ok: true }; // réponse identique que le compte existe ou non
