@@ -3,7 +3,7 @@ import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
-import { adjustStock, saveSku, submitProduct } from "./actions";
+import { adjustStock, saveRules, saveSku, submitProduct } from "./actions";
 
 // Fiche produit vendeur : SKU et stocks tels que la RLS les expose à ce compte (store.read / store.manage).
 export const dynamic = "force-dynamic";
@@ -101,6 +101,57 @@ export default async function VendeurProduit({
           </label>
           <button type="submit">{t(locale, "seller.sku.save")}</button>
         </form>
+      )}
+      {editable && (skus ?? []).length > 0 && (
+        <>
+          <h2>{t(locale, "seller.rules.title")}</h2>
+          <form action={saveRules} style={{ display: "grid", gap: "var(--space-3)" }}>
+            {hidden}
+            <label>
+              SKU
+              <select name="sku">
+                {(skus ?? []).map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t(locale, "seller.rules.moq")}
+              <input name="moq" type="number" min={1} defaultValue={1} required />
+            </label>
+            <label>
+              {t(locale, "seller.rules.pack")}
+              <input name="pack" type="number" min={1} defaultValue={1} required />
+            </label>
+            {[1, 2, 3].map((i) => (
+              <fieldset key={i}>
+                <legend>
+                  {t(locale, "seller.rules.tier")} {i}
+                </legend>
+                <input
+                  name={`min${i}`}
+                  type="number"
+                  min={1}
+                  placeholder={t(locale, "seller.rules.min")}
+                />
+                <input
+                  name={`max${i}`}
+                  type="number"
+                  min={1}
+                  placeholder={t(locale, "seller.rules.max")}
+                />
+                <input
+                  name={`price${i}`}
+                  inputMode="decimal"
+                  placeholder={t(locale, "seller.sku.price")}
+                />
+              </fieldset>
+            ))}
+            <button type="submit">{t(locale, "seller.rules.save")}</button>
+          </form>
+        </>
       )}
       {(skus ?? []).length > 0 && (
         <>

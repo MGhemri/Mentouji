@@ -69,3 +69,36 @@ export const submitProduct = async (formData: FormData) => {
   });
   redirect(error ? `${back}?erreur=1` : back);
 };
+
+/** MOQ, conditionnement et jusqu'à 3 paliers dégressifs (prix saisis en dinars). La cohérence (trous, chevauchements) est validée par la base. */
+export const saveRules = async (formData: FormData) => {
+  const { client, back } = await open(formData);
+  const moq = Number(formData.get("moq"));
+  const pack = Number(formData.get("pack"));
+  const tiers: { min: number; max: number | null; price_cents: number }[] = [];
+  for (const i of [1, 2, 3]) {
+    const min = String(formData.get(`min${i}`) ?? "").trim();
+    if (min === "") continue;
+    const price = parseDinarToCentimes(String(formData.get(`price${i}`) ?? ""));
+    const maxRaw = String(formData.get(`max${i}`) ?? "").trim();
+    if (
+      !price ||
+      !Number.isInteger(Number(min)) ||
+      (maxRaw !== "" && !Number.isInteger(Number(maxRaw)))
+    )
+      redirect(`${back}?erreur=1`);
+    tiers.push({
+      min: Number(min),
+      max: maxRaw === "" ? null : Number(maxRaw),
+      price_cents: Number(price),
+    });
+  }
+  if (!Number.isInteger(moq) || !Number.isInteger(pack)) redirect(`${back}?erreur=1`);
+  const { error } = await client.rpc("sku_set_rules", {
+    p_sku: String(formData.get("sku")),
+    p_moq: moq,
+    p_pack: pack,
+    p_tiers: tiers,
+  });
+  redirect(error ? `${back}?erreur=1` : back);
+};

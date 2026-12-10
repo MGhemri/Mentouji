@@ -44,7 +44,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
 | B2B-01 | Partiel | organisation BUSINESS, rôle BUSINESS_BUYER, dossier, expérience Business | `supabase/tests/business.test.ts`, `packages/domain/src/b2b.test.ts` | catalogue autorisé, devis, commande (E4) |
-| B2B-02, B2B-03 | Contrat / Absent | `packages/domain/src/b2b.ts` (paliers, MOQ, RFQ) | `packages/domain/src/b2b.test.ts` | E7 / P2 |
+| B2B-02, B2B-03 | Partiel (base) | `packages/domain/src/b2b.ts` (contrats), `supabase/migrations/20261210000017_b2b_rules.sql` (MOQ, conditionnement, prix dégressifs appliqués au panier et à la commande, visibilité réservée aux professionnels), `apps/web/app/[locale]/vendeur/produits/[id]/page.tsx` (saisie des règles) | `packages/domain/src/b2b.test.ts`, `supabase/tests/b2b-rules.test.ts` | devis versionné, appels d'offres (RFQ), réassort, comparatifs, facturation (E7 / P2) |
 ## Logistique
 
 | Exigence | Statut | Implémentation | Tests | Reste |
