@@ -141,13 +141,13 @@ jobs:
         with:
           version: "3.5.0"
       - name: Démarrer Supabase local (migrations de supabase/migrations appliquées)
-        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,postgres-meta
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
       - name: Variables de la pile locale
         run: |
           supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' | sed 's/"//g' >> "$GITHUB_ENV"
           echo "MAIL_URL=http://127.0.0.1:54324" >> "$GITHUB_ENV"
       - name: Tests sur la vraie pile
-        run: pnpm --filter @mentouji/db-tests exec vitest run stack.test.ts ssr-stack.test.ts
+        run: pnpm --filter @mentouji/db-tests exec vitest run stack.test.ts ssr-stack.test.ts storage-stack.test.ts
       - name: Parcours d'authentification web (formulaire → cookie → page protégée → révocation) sur la pile réelle
         run: |
           pnpm --filter @mentouji/e2e exec playwright install --with-deps chromium
