@@ -36,7 +36,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Tests unitaires (domaine, i18n, tokens, logos, UI)
-        run: pnpm -r --filter '!@mentouji/db-tests' --if-present test
+        run: pnpm -r --filter '!@mentouji/db-tests' --filter '!@mentouji/e2e' --if-present test
 
   database:
     name: Migrations base vierge et tests RBAC/RLS

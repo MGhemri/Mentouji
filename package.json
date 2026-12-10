@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test",
+    "test": "pnpm -r --filter '!@mentouji/e2e' --if-present test",
     "test:db": "pnpm --filter @mentouji/db-tests test",
     "build": "pnpm -r --if-present build",
     "build:web": "pnpm --filter @mentouji/web build && pnpm --filter @mentouji/backoffice build",
