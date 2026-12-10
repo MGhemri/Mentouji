@@ -131,7 +131,10 @@ describe.skipIf(!enabled)("SSR sur pile réelle (@mentouji/auth-ssr)", () => {
     await clientFor(anon).auth.resetPasswordForEmail(email);
     const mail = await mailTo(email);
     const m = /token_hash=([^&"'\s]+)&(?:amp;)?type=recovery/.exec(mail.html + mail.text);
-    expect(m, "lien de récupération absent du courriel").not.toBeNull();
+    expect(
+      m,
+      `lien de récupération absent du courriel : ${(mail.html + mail.text).slice(0, 600)}`,
+    ).not.toBeNull();
     const tokenHash = m![1]!;
     const session = newJar();
     const first = await clientFor(session).auth.verifyOtp({
