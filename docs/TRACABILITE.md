@@ -24,7 +24,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
 | BUY-01 | Partiel | `apps/web/app/[locale]/catalogue/page.tsx` (liste, recherche FR/AR), fiche produit avec offres selon l'audience, squelettes `apps/buyer-mobile` | `e2e/tests/auth-stack.spec.ts`, `supabase/tests/catalog.test.ts`, `e2e/tests/smoke.spec.ts` | panier, adresse, devis livraison, checkout de test, suivi, mobile (E2.5) |
-| BUY-02 à BUY-04 | Absent | `packages/domain/src/logistics.ts` (contrat panier mono-boutique) | `packages/domain/src/domain.test.ts` | E3 / P1 |
+| BUY-02 à BUY-04 | Partiel (base) | `supabase/migrations/20261210000014_cart_orders.sql` (adresses, panier mono-boutique D-V5, checkout SIMULÉ idempotent, suivi de commande), `packages/domain/src/logistics.ts` | `supabase/tests/orders.test.ts`, `packages/domain/src/domain.test.ts` | écrans web/mobile panier-adresse-checkout-suivi, livraison (devis, transporteur), annulation/retour, fidélité (E3 / P1) |
 ## Vendeur
 
 | Exigence | Statut | Implémentation | Tests | Reste |
