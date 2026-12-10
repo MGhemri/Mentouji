@@ -35,7 +35,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| OPS-01 | Partiel | `packages/domain/src/config-engine.ts` (contrat), rôles/permissions | `packages/domain/src/domain.test.ts`, `supabase/tests/rbac.test.ts` | tables de règles versionnées, commissions, transporteurs |
+| OPS-01 | Partiel | `supabase/migrations/20261210000006_config_engine.sql` (règles versionnées immuables, double validation, conflits, résolution déterministe, retour arrière, feature flags), `packages/domain/src/config-engine.ts` | `supabase/tests/config.test.ts`, `supabase/tests/rbac.test.ts` | interfaces d'administration, catégories, commissions réelles (valeurs D03), transporteurs |
 | OPS-02, OPS-03 | Partiel | `dossier_assignments`, périmètre commercial/manager | `supabase/tests/rbac.test.ts`, `supabase/tests/business.test.ts` | prospects, tickets, objectifs |
 | OPS-04 | Partiel | `audit_events` append-only | `supabase/tests/robustness.test.ts`, `supabase/tests/hardening.test.ts` | exports audités, tableaux GMV |
 | OPS-05 | Contrat | `packages/domain/src/b2b.ts` (étapes CRM) | `packages/domain/src/b2b.test.ts` | P1 |

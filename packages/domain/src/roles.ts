@@ -39,5 +39,8 @@ export const PERMISSIONS = [
   "audit.read",
   "config.read",
   "config.manage",
+  "config.publish",
+  "finance.config.prepare",
+  "finance.config.approve",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

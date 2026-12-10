@@ -20,13 +20,19 @@ describe("invariants du schéma", () => {
     const rows = (await db.admin.query("select key from permissions")).rows;
     expect(rows.map((r) => r.key).sort()).toEqual([...PERMISSIONS].sort());
   });
-  it("BUYER n'a aucune permission de gestion; aucune permission financière n'existe encore (E5)", async () => {
+  it("BUYER n'a aucune permission de gestion; les seules permissions financières sont celles de configuration (finance.config.*), réservées à ADMIN", async () => {
     const buyer = (await db.admin.query("select * from role_permissions where role = 'BUYER'"))
       .rows;
     expect(buyer).toHaveLength(0);
-    const fin = (await db.admin.query("select key from permissions where key like 'finance%'"))
-      .rows;
-    expect(fin).toHaveLength(0);
+    const fin = (
+      await db.admin.query(
+        "select distinct p.key, rp.role::text from permissions p left join role_permissions rp on rp.permission = p.key where p.key like 'finance%' order by 1",
+      )
+    ).rows;
+    expect(fin).toEqual([
+      { key: "finance.config.approve", role: "ADMIN" },
+      { key: "finance.config.prepare", role: "ADMIN" },
+    ]);
   });
   it("seul ADMIN détient role.assign et config.manage", async () => {
     const rows = (
