@@ -1,7 +1,7 @@
 # Recette mobile E1 — protocole de smoke tests
 
 Statut : **préparé, exécution CI déclenchée à la demande** (voir « Résultats »). Aucun service payant, aucune publication store, aucun identifiant enregistré.
-Les identifiants `dz.mentouji.app` / `dz.mentouji.pro` restent des **candidats** (non enregistrés).
+Les identifiants `dz.mentouji.app` / `dz.mentouji.pro` sont **validés par le propriétaire** (2026-12-10) mais **non enregistrés** nulle part.
 
 > `expo export` seul n'est pas probant : il prouve que le bundle JS se construit, pas que l'application démarre. Ce protocole exécute l'application réelle.
 

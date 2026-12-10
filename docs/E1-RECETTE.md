@@ -24,7 +24,7 @@ Preuves obtenues sur **clone propre** de la branche `claude/e1-fondations-techni
 2. **Mobile non exécuté** : pas d'émulateur Android ni d'appareil disponibles ici (export Metro seulement). Smoke tests Android à faire sur émulateur/appareil ; iOS non testé (pas de macOS). Le RTL natif (`direction`) et le rendu des polices natives ne sont pas observés visuellement.
 3. Les routes `/espace/{ROLE}` sont des démonstrateurs non authentifiés (bandeau permanent testé). Le web est en export statique provisoire.
 4. Pas de mesure de charge (NFR-02), pas d'audit d'accessibilité outillé complet (contrastes des tokens et structure ARIA vérifiés seulement).
-5. Logos : les originaux sont intacts; les dérivés « sans halo » sont des **propositions** (`design/proposals/logos-sans-halo`), à valider visuellement. Identifiants mobiles `dz.mentouji.app` / `dz.mentouji.pro` : candidats, rien enregistré. Fichiers `design/logos/1` et `logos` : conservés, nettoyage à traiter séparément après audit.
+5. Logos : les originaux sont intacts; les dérivés « sans halo » sont des **propositions** (`design/proposals/logos-sans-halo`), à valider visuellement. Identifiants mobiles `dz.mentouji.app` / `dz.mentouji.pro` : validés par le propriétaire (2026-12-10), rien enregistré. Fichiers `design/logos/1` et `logos` : conservés, nettoyage à traiter séparément après audit.
 6. Hors périmètre volontaire : finance, transport, paiement, CRM, écrans métier.
 
 ## Suite proposée
