@@ -123,3 +123,29 @@ jobs:
         with:
           name: playwright-traces
           path: e2e/test-results
+
+  supabase-stack:
+    name: Pile Supabase réelle (CLI, GoTrue, PostgREST, MFA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Démarrer Supabase local (migrations de supabase/migrations appliquées)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,storage-api,mailpit,postgres-meta
+      - name: Variables de la pile locale
+        run: supabase status -o env | grep -E '^(API_URL|ANON_KEY|DB_URL)=' | sed 's/"//g' >> "$GITHUB_ENV"
+      - name: Tests sur la vraie pile
+        run: pnpm --filter @mentouji/db-tests exec vitest run stack.test.ts
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker ps -a; docker logs supabase_auth_mentouji 2>&1 | tail -50 || true
+      - run: supabase stop --no-backup
+        if: always()

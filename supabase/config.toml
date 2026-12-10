@@ -1,0 +1,35 @@
+# Configuration locale Supabase (CLI + Docker). Aucun projet distant, aucun secret.
+project_id = "mentouji"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = []
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+# MFA TOTP : requise pour les rôles internes (aal2).
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
