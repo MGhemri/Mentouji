@@ -30,6 +30,7 @@ grant anon, authenticated to authenticator;
 
 -- Reproduit les privilèges par défaut d'un projet Supabase (tout objet créé dans public est ouvert à anon/authenticated/service_role).
 -- Les migrations doivent donc révoquer explicitement : c'est ce que les tests d'invariants vérifient.
+grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;

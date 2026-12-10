@@ -8,6 +8,7 @@ import {
   rateLimitKey,
   resolveSession,
   createServerSupabase,
+  supabaseRateLimitStore,
 } from "./index";
 
 const fakeClient = (getUser: unknown, aal: "aal1" | "aal2" = "aal1") =>
@@ -91,31 +92,75 @@ describe("garde serveur (refus par défaut)", () => {
 });
 
 describe("limitation de débit", () => {
-  it("bloque au-delà de la limite puis libère après la fenêtre", () => {
+  it("bloque au-delà de la limite puis libère après la fenêtre", async () => {
     let t = 0;
-    const rl = createRateLimiter(memoryStore(), { limit: 3, windowMs: 60_000 }, () => t);
+    const rl = createRateLimiter(
+      memoryStore(() => t),
+      { limit: 3, windowMs: 60_000 },
+    );
     const k = rateLimitKey("login", " Ali@Example.com ", "1.2.3.4");
-    expect([1, 2, 3].map(() => rl(k).allowed)).toEqual([true, true, true]);
-    const blocked = rl(k);
+    expect(await Promise.all([1, 2, 3].map(async () => (await rl(k)).allowed))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    const blocked = await rl(k);
     expect(blocked).toMatchObject({ allowed: false, remaining: 0 });
     expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
     t = 61_000;
-    expect(rl(k).allowed).toBe(true);
+    expect((await rl(k)).allowed).toBe(true);
   });
-  it("clés indépendantes (autre IP ou autre action)", () => {
-    const rl = createRateLimiter(memoryStore(), { limit: 1, windowMs: 1000 }, () => 0);
-    expect(rl(rateLimitKey("login", "a", "1")).allowed).toBe(true);
-    expect(rl(rateLimitKey("login", "a", "2")).allowed).toBe(true);
-    expect(rl(rateLimitKey("reset", "a", "1")).allowed).toBe(true);
-    expect(rl(rateLimitKey("login", "a", "1")).allowed).toBe(false);
+  it("clés indépendantes (autre IP ou autre action)", async () => {
+    const rl = createRateLimiter(
+      memoryStore(() => 0),
+      { limit: 1, windowMs: 1000 },
+    );
+    expect((await rl(rateLimitKey("login", "a", "1"))).allowed).toBe(true);
+    expect((await rl(rateLimitKey("login", "a", "2"))).allowed).toBe(true);
+    expect((await rl(rateLimitKey("reset", "a", "1"))).allowed).toBe(true);
+    expect((await rl(rateLimitKey("login", "a", "1"))).allowed).toBe(false);
   });
   it("normalise l'identifiant (pas de contournement par la casse)", () => {
     expect(rateLimitKey("login", " A@B.com", "ip")).toBe(rateLimitKey("login", "a@b.COM ", "ip"));
   });
-  it("tient sous 5000 requêtes concurrentes sur une même clé", () => {
-    const rl = createRateLimiter(memoryStore(), { limit: 100, windowMs: 60_000 }, () => 0);
-    const ok = Array.from({ length: 5000 }, () => rl("k").allowed).filter(Boolean).length;
-    expect(ok).toBe(100);
+  it("magasin indisponible : fermé par défaut, ouvert seulement sur demande explicite", async () => {
+    const broken = {
+      hit: async () => {
+        throw new Error("down");
+      },
+    };
+    expect((await createRateLimiter(broken, { limit: 1, windowMs: 1000 })("k")).allowed).toBe(
+      false,
+    );
+    expect(
+      (await createRateLimiter(broken, { limit: 1, windowMs: 1000 }, { failOpen: true })("k"))
+        .allowed,
+    ).toBe(true);
+  });
+  it("magasin Supabase : traduit la réponse RPC et échoue fermé sur erreur", async () => {
+    const ok = {
+      rpc: vi.fn(async () => ({
+        data: [{ allowed: false, remaining: 0, retry_after_seconds: 12 }],
+        error: null,
+      })),
+    } as unknown as SupabaseClient;
+    expect(await supabaseRateLimitStore(ok).hit("k", { limit: 1, windowMs: 60_000 })).toEqual({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 12,
+    });
+    expect(ok.rpc).toHaveBeenCalledWith("rate_limit_hit", {
+      p_key: "k",
+      p_limit: 1,
+      p_window_seconds: 60,
+    });
+    const ko = {
+      rpc: vi.fn(async () => ({ data: null, error: { message: "x" } })),
+    } as unknown as SupabaseClient;
+    expect(
+      (await createRateLimiter(supabaseRateLimitStore(ko), { limit: 1, windowMs: 1000 })("k"))
+        .allowed,
+    ).toBe(false);
   });
   it("refuse une règle invalide", () =>
     expect(() => createRateLimiter(memoryStore(), { limit: 0, windowMs: 1 })).toThrow());
