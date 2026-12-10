@@ -8,7 +8,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@mentouji/domain": "workspace:*"
+    "@mentouji/domain": "workspace:*",
+    "@mentouji/auth-ssr": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

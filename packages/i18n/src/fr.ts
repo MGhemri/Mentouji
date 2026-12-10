@@ -47,5 +47,17 @@ export const fr = {
   "skeleton.page.body": "Écran de démonstration de la fondation technique (données fictives).",
   "demo.banner":
     "Démonstrateur technique : écrans non authentifiés, données fictives. Les droits réels sont appliqués uniquement par le serveur.",
+  "auth.login.title": "Connexion",
+  "auth.field.email": "Adresse e-mail",
+  "auth.field.password": "Mot de passe",
+  "auth.login.submit": "Se connecter",
+  "auth.error.invalid": "Identifiants invalides.",
+  "auth.error.rate": "Trop de tentatives. Réessayez dans quelques minutes.",
+  "auth.error.link": "Ce lien est invalide ou a expiré.",
+  "auth.error.unavailable": "Authentification non configurée sur cet environnement.",
+  "auth.reset.link": "Mot de passe oublié",
+  "auth.reset.submit": "Envoyer le lien de réinitialisation",
+  "auth.reset.sent": "Si un compte correspond, un e-mail vient d'être envoyé.",
+  "auth.logout": "Se déconnecter",
   "brand.logo.alt": "Logo Mentouji",
 } as const;

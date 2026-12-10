@@ -32,6 +32,9 @@ importers:
 
   apps/backoffice:
     dependencies:
+      '@mentouji/auth-ssr':
+        specifier: workspace:*
+        version: link:../../packages/auth-ssr
       '@mentouji/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -161,6 +164,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@mentouji/auth-ssr':
+        specifier: workspace:*
+        version: link:../../packages/auth-ssr
       '@mentouji/brand':
         specifier: workspace:*
         version: link:../../packages/brand
@@ -214,6 +220,9 @@ importers:
         specifier: ^2.120.0
         version: 2.120.0
     devDependencies:
+      next:
+        specifier: ^16.5.1
+        version: 16.5.1(@playwright/test@1.65.2)(@types/node@22.20.7)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       vitest:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.7)(lightningcss@1.33.0)(terser@5.51.4)
@@ -328,9 +337,15 @@ importers:
 
   supabase/tests:
     dependencies:
+      '@mentouji/auth-ssr':
+        specifier: workspace:*
+        version: link:../../packages/auth-ssr
       '@mentouji/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@supabase/supabase-js':
+        specifier: ^2.120.0
+        version: 2.120.0
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

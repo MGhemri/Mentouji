@@ -48,5 +48,17 @@ export const ar: Record<keyof typeof fr, string> = {
   "skeleton.page.body": "شاشة عرض للأساس التقني (بيانات وهمية).",
   "demo.banner":
     "عرض تقني تجريبي: شاشات غير موثَّقة وبيانات وهمية. الصلاحيات الفعلية تُطبَّق من الخادم فقط.",
+  "auth.login.title": "تسجيل الدخول",
+  "auth.field.email": "البريد الإلكتروني",
+  "auth.field.password": "كلمة المرور",
+  "auth.login.submit": "دخول",
+  "auth.error.invalid": "بيانات الدخول غير صحيحة.",
+  "auth.error.rate": "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
+  "auth.error.link": "هذا الرابط غير صالح أو انتهت صلاحيته.",
+  "auth.error.unavailable": "المصادقة غير مهيأة في هذه البيئة.",
+  "auth.reset.link": "نسيت كلمة المرور",
+  "auth.reset.submit": "إرسال رابط إعادة التعيين",
+  "auth.reset.sent": "إذا وُجد حساب مطابق، فقد أُرسلت رسالة إلكترونية.",
+  "auth.logout": "تسجيل الخروج",
   "brand.logo.alt": "شعار منتوجي",
 };

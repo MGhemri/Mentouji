@@ -9,6 +9,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@mentouji/auth-ssr": "workspace:*",
     "@mentouji/brand": "workspace:*",
     "@mentouji/design-tokens": "workspace:*",
     "@mentouji/domain": "workspace:*",

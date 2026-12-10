@@ -9,6 +9,9 @@ import {
   resolveSession,
   createServerSupabase,
   supabaseRateLimitStore,
+  safeRedirectPath,
+  isSameOrigin,
+  parseOtpType,
 } from "./index";
 
 const fakeClient = (getUser: unknown, aal: "aal1" | "aal2" = "aal1") =>
@@ -164,4 +167,34 @@ describe("limitation de débit", () => {
   });
   it("refuse une règle invalide", () =>
     expect(() => createRateLimiter(memoryStore(), { limit: 0, windowMs: 1 })).toThrow());
+});
+
+describe("redirections et CSRF", () => {
+  it("n'accepte que des chemins relatifs du même site", () => {
+    expect(safeRedirectPath("/fr/espace/BUYER?x=1", "/fr")).toBe("/fr/espace/BUYER?x=1");
+    for (const bad of [
+      "https://evil.test",
+      "//evil.test",
+      "/\\evil.test",
+      "javascript:alert(1)",
+      "/fr\r\nSet-Cookie: x=1",
+      "",
+      null,
+      undefined,
+    ])
+      expect(safeRedirectPath(bad as string, "/fr")).toBe("/fr");
+  });
+  it("déconnexion : même origine exigée", () => {
+    const h = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
+    expect(isSameOrigin(h({ origin: "https://app.test" }), "https://app.test")).toBe(true);
+    expect(isSameOrigin(h({ origin: "https://evil.test" }), "https://app.test")).toBe(false);
+    expect(isSameOrigin(h({}), "https://app.test")).toBe(false);
+    expect(isSameOrigin(h({ "sec-fetch-site": "same-origin" }), "https://app.test")).toBe(true);
+    expect(isSameOrigin(h({ "sec-fetch-site": "cross-site" }), "https://app.test")).toBe(false);
+  });
+  it("types de lien e-mail connus uniquement", () => {
+    expect(parseOtpType("recovery")).toBe("recovery");
+    expect(parseOtpType("admin")).toBeNull();
+    expect(parseOtpType(null)).toBeNull();
+  });
 });

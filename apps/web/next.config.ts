@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   transpilePackages: [
+    "@mentouji/auth-ssr",
     "@mentouji/brand",
     "@mentouji/design-tokens",
     "@mentouji/domain",
