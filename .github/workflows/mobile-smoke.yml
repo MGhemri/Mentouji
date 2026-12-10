@@ -55,6 +55,12 @@ jobs:
       - name: Générer le projet natif Android (expo prebuild, non versionné)
         working-directory: apps/${{ matrix.app }}
         run: pnpm exec expo prebuild --platform android --no-install --clean
+      - name: Corriger le gabarit natif (RN 0.89 n'expose plus fabricEnabled ; architecture Fabric toujours active)
+        working-directory: apps/${{ matrix.app }}/android/app/src/main/java
+        run: |
+          f=$(find . -name MainActivity.kt)
+          sed -i '/import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled/d; s/fabricEnabled/true/' "$f"
+          cat "$f"
       - name: Construire l'APK release (x86_64, JS embarqué)
         working-directory: apps/${{ matrix.app }}/android
         run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint
