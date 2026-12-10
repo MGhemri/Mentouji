@@ -86,6 +86,13 @@ export const fr = {
   "catalog.unavailable": "Le catalogue n'est pas disponible sur cet environnement.",
   "catalog.offers": "Offres",
   "catalog.noOffer": "Aucune offre disponible pour votre profil.",
+  "privacy.title": "Mes données personnelles",
+  "privacy.export": "Télécharger mes données (JSON)",
+  "privacy.erase": "Effacer mon compte",
+  "privacy.eraseConfirm":
+    "Je comprends que cette action désactive mon compte et efface mes adresses et mon panier.",
+  "privacy.eraseError":
+    "Effacement impossible : confirmez, et transférez ou clôturez d'abord vos organisations et rôles.",
   "cart.title": "Mon panier",
   "cart.empty": "Votre panier est vide.",
   "cart.error": "Action impossible : article indisponible, stock insuffisant ou saisie invalide.",

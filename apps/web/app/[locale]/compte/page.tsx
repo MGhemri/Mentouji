@@ -4,12 +4,20 @@ import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { submitDossier } from "../candidature/actions";
+import { eraseAccount } from "./actions";
 
 // Page protégée : l'identité est vérifiée auprès du serveur d'authentification à chaque requête (jamais déduite du cookie seul).
 export const dynamic = "force-dynamic";
 
-export default async function Compte({ params }: { params: Promise<{ locale: string }> }) {
+export default async function Compte({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+}) {
   const { locale } = await params;
+  const { erreur } = await searchParams;
   if (!isLocale(locale)) notFound();
   if (!readPublicEnv()) redirect(`/${locale}/connexion?erreur=indisponible`);
   const client = await serverSupabaseFromRequest();
@@ -75,6 +83,22 @@ export default async function Compte({ params }: { params: Promise<{ locale: str
       <p>
         <a href={`/${locale}/candidature`}>{t(locale, "application.title")}</a>
       </p>
+      <h2>{t(locale, "privacy.title")}</h2>
+      <p>
+        <a href="/api/v1/me/export" download="mentouji-mes-donnees.json">
+          {t(locale, "privacy.export")}
+        </a>
+      </p>
+      {erreur === "effacement" && <p role="alert">{t(locale, "privacy.eraseError")}</p>}
+      <form action={eraseAccount}>
+        <input type="hidden" name="locale" value={locale} />
+        <label>
+          <input type="checkbox" name="confirm" /> {t(locale, "privacy.eraseConfirm")}
+        </label>
+        <button className="mj-btn" type="submit">
+          {t(locale, "privacy.erase")}
+        </button>
+      </form>
       <form action="/auth/signout" method="post">
         <button className="mj-btn mj-btn--primary" type="submit">
           {t(locale, "auth.logout")}
