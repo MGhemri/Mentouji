@@ -122,3 +122,38 @@ test("limitation de débit répartie : trop de tentatives sur un compte, message
   }
   await expect(page).toHaveURL(/erreur=debit/);
 });
+
+test("candidature vendeur : formulaire -> brouillon -> soumission, sans privilège ; invisible pour un autre utilisateur", async ({
+  page,
+  context,
+}) => {
+  const login = async (email: string) => {
+    await context.clearCookies();
+    await page.goto(`${BASE}/fr/connexion`);
+    await page.fill('input[name="email"]', email);
+    await page.fill('input[name="password"]', PASSWORD);
+    await page.click('button:has-text("Se connecter")');
+    await page.waitForURL(`${BASE}/fr`);
+  };
+  const a = `cand-a-${Date.now()}@example.test`;
+  const b = `cand-b-${Date.now()}@example.test`;
+  await createUser(a);
+  await createUser(b);
+  await login(a);
+  await page.goto(`${BASE}/fr/candidature`);
+  await page.selectOption('select[name="type"]', "SELLER");
+  await page.fill('input[name="name"]', "Coopérative de test");
+  await page.click('button:has-text("Envoyer la candidature")');
+  await expect(page).toHaveURL(/\/fr\/compte/);
+  await expect(page.getByText("Coopérative de test")).toBeVisible();
+  await expect(page.getByText("Brouillon")).toBeVisible();
+  // Aucun privilège : seul le rôle d'acheteur est affiché.
+  await expect(page.getByTestId("account-roles")).not.toContainText("Vendeur");
+  await page.click('button:has-text("Soumettre le dossier")');
+  await expect(page.getByText("Soumise")).toBeVisible();
+  // Un autre utilisateur ne voit pas cette candidature.
+  await login(b);
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page.getByText("Coopérative de test")).toHaveCount(0);
+  await expect(page.getByText("Aucune candidature.")).toBeVisible();
+});

@@ -3,6 +3,7 @@ import { isLocale, t, otherLocale } from "@mentouji/i18n";
 import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
+import { submitDossier } from "../candidature/actions";
 
 // Page protégée : l'identité est vérifiée auprès du serveur d'authentification à chaque requête (jamais déduite du cookie seul).
 export const dynamic = "force-dynamic";
@@ -23,6 +24,10 @@ export default async function Compte({ params }: { params: Promise<{ locale: str
     .select("role")
     .eq("user_id", outcome.user.id)
     .is("revoked_at", null);
+  const { data: orgs } = await client
+    .from("organizations")
+    .select("id,name,type,status")
+    .order("created_at", { ascending: false });
   return (
     <main style={{ maxInlineSize: "32rem" }}>
       <header
@@ -45,6 +50,31 @@ export default async function Compte({ params }: { params: Promise<{ locale: str
           {(roles ?? []).map((r) => t(locale, `role.${r.role}` as never)).join(", ") || "—"}
         </dd>
       </dl>
+      <h2>{t(locale, "application.list")}</h2>
+      {(orgs ?? []).length === 0 ? <p>{t(locale, "application.none")}</p> : null}
+      <ul>
+        {(orgs ?? []).map((o) => (
+          <li key={o.id as string}>
+            {String(o.name)} — {t(locale, `application.type.${o.type}` as never)} —{" "}
+            {t(locale, `dossier.status.${o.status}` as never)}
+            {o.status === "draft" ? (
+              <form
+                action={submitDossier}
+                style={{ display: "inline", marginInlineStart: "var(--space-3)" }}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="org" value={String(o.id)} />
+                <button className="mj-btn" type="submit">
+                  {t(locale, "application.send")}
+                </button>
+              </form>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <p>
+        <a href={`/${locale}/candidature`}>{t(locale, "application.title")}</a>
+      </p>
       <form action="/auth/signout" method="post">
         <button className="mj-btn mj-btn--primary" type="submit">
           {t(locale, "auth.logout")}
