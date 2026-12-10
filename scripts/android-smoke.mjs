@@ -68,6 +68,13 @@ const waitFor = async (pred, what, timeoutMs = 60000) => {
     await sleep(1500);
   }
   check(`attente : ${what}`, false, "délai dépassé");
+  try {
+    console.log("--- diagnostic : processus vivant =", alive());
+    console.log("--- diagnostic : textes à l'écran =", JSON.stringify(dump().map((n) => n.text || n.desc).filter(Boolean).slice(0, 30)));
+    console.log("--- diagnostic : logcat (erreurs et ReactNativeJS) ---\n" + adb("logcat", "-d", "-t", "400", "ReactNativeJS:V", "AndroidRuntime:E", "ReactNative:W", "*:E"));
+  } catch (e) {
+    console.log("diagnostic indisponible :", String(e.message));
+  }
   shot(`timeout-${what.replace(/\W+/g, "-")}`);
   throw new Error(`Délai dépassé : ${what}`);
 };
