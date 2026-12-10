@@ -87,14 +87,16 @@ export const NavBar = ({
   activeId,
   hrefFor,
   label,
+  experience,
 }: {
   items: readonly NavItem[];
   locale: Locale;
   activeId?: string;
   hrefFor: (id: string) => string;
   label: string;
+  experience?: "public" | "pro" | "business" | "backoffice";
 }) => (
-  <nav className="mj-nav" aria-label={label} dir={direction(locale)}>
+  <nav className="mj-nav" aria-label={label} dir={direction(locale)} data-experience={experience}>
     <ul>
       {items.map((item) => (
         <li key={item.id}>

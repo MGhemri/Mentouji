@@ -26,7 +26,8 @@ export default async function RoleSpace({
           key={exp}
           items={navigationFor(exp)}
           locale={locale}
-          label={exp}
+          label={t(locale, `experience.${exp}`)}
+          experience={exp}
           hrefFor={() => `/${locale}/espace/${role}`}
         />
       ))}

@@ -56,7 +56,7 @@ export default function App() {
               <PrimaryButton
                 key={e}
                 locale={locale}
-                label={e}
+                label={t(locale, `experience.${e}`)}
                 onPress={() => {
                   setExperience(e);
                   setTab(navigationFor(e)[0]!.id);
@@ -73,7 +73,13 @@ export default function App() {
         ))}
         <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
       </Screen>
-      <BottomNav items={items} activeId={tab} onSelect={select} locale={locale} />
+      <BottomNav
+        items={items}
+        activeId={tab}
+        onSelect={select}
+        locale={locale}
+        experience={experience}
+      />
     </View>
   );
 }

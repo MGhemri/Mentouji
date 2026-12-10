@@ -158,6 +158,19 @@
   background: var(--color-brand-olive);
   color: var(--color-semantic-on-primary);
 }
+/* Accent d'expérience (Public vert, Pro or, Business bleu) : repère décoratif, jamais porteur de texte. */
+[data-experience="public"] {
+  --mj-accent: var(--color-experience-public);
+}
+[data-experience="pro"] {
+  --mj-accent: var(--color-experience-pro);
+}
+[data-experience="business"] {
+  --mj-accent: var(--color-experience-business);
+}
+.mj-nav[data-experience] a[aria-current="page"] {
+  border-block-end: 4px solid var(--mj-accent);
+}
 .mj-logo {
   display: block;
   block-size: auto;

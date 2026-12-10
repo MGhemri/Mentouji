@@ -53,3 +53,6 @@ Code validé : branche `claude/e1-fondations-techniques`, PR #5 (brouillon). Les
 
 ## 5. Suite
 Voir [E2-PROPOSITION.md](E2-PROPOSITION.md) et [E2-PLAN-RECETTE.md](E2-PLAN-RECETTE.md). Protocole mobile : [RECETTE-MOBILE.md](RECETTE-MOBILE.md).
+
+## Addendum — audit Mentouji Business (2026-12-10)
+Voir `docs/BUSINESS.md` : couverture du cahier des charges, écarts, corrections (accent d’univers, libellés FR/AR, contrats B2B purs, 9 tests DB Business). Les preuves ci-dessus datent du SHA 86b8fc9 ; la CI du SHA suivant est consignée dans la PR #5.

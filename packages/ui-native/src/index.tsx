@@ -175,11 +175,13 @@ export const BottomNav = ({
   activeId,
   onSelect,
   locale,
+  experience,
 }: {
   items: readonly NavItem[];
   activeId: string;
   onSelect: (id: string) => void;
   locale: Locale;
+  experience?: "public" | "pro" | "business" | "backoffice";
 }) => (
   <View
     accessibilityRole="tablist"
@@ -205,6 +207,10 @@ export const BottomNav = ({
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: active ? c.brand.olive : "transparent",
+            // Accent d'expérience (vert / or / bleu) : repère décoratif sous l'onglet actif.
+            borderBottomWidth: active && experience && experience !== "backoffice" ? 4 : 0,
+            borderBottomColor:
+              experience && experience !== "backoffice" ? c.experience[experience] : "transparent",
           }}
         >
           <Text
