@@ -67,7 +67,7 @@ jobs:
         # Le portail de plugins Gradle échoue par intermittence (résolution réseau) : 5 tentatives.
         run: |
           for i in 1 2 3 4 5; do
-            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint && exit 0
+            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint $([ $i -gt 1 ] && echo '--info --stacktrace') && exit 0
             echo "Tentative $i échouée"; sleep 60
           done
           exit 1
