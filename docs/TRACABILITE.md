@@ -50,7 +50,7 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
 | LOG-01 | Contrat | `packages/domain/src/logistics.ts` | `packages/domain/src/domain.test.ts` | moteur d'éligibilité serveur |
-| LOG-02 à LOG-05 | Partiel (fondations) | `supabase/migrations/20261210000009_logistics_foundations.sql` (organisation LOGISTICS, rôle LOGISTICS_OPERATOR, prestataires, hubs, permissions `logistics.*`), drapeaux multi-boutiques désactivés | `supabase/tests/logistics.test.ts`, `supabase/tests/config.test.ts` | devis, plans de collecte, colis, consolidation, incidents, adaptateurs (E3/E5, P1/P2) |
+| LOG-02 à LOG-05 | Partiel (fondations) | `supabase/migrations/20261210000009_logistics_foundations.sql` (organisation LOGISTICS, rôle LOGISTICS_OPERATOR, prestataires, hubs, permissions `logistics.*`), drapeaux multi-boutiques désactivés, `supabase/migrations/20261210000016_shipments.sql` (affectation administrée, expédition, suivi, couplage avec la commande), `apps/backoffice/app/[locale]/expeditions/page.tsx` (interface prestataire, sans test navigateur) | `supabase/tests/logistics.test.ts`, `supabase/tests/shipments.test.ts`, `supabase/tests/config.test.ts` | devis de livraison, plans de collecte, colis, consolidation, incidents, retours, couverture territoriale, adaptateurs (E5, P1/P2) |
 ## Non fonctionnel
 
 | Exigence | Statut | Implémentation | Tests | Reste |
