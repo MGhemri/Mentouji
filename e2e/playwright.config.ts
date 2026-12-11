@@ -37,5 +37,6 @@ export default defineConfig({
         "**/logistics-stack.spec.ts",
         "**/returns-stack.spec.ts",
         "**/documents-stack.spec.ts",
+        "**/return-rules-stack.spec.ts",
       ],
 });
