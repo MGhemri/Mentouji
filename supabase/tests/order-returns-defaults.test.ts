@@ -97,3 +97,20 @@ describe("retours : valeurs par défaut proposées", () => {
     ).toMatch(/Délai/);
   });
 });
+
+describe("produits périssables", () => {
+  it("indicateur réservé à la boutique ; retour du périssable seulement pour défaut, délai raccourci possible", async () => {
+    const p = (await db.admin.query("select product_id from skus where id=$1", [sku])).rows[0]
+      .product_id;
+    expect(await errorOf(act(w.u.sellerB, "select product_set_perishable($1,true)", [p]))).toMatch(
+      /store.manage/,
+    );
+    await act(w.u.sellerA, "select product_set_perishable($1,true)", [p]);
+    const o = await deliveredOrder(2);
+    expect(
+      await errorOf(act(w.u.buyer1, "select return_request($1,'x','change_of_mind')", [o])),
+    ).toMatch(/périssable/);
+    await act(w.u.buyer1, "select return_request($1,'pourri à la livraison','defect')", [o]);
+    await db.admin.query("update products set perishable=false where id=$1", [p]);
+  });
+});
