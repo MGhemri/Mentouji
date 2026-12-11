@@ -50,6 +50,15 @@ export default async function Commandes({
               >
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="order" value={o.id} />
+                <select name="kind" aria-label={t(locale, "orders.return.kind")}>
+                  <option value="change_of_mind">
+                    {t(locale, "orders.return.kind.change_of_mind")}
+                  </option>
+                  <option value="defect">{t(locale, "orders.return.kind.defect")}</option>
+                  <option value="not_as_described">
+                    {t(locale, "orders.return.kind.not_as_described")}
+                  </option>
+                </select>
                 <input name="reason" required placeholder={t(locale, "orders.return.reason")} />
                 <button type="submit">{t(locale, "orders.return.request")}</button>
               </form>

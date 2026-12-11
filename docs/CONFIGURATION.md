@@ -7,3 +7,11 @@ Démarrage envisagé Vercel + Supabase PostgreSQL/Auth/Storage, Next.js/TypeScri
 
 ## Configuration logistique
 Modes direct, consolidation B2C/B2B, séparé, tournées et retrait activables par zone; hub/prestataire, origine/destination, catégorie, panier minimum, maximum boutiques/poids/volume, capacité, créneaux, jours de collecte/livraison, délai maximal, frais, allocation, promotion et politique incident. Versionner, simuler, approuver, auditer. Désactivation interdit nouveaux devis mais préserve commandes existantes. Secrets hors UI; aucune activation avant qualification réelle.
+
+## Règles de retour (`orders.returns`)
+Valeurs usuelles du domaine proposées par défaut, **à faire valider par l'avocat avant l'ouverture** (références légales, dont la loi 18-05, à vérifier par lui) :
+- **B2C** : 7 jours calendaires à compter de la livraison effective, tout motif (changement d'avis compris).
+- **Produit défectueux ou non conforme** : reprise obligatoire, jamais en dessous du délai `defect_window_days` (7 jours par défaut, couvrant le minimum de 4 jours ouvrés).
+- **B2B / devis** (commande issue d'un devis) : retour uniquement pour défaut ou non-conformité, signalé sous 7 jours ; pas de retour pour simple changement d'avis.
+
+Mise en œuvre : migration `20261210000022_returns_defaults.sql` (`return_request` avec nature du retour, détection du segment B2B par le devis, `config_propose_return_defaults`). Les valeurs sont proposées en **brouillons** (jamais actives d'office) ; elles sont modifiables depuis le back-office (`/regles-retours`, MFA) par nouvelle version et activation par un second administrateur. Sans règle active, aucun retour n'est possible. Paramètres : `window_days`, `defect_window_days`, `allowed_kinds`.

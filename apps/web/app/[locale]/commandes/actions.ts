@@ -30,6 +30,9 @@ export const requestReturn = async (formData: FormData) => {
   const { error } = await client.rpc("return_request", {
     p_order: String(formData.get("order")),
     p_reason: String(formData.get("reason") ?? "").trim(),
+    p_kind: ["defect", "not_as_described"].includes(String(formData.get("kind")))
+      ? String(formData.get("kind"))
+      : "change_of_mind",
   });
   redirect(`/${locale}/commandes${error ? "?erreur=retour" : ""}`);
 };
