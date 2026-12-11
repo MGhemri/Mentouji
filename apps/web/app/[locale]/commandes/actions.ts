@@ -19,3 +19,17 @@ export const cancelOrder = async (formData: FormData) => {
   });
   redirect(`/${locale}/commandes${error ? "?erreur=1" : ""}`);
 };
+
+/** Demande de retour d'une commande livrée : fenêtre, statut et propriété sont contrôlés par la base (règle versionnée). */
+export const requestReturn = async (formData: FormData) => {
+  const locale = String(formData.get("locale"));
+  if (!isLocale(locale)) redirect("/fr/connexion");
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  const { error } = await client.rpc("return_request", {
+    p_order: String(formData.get("order")),
+    p_reason: String(formData.get("reason") ?? "").trim(),
+  });
+  redirect(`/${locale}/commandes${error ? "?erreur=retour" : ""}`);
+};

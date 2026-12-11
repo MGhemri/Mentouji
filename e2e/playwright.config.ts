@@ -35,5 +35,6 @@ export default defineConfig({
         "**/quotes-stack.spec.ts",
         "**/backoffice-stack.spec.ts",
         "**/logistics-stack.spec.ts",
+        "**/returns-stack.spec.ts",
       ],
 });
