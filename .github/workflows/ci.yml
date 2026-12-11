@@ -152,6 +152,8 @@ jobs:
         run: |
           pnpm --filter @mentouji/e2e exec playwright install --with-deps chromium
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" NEXT_PUBLIC_SITE_URL="http://localhost:3000" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          # Les parcours navigateur partagent une seule adresse IP : plafond par IP relevé pour ce banc d'essai seulement (défaut produit inchangé : 30 par 5 min ; plafond par compte inchangé).
+          export AUTH_LOGIN_IP_LIMIT=300
           pnpm --filter @mentouji/web build
           pnpm --filter @mentouji/backoffice build
           (pnpm --filter @mentouji/web start > web.log 2>&1 &)
