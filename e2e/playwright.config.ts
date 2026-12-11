@@ -28,5 +28,5 @@ export default defineConfig({
       ],
   testIgnore: process.env.E2E_STACK
     ? ["**/smoke.spec.ts"]
-    : ["**/auth-stack.spec.ts", "**/journey-stack.spec.ts"],
+    : ["**/auth-stack.spec.ts", "**/journey-stack.spec.ts", "**/seller-stack.spec.ts"],
 });
