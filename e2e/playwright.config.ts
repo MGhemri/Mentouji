@@ -33,5 +33,6 @@ export default defineConfig({
         "**/journey-stack.spec.ts",
         "**/seller-stack.spec.ts",
         "**/quotes-stack.spec.ts",
+        "**/backoffice-stack.spec.ts",
       ],
 });

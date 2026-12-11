@@ -11,8 +11,8 @@ const open = async (formData: FormData) => {
   if (!isLocale(locale)) redirect("/fr/connexion");
   const client = await serverSupabaseFromRequest();
   // Rôles internes : MFA exigée (aal2). Les droits fins et les motifs sont appliqués par les RPC.
-  if (!guard(await resolveSession(client), { requireMfa: true }).allow)
-    redirect(`/${locale}/connexion`);
+  const gate = guard(await resolveSession(client), { requireMfa: true });
+  if (!gate.allow) redirect(`/${locale}/${gate.reason === "mfa_required" ? "mfa" : "connexion"}`);
   return { client, back: `/${locale}/dossiers` };
 };
 

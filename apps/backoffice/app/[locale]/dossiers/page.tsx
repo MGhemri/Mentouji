@@ -19,8 +19,8 @@ export default async function Dossiers({
   if (!isLocale(locale)) notFound();
   if (!readPublicEnv()) redirect(`/${locale}/connexion?erreur=indisponible`);
   const client = await serverSupabaseFromRequest();
-  if (!guard(await resolveSession(client), { requireMfa: true }).allow)
-    redirect(`/${locale}/connexion`);
+  const gate = guard(await resolveSession(client), { requireMfa: true });
+  if (!gate.allow) redirect(`/${locale}/${gate.reason === "mfa_required" ? "mfa" : "connexion"}`);
   const { erreur } = await searchParams;
   const { data: orgs } = await client
     .from("organizations")

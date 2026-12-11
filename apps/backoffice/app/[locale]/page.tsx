@@ -42,6 +42,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         ))}
       </ul>
       <ul>
+        {["dossiers", "expeditions", "mfa"].map((r) => (
+          <li key={r}>
+            <a className="mj-link" href={`/${locale}/${r}`}>
+              {t(locale, `backoffice.nav.${r}` as never)}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ul>
         {VIEW_STATES.map((s) => (
           <li key={s}>
             <a className="mj-link" href={`/${locale}/etats/${s}`}>
