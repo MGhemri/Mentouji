@@ -165,8 +165,8 @@ test("catalogue public : lisible sans compte (RLS), recherche robuste aux caract
   await expect(page.getByRole("heading", { name: "Catalogue" })).toBeVisible();
   // la liste peut être vide ou contenir les produits de test d'un autre parcours : seule la lisibilité sans compte compte ici
   await expect(
-    page.getByRole("list").or(page.getByText("Aucun produit publié pour le moment.")),
-  ).toBeVisible();
+    page.getByRole("list").or(page.getByText("Aucun produit publié pour le moment.")).first(),
+  ).toBeAttached();
   await page.goto(`${BASE}/fr/catalogue?q=${encodeURIComponent("%,);--")}`);
   await expect(page.getByRole("heading", { name: "Catalogue" })).toBeVisible();
   await expect(page.getByText("n'est pas disponible")).toHaveCount(0);

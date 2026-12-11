@@ -89,7 +89,14 @@ test("administrateur : renvoi vers /mfa, inscription TOTP, puis validation d'un 
   const row = page.getByTestId("dossiers").locator("> li").filter({ hasText: ORG });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "En examen" }).click();
-  await expect(row).toContainText("En examen");
+  // l'étiquette « En examen » est aussi celle du bouton : on attend l'état en base, puis on recharge avant de saisir le motif
+  await expect
+    .poll(
+      async () =>
+        (await db.query("select status from organizations where name=$1", [ORG])).rows[0].status,
+    )
+    .toBe("under_review");
+  await page.goto(`${BO}/fr/dossiers`);
   await row.locator('input[name="reason"]').fill("pièces conformes");
   await row.getByRole("button", { name: "Validée" }).click();
 
