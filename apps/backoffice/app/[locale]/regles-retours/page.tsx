@@ -8,7 +8,7 @@ import { draftRule, proposeDefaults, proposePaymentDefaults, setRuleStatus } fro
 export const dynamic = "force-dynamic";
 
 const NEXT: Record<string, string[]> = {
-  draft: ["validated", "retired"],
+  draft: ["active", "retired"],
   validated: ["active", "retired"],
   active: ["retired"],
 };
@@ -37,6 +37,32 @@ export default async function ReglesRetours({
     .select("version,scope,status,params")
     .eq("rule_key", "orders.payment")
     .order("version", { ascending: false });
+  // Aperçu de l'effet d'une publication : version remplacée et paramètres modifiés (publication directe, journalisée).
+  const previews = new Map<
+    string,
+    { replaces: { version: number } | null; changed_params: string[]; conflict: boolean }
+  >();
+  for (const [key, list] of [
+    ["orders.returns", rules],
+    ["orders.payment", payRules],
+  ] as const) {
+    for (const r of (list ?? []).filter((x) => x.status === "draft")) {
+      const { data } = await client.rpc("config_preview", { p_key: key, p_version: r.version });
+      if (data) previews.set(`${key}:${r.version}`, data as never);
+    }
+  }
+  const preview = (key: string, version: number) => {
+    const p = previews.get(`${key}:${version}`);
+    if (!p) return null;
+    return (
+      <small data-testid="rule-preview" style={{ display: "block" }}>
+        {t(locale, "returnrules.preview")}{" "}
+        {p.replaces
+          ? `v${p.replaces.version} → ${p.changed_params.join(", ") || "—"}${p.conflict ? ` (${t(locale, "returnrules.preview.conflict")})` : ""}`
+          : t(locale, "returnrules.preview.none")}
+      </small>
+    );
+  };
   const kinds = ["change_of_mind", "defect", "not_as_described"];
   return (
     <main style={{ maxInlineSize: "48rem" }}>
@@ -53,6 +79,7 @@ export default async function ReglesRetours({
         {(rules ?? []).map((r) => (
           <li key={r.version}>
             v{r.version} — {r.scope} — {r.status} — {JSON.stringify(r.params)}
+            {preview("orders.returns", r.version)}
             {(NEXT[r.status] ?? []).map((to) => (
               <form
                 key={to}
@@ -80,6 +107,7 @@ export default async function ReglesRetours({
         {(payRules ?? []).map((r) => (
           <li key={r.version}>
             v{r.version} — {r.status} — {JSON.stringify(r.params)}
+            {preview("orders.payment", r.version)}
             {(NEXT[r.status] ?? []).map((to) => (
               <form
                 key={to}

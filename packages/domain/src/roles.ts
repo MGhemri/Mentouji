@@ -37,6 +37,7 @@ export const PERMISSIONS = [
   "dossier.validate",
   "dossier.assign",
   "role.assign",
+  "role.assign.privileged",
   "audit.read",
   "config.read",
   "config.manage",

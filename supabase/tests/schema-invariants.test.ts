@@ -20,7 +20,7 @@ describe("invariants du schéma", () => {
     const rows = (await db.admin.query("select key from permissions")).rows;
     expect(rows.map((r) => r.key).sort()).toEqual([...PERMISSIONS].sort());
   });
-  it("BUYER n'a aucune permission de gestion; les seules permissions financières sont celles de configuration (finance.config.*), réservées à ADMIN", async () => {
+  it("BUYER n'a aucune permission de gestion; les seules permissions financières sont celles de configuration (finance.config.*), réservées à ADMIN et MANAGER", async () => {
     const buyer = (await db.admin.query("select * from role_permissions where role = 'BUYER'"))
       .rows;
     expect(buyer).toHaveLength(0);
@@ -31,16 +31,24 @@ describe("invariants du schéma", () => {
     ).rows;
     expect(fin).toEqual([
       { key: "finance.config.approve", role: "ADMIN" },
+      { key: "finance.config.approve", role: "MANAGER" },
       { key: "finance.config.prepare", role: "ADMIN" },
+      { key: "finance.config.prepare", role: "MANAGER" },
     ]);
   });
-  it("seul ADMIN détient role.assign et config.manage", async () => {
+  it("seuls ADMIN et MANAGER détiennent role.assign et config.manage ; MANAGER et ADMIN ne se créent que par ADMIN (role.assign.privileged)", async () => {
     const rows = (
       await db.admin.query(
         "select distinct role::text from role_permissions where permission in ('role.assign','config.manage')",
       )
     ).rows;
-    expect(rows.map((r) => r.role)).toEqual(["ADMIN"]);
+    expect(rows.map((r) => r.role)).toEqual(["ADMIN", "MANAGER"]);
+    const priv = (
+      await db.admin.query(
+        "select distinct role::text from role_permissions where permission = 'role.assign.privileged'",
+      )
+    ).rows;
+    expect(priv.map((r) => r.role)).toEqual(["ADMIN"]);
   });
   it("toutes les tables du schéma public ont la RLS activée", async () => {
     const rows = (

@@ -49,7 +49,7 @@ const resolve = async (key: string, at: string, ctx: object = {}) =>
     )
   ).rows[0];
 
-describe("configuration versionnée : droits et double validation", () => {
+describe("configuration versionnée : droits et publication directe", () => {
   it("seuls les rôles autorisés créent une version ; manager, commercial, vendeur, acheteur refusés", async () => {
     for (const u of [w.u.managerT1, w.u.commercialT1, w.u.sellerA, w.u.buyer1, w.u.bizX]) {
       expect(await denied(draft(u, "test.denied")), u).toBe(true);
@@ -62,18 +62,27 @@ describe("configuration versionnée : droits et double validation", () => {
       ),
     ).toBe(true);
   });
-  it("l'auteur ne peut pas activer sa propre version (double validation) ; un autre administrateur le peut", async () => {
+  it("publication directe : l'auteur active sa propre version (journalisé, motif obligatoire), un retour arrière reste une nouvelle version", async () => {
     const v = await draft(w.u.admin, "test.double");
-    await setStatus(w.u.admin, "test.double", v, "validated");
-    expect(await errorOf(setStatus(w.u.admin, "test.double", v, "active"))).toMatch(
-      /Double validation/,
-    );
-    await setStatus(w.u.admin2, "test.double", v, "active");
+    await setStatus(w.u.admin, "test.double", v, "active");
     expect((await resolve("test.double", "2026-06-01")).version).toBe(v);
+    const audit = await db.admin.query(
+      "select count(*)::int n from audit_events where action='config.status_changed' and details->>'rule_key'='test.double'",
+    );
+    expect(audit.rows[0].n).toBe(1);
+    expect(
+      await denied(
+        as(
+          db,
+          w.u.admin,
+          (q) => q("select config_set_status('test.double',$1,'retired','')", [v]),
+          opts,
+        ),
+      ),
+    ).toBe(true);
   });
   it("règles financières : permissions finance séparées, retirables sans casser la configuration générale", async () => {
     const v = await draft(w.u.admin, "finance.test_rate");
-    await setStatus(w.u.admin, "finance.test_rate", v, "validated");
     await db.admin.query(
       "delete from role_permissions where role='ADMIN' and permission='finance.config.approve'",
     );
@@ -115,6 +124,7 @@ describe("configuration versionnée : droits et double validation", () => {
         ),
       ),
     ).toBe(true);
+    await setStatus(w.u.admin, "test.trans", v, "retired");
     expect(await errorOf(setStatus(w.u.admin2, "test.trans", v, "active"))).toMatch(/interdite/);
   });
 });
