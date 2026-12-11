@@ -327,6 +327,16 @@ try {
   await sleep(2000);
   const fr = await scrollTo(SWITCH.fr);
   check("retour au français", Boolean(fr));
+  if (!fr)
+    console.log(
+      "--- diagnostic retour français : textes =",
+      JSON.stringify(
+        dump()
+          .map((n) => n.text || n.desc)
+          .filter(Boolean)
+          .slice(0, 40),
+      ),
+    );
   await tapTab(L.fr.home, "accueil fr petit écran");
   shot("p-fr-1-accueil");
 } catch (e) {
