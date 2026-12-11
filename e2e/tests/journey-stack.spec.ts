@@ -116,7 +116,8 @@ test("acheteur : catalogue -> panier -> adresse -> commande simulée -> suivi, s
   expect(left).toBe(4);
   const o = (
     await db.query(
-      "select total_cents::text t, payment_mode from orders order by created_at desc limit 1",
+      "select o.total_cents::text t, o.payment_mode from orders o join order_items i on i.order_id = o.id where i.sku_id = $1 order by o.created_at desc limit 1",
+      [sku],
     )
   ).rows[0];
   expect(o).toEqual({ t: "123450", payment_mode: "simulated" });
