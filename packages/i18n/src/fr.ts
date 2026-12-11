@@ -482,6 +482,12 @@ export const fr = {
   "product.delivery.title": "Livraison",
   "product.delivery.unknown":
     "Frais de livraison : calculés et affichés avant la validation de la commande.",
+  "track.paid": "Payée",
+  "track.preparing": "Préparation",
+  "track.shipped": "Expédiée",
+  "track.delivered": "Livrée",
+  "track.refused": "Refusée à la livraison",
+  "track.cancelled": "Commande annulée",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

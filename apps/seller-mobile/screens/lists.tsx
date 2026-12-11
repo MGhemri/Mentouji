@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import {
+  DEMO_PRO,
+  DEMO_PRODUCTS,
   fetchMyInvoices,
   fetchMyOrders,
   fetchProducts,
@@ -13,7 +15,7 @@ import {
   type ViewState,
 } from "@mentouji/domain";
 import { intlLocale, type Locale, t } from "@mentouji/i18n";
-import { type Auth, Card, ListRow, StateCard, Txt } from "@mentouji/ui-native";
+import { type Auth, Card, ListRow, OrderTimeline, StateCard, Txt } from "@mentouji/ui-native";
 import { CFG } from "../data";
 
 const money = (locale: Locale, cents: number) =>
@@ -72,13 +74,15 @@ export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   return (
     <Frame locale={locale} title={t(locale, "pro.orders.title")} state={l.state} retry={l.retry}>
       {l.items.map((o) => (
-        <ListRow
-          key={o.id}
-          locale={locale}
-          icon="box"
-          title={money(locale, Number(o.total_cents))}
-          subtitle={`${date(locale, o.created_at)} — ${t(locale, `orders.status.${o.status}` as never)}`}
-        />
+        <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
+          <ListRow
+            locale={locale}
+            icon="box"
+            title={money(locale, Number(o.total_cents))}
+            subtitle={`${date(locale, o.created_at)} — ${t(locale, `orders.status.${o.status}` as never)}`}
+          />
+          <OrderTimeline locale={locale} status={o.status} color="#B87500" />
+        </View>
       ))}
     </Frame>
   );
@@ -128,6 +132,74 @@ export const ProFinance = ({ locale, auth }: { locale: Locale; auth: Auth }) => 
           trailing={money(locale, Number(i.total_cents))}
         />
       ))}
+    </Frame>
+  );
+};
+
+/** Onglets en mode démonstration (aucun serveur configuré) : données fictives du paquet domaine, bandeau « démonstration » affiché. */
+export const ProDemo = ({
+  locale,
+  tab,
+}: {
+  locale: Locale;
+  tab: "orders" | "products" | "finance";
+}) => {
+  if (tab === "orders")
+    return (
+      <Frame
+        locale={locale}
+        title={t(locale, "pro.orders.title")}
+        state="ready"
+        retry={() => undefined}
+      >
+        {DEMO_PRO.toPrepare.map((o) => (
+          <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
+            <ListRow
+              locale={locale}
+              icon="box"
+              title={`${o.id} — ${money(locale, o.totalCents)}`}
+              subtitle={`${date(locale, o.createdAt)} — ${t(locale, `orders.status.${o.status}` as never)}`}
+            />
+            <OrderTimeline locale={locale} status={o.status} color="#B87500" />
+          </View>
+        ))}
+      </Frame>
+    );
+  if (tab === "products")
+    return (
+      <Frame
+        locale={locale}
+        title={t(locale, "pro.products.title")}
+        state="ready"
+        retry={() => undefined}
+      >
+        {DEMO_PRODUCTS.map((p) => (
+          <ListRow
+            key={p.id}
+            locale={locale}
+            icon="box"
+            title={locale === "ar" && p.name_ar ? p.name_ar : p.name_fr}
+            subtitle={p.origin ?? undefined}
+            trailing={p.priceCents == null ? undefined : money(locale, p.priceCents)}
+          />
+        ))}
+      </Frame>
+    );
+  const inv = DEMO_PRO.invoice!;
+  return (
+    <Frame
+      locale={locale}
+      title={t(locale, "pro.finance.title")}
+      state="ready"
+      retry={() => undefined}
+    >
+      <ListRow
+        locale={locale}
+        icon="coins"
+        title={inv.number}
+        subtitle={`${t(locale, "pro.invoice.due")} ${date(locale, inv.dueAt)}`}
+        trailing={money(locale, inv.totalCents)}
+      />
     </Frame>
   );
 };

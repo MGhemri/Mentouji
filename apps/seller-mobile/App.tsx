@@ -28,7 +28,7 @@ import {
 } from "@mentouji/ui-native";
 import { CFG, DEMO } from "./data";
 import { Dashboard } from "./screens/dashboard";
-import { ProFinance, ProOrders, ProProducts } from "./screens/lists";
+import { ProDemo, ProFinance, ProOrders, ProProducts } from "./screens/lists";
 
 const LOGO = require("./assets/brand/logo-pro.png");
 const ICONS: Record<string, IconName> = {
@@ -99,10 +99,24 @@ export default function App() {
           <LoginForm locale={locale} auth={auth} />
         </View>
       );
-    if (tab === "orders") return DEMO ? null : <ProOrders locale={locale} auth={auth} />;
+    if (tab === "orders")
+      return DEMO ? (
+        <ProDemo locale={locale} tab="orders" />
+      ) : (
+        <ProOrders locale={locale} auth={auth} />
+      );
     if (tab === "products")
-      return DEMO ? null : <ProProducts locale={locale} auth={auth} stores={stores} />;
-    if (tab === "finance") return DEMO ? null : <ProFinance locale={locale} auth={auth} />;
+      return DEMO ? (
+        <ProDemo locale={locale} tab="products" />
+      ) : (
+        <ProProducts locale={locale} auth={auth} stores={stores} />
+      );
+    if (tab === "finance")
+      return DEMO ? (
+        <ProDemo locale={locale} tab="finance" />
+      ) : (
+        <ProFinance locale={locale} auth={auth} />
+      );
     if (state !== "ready" || !dash)
       return <StateCard state={state} locale={locale} onRetry={() => setN((x) => x + 1)} />;
     return <Dashboard locale={locale} data={dash} storeName={storeName} onTab={setTab} />;

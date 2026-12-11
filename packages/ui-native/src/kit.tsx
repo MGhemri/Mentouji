@@ -847,3 +847,75 @@ export const TabBar = ({
     </View>
   );
 };
+
+const TRACK_STEPS = ["paid_simulated", "preparing", "shipped", "delivered"] as const;
+const TRACK_KEYS = ["track.paid", "track.preparing", "track.shipped", "track.delivered"] as const;
+
+/** Frise de suivi en 4 étapes (planches : identique côté acheteur et vendeur). Suit le sens de lecture : inversée en arabe (RTL natif). */
+export const OrderTimeline = ({
+  locale,
+  status,
+  color,
+}: {
+  locale: Locale;
+  status: string;
+  color: string;
+}) => {
+  if (status === "refused" || status === "cancelled" || status === "returned") {
+    return (
+      <Txt locale={locale} size={12} bold color={c.brand.terracotta}>
+        {t(locale, status === "refused" ? "track.refused" : "track.cancelled")}
+      </Txt>
+    );
+  }
+  const idx = TRACK_STEPS.indexOf(status as (typeof TRACK_STEPS)[number]);
+  return (
+    <View
+      accessible
+      accessibilityLabel={idx < 0 ? undefined : t(locale, TRACK_KEYS[idx]!)}
+      style={{ flexDirection: "row", alignItems: "flex-start" }}
+    >
+      {TRACK_KEYS.map((k, i) => {
+        const done = i <= idx;
+        return (
+          <View key={k} style={{ flex: 1, alignItems: "center", gap: 4 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", width: "100%" }}>
+              <View
+                style={{
+                  flex: 1,
+                  height: 3,
+                  backgroundColor: i === 0 ? "transparent" : i <= idx ? color : "#D9CFB8",
+                }}
+              />
+              <View
+                style={{
+                  width: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  backgroundColor: done ? color : "#FFFFFF",
+                  borderWidth: 2,
+                  borderColor: done ? color : "#B8AD92",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {done ? <Icon name="check" size={11} color="#FFFFFF" /> : null}
+              </View>
+              <View
+                style={{
+                  flex: 1,
+                  height: 3,
+                  backgroundColor:
+                    i === TRACK_KEYS.length - 1 ? "transparent" : i < idx ? color : "#D9CFB8",
+                }}
+              />
+            </View>
+            <Txt locale={locale} size={11} bold={i === idx} color={done ? "#2B3317" : "#596047"}>
+              {t(locale, k)}
+            </Txt>
+          </View>
+        );
+      })}
+    </View>
+  );
+};

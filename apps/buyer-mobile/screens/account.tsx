@@ -12,6 +12,7 @@ import {
 import { intlLocale, type Locale, otherLocale, t } from "@mentouji/i18n";
 import {
   Card,
+  OrderTimeline,
   type Auth,
   ListRow,
   LoginForm,
@@ -98,13 +99,15 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
       {state === "ready" ? (
         <Card>
           {rows.map((o) => (
-            <ListRow
-              key={o.id}
-              locale={locale}
-              icon="bag"
-              title={money(locale, Number(o.total_cents))}
-              subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
-            />
+            <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
+              <ListRow
+                locale={locale}
+                icon="bag"
+                title={money(locale, Number(o.total_cents))}
+                subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
+              />
+              <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+            </View>
           ))}
         </Card>
       ) : (
