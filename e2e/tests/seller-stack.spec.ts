@@ -73,6 +73,12 @@ test("vendeur : créer un produit, ajouter un SKU et du stock, soumettre à la m
   await page.goto(`${BASE}/fr/vendeur/produits`);
   await page.fill('input[name="name_fr"]', NAME);
   await page.getByRole("button", { name: "Créer le produit" }).click();
+  await page.waitForLoadState("networkidle");
+  // diagnostic lisible si la création échoue (message d'erreur affiché ou redirection)
+  const seen = await page.locator("main").innerText();
+  expect(`${page.url()} :: ${seen}`, "la création de produit doit réussir").not.toMatch(
+    /erreur=|Création impossible/,
+  );
   await page.getByRole("link", { name: NAME }).click();
   await expect(page.getByTestId("product-status")).toContainText("draft");
 
