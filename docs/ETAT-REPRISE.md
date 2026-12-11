@@ -30,3 +30,6 @@ Charge, sauvegarde/restauration, accès inter-organisations aux documents côté
 
 ## Restrictions permanentes
 Pas de fusion dans main, pas de production, pas d'encaissement réel, pas de service payant, pas de données personnelles réelles, ne pas toucher au site officiel, à la newsletter ni à l'infrastructure d'AGT/ChatGPT.
+
+## Décisions du propriétaire du 2026-12-11
+ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôles internes séparés, journal des modifications, un seul administrateur suffit pour en nommer un. 0004 : séparation dev/préprod/prod ; cible de production web = VPS Octenium (documentée seulement, aucune action sur l'infrastructure) ; lieu des données ouvert (juriste, loi 18-07). 0005 : limite par IP en plus de la limite par compte (déjà en place). 0003 : accepté, choix des logos en attente (fichiers officiels propres ou versions corrigées).

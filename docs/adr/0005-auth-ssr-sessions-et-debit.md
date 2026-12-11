@@ -1,6 +1,6 @@
 # ADR 0005 — Authentification SSR, sessions et limitation de débit
 
-Statut : **proposé** (hypothèse de travail, à valider par le propriétaire).
+Statut : **accepté le 2026-12-11** par le propriétaire. Précision demandée : une limite de tentatives **par adresse IP en plus de la limite par compte**, dès le lancement (déjà en place : deux plafonds par action, voir point 6 ; seules les valeurs se règlent par variables d'environnement).
 
 ## Contexte
 Le web et le back-office sont servis par Next.js (rendu serveur). Les sessions doivent être invisibles du JavaScript client, vérifiées côté serveur, révocables immédiatement, et la protection contre les abus ne doit pas dépendre de la mémoire d'une instance.

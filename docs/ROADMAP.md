@@ -32,7 +32,7 @@ GMV livré réglé, commissions acquises et encaissées, marge contributive = re
 T17 panier mono-boutique plusieurs références; T18 ajout autre boutique sans couverture refusé sans perdre panier; T19 consolidation B2C/B2B éligible avec sous-commandes et tarif complet; T20 devis expiré/capacité perdue au checkout; T21 colis manquant ou endommagé au hub, quarantaine et choix client; T22 coût et reversement sans doublon; T23 désactivation zone n'empêche pas suivi/retour; T24 tournée programmée capacité et créneau; T25 expéditions séparées uniquement avec consentement et prix clair; T26 lots et quantités traçables de bout en bout. P0 direct, P1 consolidation partenaire après preuve de faisabilité, P2 tournées et retrait. Pas de promesse de date ni de tarif sans devis.
 
 ## État E1 (fondations techniques)
-Socle livré en PR liée à l'issue #4 : monorepo, schéma IAM/RBAC avec tests RLS, tokens/i18n FR-AR RTL, squelettes web/back-office/mobiles, CI. Voir [recette E1](E1-RECETTE.md) et [ADR](adr/README.md). Les ADR restent « proposés » tant que le propriétaire ne les a pas validés; D01 à D08 restent ouvertes.
+Socle livré en PR liée à l'issue #4 : monorepo, schéma IAM/RBAC avec tests RLS, tokens/i18n FR-AR RTL, squelettes web/back-office/mobiles, CI. Voir [recette E1](E1-RECETTE.md) et [ADR](adr/README.md). Les ADR 0001 à 0005 sont « acceptés » depuis le 2026-12-11 (validation du propriétaire); D01 à D08 restent ouvertes.
 
 ## Arbitrage B2B (validé par le propriétaire le 2026-12-10)
 E2 fondations Business ; E4 B2B-01 ; E7 B2B-02 ; B2B-03 conformément aux priorités du cahier des charges (P2). L'ancienne contradiction (« B2B MVP » en E7 pour B2B-01) est levée ; aucune exigence supprimée. Le tableau d'epics ci-dessus et le texte P0 sont désormais alignés.
@@ -46,4 +46,4 @@ E2 fondations Business ; E4 B2B-01 ; E7 B2B-02 ; B2B-03 conformément aux priori
 | Audit externe de sécurité non réalisé | Haute avant données réelles | E8 |
 | Capacité (charge représentative) non mesurée | Moyenne | E2.6 |
 | Cause exacte du flake Gradle non prouvée (5 tentatives) | Basse | suivi CI ; à rouvrir si la fréquence augmente |
-| ADR 0001–0005 « proposés » | Moyenne | validation du propriétaire (principe validé le 2026-12-10, formalisation à faire) |
+| ADR 0001–0005 | Faible | acceptés le 2026-12-11 ; reste ouvert : choix des logos (fichiers officiels propres ou versions corrigées) et lieu d'hébergement des données (juriste, loi 18-07) |

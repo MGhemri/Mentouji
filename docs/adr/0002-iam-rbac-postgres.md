@@ -1,6 +1,6 @@
 # ADR 0002 — IAM, RBAC et isolation par PostgreSQL / RLS
 
-**Statut : proposé.**
+**Statut : accepté le 2026-12-11** par le propriétaire, avec les précisions de la section « Décision du propriétaire ».
 
 ## Contexte
 Six rôles validés (D-V3), permissions à portée explicite, default deny, retrait de droit immédiat, MFA interne, audit append-only, aucun rôle interne par inscription publique (IAM-01 à 03, NFR-03, T01/T02/T10/T15).
@@ -19,7 +19,12 @@ Six rôles validés (D-V3), permissions à portée explicite, default deny, retr
 11. **Transitions de dossier en données** (`dossier_transitions`) : seules les transitions déclarées existent (ex. `submitted → validated` est impossible, il faut passer par `under_review`); chacune exige sa permission et, pour les décisions, un motif. La ligne d'organisation est verrouillée (`for update`) : deux décisions concurrentes ne peuvent pas aboutir (testé avec deux connexions). Aucun `UPDATE` direct du statut.
 12. **COMMERCIAL : défaut restrictif.** Quel que soit son périmètre (territoire ou global), un commercial n'accède qu'aux dossiers qui lui sont **affectés** (`dossier_assignments`, OPS-02). L'affectation est faite par un MANAGER (dans son territoire) ou un ADMIN via `assign_organization` (motif, audit); le destinataire doit être un commercial couvrant le territoire du dossier; pas d'auto-affectation. Le MANAGER voit le territoire entier. Un futur CRM devra conserver ce défaut.
 13. **Compte désactivé** : toutes les lectures par appartenance ou attribution sont coupées (défaut trouvé par un test HTTP et corrigé).
-14. **Premier administrateur** : `iam.bootstrap_first_admin(user)` est une opération d'exploitation, **non exposée par l'API** (aucun octroi), exécutable une seule fois par le propriétaire de la base tant qu'aucun ADMIN actif n'existe; elle écrit un événement d'audit. Procédure : créer le compte via Auth, puis `select iam.bootstrap_first_admin('<uuid>');` en console SQL. Limite documentée : un ADMIN peut ensuite attribuer ADMIN à un autre compte (motif + audit, MFA requise); une double approbation est à étudier avant production.
+14. **Premier administrateur** : `iam.bootstrap_first_admin(user)` est une opération d'exploitation, **non exposée par l'API** (aucun octroi), exécutable une seule fois par le propriétaire de la base tant qu'aucun ADMIN actif n'existe; elle écrit un événement d'audit. Procédure : créer le compte via Auth, puis `select iam.bootstrap_first_admin('<uuid>');` en console SQL. Un ADMIN peut ensuite attribuer ADMIN à un autre compte (motif + audit, MFA requise) : **décision du propriétaire, un seul administrateur suffit, pas de double validation**.
+
+## Décision du propriétaire (2026-12-11)
+- Rôles internes **séparés**, chacun limité à ce qu'il lui faut : COMMERCIAL (équipe commerciale, dossiers affectés seulement), MANAGER (direction, pilotage du territoire), ADMIN (IT, configuration et administration). Le rôle LOGISTICS_OPERATOR reste distinct, limité à l'organisation du prestataire.
+- **Journal de qui modifie quoi** : `audit_events` en ajout seul (acteur, action, objet, périmètre, motif, détails), alimenté par chaque RPC sensible, avec les limites d'inviolabilité décrites au point 9.
+- Nomination d'un administrateur : **un seul administrateur suffit** (pas de double validation).
 
 ## Hors périmètre E1 (documenté, non fait)
 Permissions finance (préparation/approbation séparées, E5), CRM/tickets (E6), délégation fine manager, invitation nominative et enrôlement MFA (flux Auth Supabase, E2), rate limiting / protection brute force (couche Auth + edge), scan des uploads.
