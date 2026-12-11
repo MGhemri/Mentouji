@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
-import { cancelOrder, requestReturn } from "./actions";
+import { cancelOrder, requestReturn, uploadProof } from "./actions";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 
 // Suivi des commandes de l'acheteur (RLS : les siennes uniquement).
@@ -28,14 +28,17 @@ export default async function Commandes({
   if (!out.allow) redirect(`/${locale}/connexion`);
   const { data: orders } = await client
     .from("orders")
-    .select("id,status,total_cents,created_at,order_returns(status)")
+    .select("id,status,total_cents,created_at,payment_due_at,deposit_cents,order_returns(status)")
     .eq("buyer_id", out.user.id)
     .order("created_at", { ascending: false });
   return (
     <main style={{ maxInlineSize: "40rem" }}>
       <h1 className="mj-title">{t(locale, "orders.title")}</h1>
       {erreur === "retour" && <p role="alert">{t(locale, "orders.return.error")}</p>}
-      {erreur && erreur !== "retour" && <p role="alert">{t(locale, "orders.cancel.error")}</p>}
+      {erreur === "preuve" && <p role="alert">{t(locale, "orders.proof.error")}</p>}
+      {erreur && erreur !== "retour" && erreur !== "preuve" && (
+        <p role="alert">{t(locale, "orders.cancel.error")}</p>
+      )}
       {(orders ?? []).length === 0 && <p>{t(locale, "orders.empty")}</p>}
       <ul data-testid="orders">
         {(orders ?? []).map((o) => (
@@ -66,6 +69,34 @@ export default async function Commandes({
             {returnsOf(o.order_returns).map((r, i) => (
               <span key={i}> — {t(locale, `orders.return.status.${r.status}` as never)}</span>
             ))}
+            {o.status === "awaiting_payment" && (
+              <form
+                action={uploadProof}
+                encType="multipart/form-data"
+                data-testid="proof-form"
+                style={{ display: "block" }}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="order" value={o.id} />
+                <p>
+                  {t(locale, "orders.proof.due")} :{" "}
+                  {o.payment_due_at
+                    ? new Intl.DateTimeFormat(intlLocale(locale), {
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      }).format(new Date(o.payment_due_at))
+                    : ""}
+                </p>
+                <input
+                  name="file"
+                  type="file"
+                  accept="application/pdf,image/jpeg,image/png"
+                  required
+                  aria-label={t(locale, "orders.proof.file")}
+                />
+                <button type="submit">{t(locale, "orders.proof.send")}</button>
+              </form>
+            )}
             {o.status === "paid_simulated" && (
               <form action={cancelOrder} style={{ display: "inline", marginInlineStart: "0.5rem" }}>
                 <input type="hidden" name="locale" value={locale} />

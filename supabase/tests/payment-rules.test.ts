@@ -217,3 +217,24 @@ describe("acompte et refus à la livraison", () => {
     expect(await statusOf(await checkout("baridimob"))).toBe("awaiting_payment");
   });
 });
+
+describe("retrait d'une preuve", () => {
+  it("l'acheteur retire sa preuve en attente et peut en redéposer une ; un tiers ne le peut pas", async () => {
+    const o = await checkout("baridimob");
+    const sha = "c".repeat(64);
+    const pid = (
+      await act(w.u.buyer1, "select payment_proof_register($1,'p/w1',$2) id", [o, sha])
+    )[0]!.id!;
+    expect(await errorOf(act(w.u.buyer2, "select payment_proof_withdraw($1)", [pid]))).toMatch(
+      /introuvable/,
+    );
+    await act(w.u.buyer1, "select payment_proof_withdraw($1)", [pid]);
+    await act(w.u.buyer1, "select payment_proof_register($1,'p/w2',$2) id", [o, sha]);
+    const seen = await act(
+      w.u.sellerA,
+      "select count(*)::int n from payment_proofs where order_id=$1",
+      [o],
+    );
+    expect(seen[0]!.n).toBe(2);
+  });
+});
