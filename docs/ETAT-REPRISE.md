@@ -3,16 +3,16 @@
 Mis à jour à chaque jalon. Permet de reprendre sans refaire l'analyse. Détail par exigence : `TRACABILITE.md`.
 
 ## Dernier état vérifié
-- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `549869c` — CI https://github.com/MGhemri/Mentouji/actions/runs/48665557100 (succès), Android https://github.com/MGhemri/Mentouji/actions/runs/48665556494 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48665559819 (succès) : 12/12.
+- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `ffe7c4a` — CI https://github.com/MGhemri/Mentouji/actions/runs/48675739199 (succès), Android https://github.com/MGhemri/Mentouji/actions/runs/48675739158 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48675739206 (succès) : 12/12.
 - Chaque push annule les jobs mobiles en cours (concurrence) : grouper les pushes.
 
 ## Terminé (testé automatiquement, jamais en production)
-Migrations 0001–0016 : IAM/RLS/MFA, configuration versionnée, idempotence, outbox, onboarding, catalogue/stock, justificatifs, adresses/panier mono-boutique/checkout SIMULÉ idempotent/suivi de commande (0014), données personnelles export/effacement/rétention (0015), expéditions Logistics (0016). Web : connexion, compte (export/effacement), candidature, catalogue, fiche + ajout au panier, panier/adresses/checkout, commandes, vendeur (produit, SKU, stock, soumission). Back-office : revue dossiers/documents, expéditions. API /v1 : products, me, me/export. Mobile acheteur : catalogue réel si URL publique configurée (non exercé par les smoke). Tests : stockage privé sur pile réelle, sauvegarde/restauration pg_dump+psql, charge d'écriture concurrente avec conservation du stock.
+Migrations 0001–0018 : IAM/RLS/MFA, configuration versionnée, idempotence, outbox, onboarding, catalogue/stock, justificatifs, adresses/panier mono-boutique/checkout SIMULÉ idempotent/suivi de commande (0014), données personnelles export/effacement/rétention (0015), expéditions Logistics (0016), règles B2B MOQ/conditionnement/paliers (0017), devis professionnel versionné + drapeaux multi-boutiques alignés (0018). Web : connexion, compte (export/effacement), candidature, catalogue, fiche + ajout au panier, panier/adresses/checkout, commandes, vendeur (produit, SKU, stock, soumission). Back-office : revue dossiers/documents, expéditions. API /v1 : products, me, me/export. Mobile acheteur : catalogue réel si URL publique configurée (non exercé par les smoke). Tests : stockage privé sur pile réelle, sauvegarde/restauration pg_dump+psql, charge d'écriture concurrente avec conservation du stock.
 
 ## En cours / prochaines tâches (ordre)
 1. (fait) CI 12/12 sur `549869c`.
 2. Tests e2e navigateur sur pile réelle : parcours vendeur (produit→SKU→stock), panier→checkout→commande, revue de dossier back-office, expéditions.
-3. Business natif : tarifs B2B par paliers en base, devis simple, commande professionnelle (B2B-01) ; RFQ/réassort (E7).
+3. Business : devis multi-lignes côté vendeur, appels d'offres (RFQ), réassort, comparatifs, facturation (E7).
 4. Logistics : devis de livraison, couverture territoriale configurable, retours/incidents.
 5. Mobile : connexion (auth-native) et panier ; app vendeur branchée.
 6. Remboursement/annulation de commande (restock), états offline/forbidden sur les écrans web connectés, accessibilité axe sur les nouvelles pages, modération et CRM back-office.
