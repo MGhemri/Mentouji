@@ -40,5 +40,6 @@ export default defineConfig({
         "**/return-rules-stack.spec.ts",
         "**/payments-stack.spec.ts",
         "**/seller-orders-stack.spec.ts",
+        "**/billing-stack.spec.ts",
       ],
 });
