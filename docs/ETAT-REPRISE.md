@@ -3,7 +3,7 @@
 Mis à jour à chaque jalon. Permet de reprendre sans refaire l'analyse. Détail par exigence : `TRACABILITE.md`.
 
 ## Dernier état vérifié
-- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `9721181` — CI https://github.com/MGhemri/Mentouji/actions/runs/48686668150 (succès, dont parcours acheteur ET vendeur sur pile réelle : création produit, SKU prix en dinars, stock, soumission, refus du stock négatif, invisibilité publique d'un produit soumis), Android https://github.com/MGhemri/Mentouji/actions/runs/48686668054 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48686668053 (succès) : 12/12.
+- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `260599e` (annulation de commande + remise en stock, e2e pile réelle) — CI https://github.com/MGhemri/Mentouji/actions/runs/48704650240 (succès, dont parcours acheteur ET vendeur sur pile réelle : création produit, SKU prix en dinars, stock, soumission, refus du stock négatif, invisibilité publique d'un produit soumis), Android https://github.com/MGhemri/Mentouji/actions/runs/48704650142 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48704650144 (succès) : 12/12.
 - Chaque push annule les jobs mobiles en cours (concurrence) : grouper les pushes.
 
 ## Terminé (testé automatiquement, jamais en production)
