@@ -3,7 +3,14 @@ import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
-import { enforce, generate, markPaid, proposeBilling, setContract } from "./actions";
+import {
+  enforce,
+  generate,
+  markPaid,
+  proposeBilling,
+  proposeBusiness,
+  setContract,
+} from "./actions";
 
 // Facturation mensuelle des vendeurs : contrats, émission, paiements, suspension (valeurs dans la règle versionnée billing.seller).
 export const dynamic = "force-dynamic";
@@ -38,6 +45,10 @@ export default async function Facturation({
       <form action={proposeBilling}>
         {hidden}
         <button type="submit">{t(locale, "billing.propose")}</button>
+      </form>
+      <form action={proposeBusiness}>
+        {hidden}
+        <button type="submit">{t(locale, "billing.propose.business")}</button>
       </form>
       <form action={generate}>
         {hidden}

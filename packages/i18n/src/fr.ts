@@ -279,6 +279,7 @@ export const fr = {
     "Valeurs (commission, délai, tolérance) dans la règle billing.seller, modifiable avec double validation. Impayée au-delà de la tolérance, après relance, la boutique est suspendue.",
   "billing.error": "Action refusée : droit, configuration absente ou valeur invalide.",
   "billing.propose": "Proposer les valeurs décidées (8 %, 15 jours, 7 jours)",
+  "billing.propose.business": "Proposer les règles B2B et mise en avant (taux et prix à fixer)",
   "billing.month": "Mois à facturer",
   "billing.generate": "Émettre les factures du mois",
   "billing.enforce": "Appliquer relances et suspensions",

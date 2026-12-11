@@ -19,6 +19,10 @@ export const proposeBilling = async (formData: FormData) => {
   const { client, back } = await open(formData);
   return done(back, (await client.rpc("config_propose_billing_defaults")).error);
 };
+export const proposeBusiness = async (formData: FormData) => {
+  const { client, back } = await open(formData);
+  return done(back, (await client.rpc("config_propose_business_defaults")).error);
+};
 export const generate = async (formData: FormData) => {
   const { client, back } = await open(formData);
   const month = String(formData.get("month") ?? "");
