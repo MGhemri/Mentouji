@@ -4,7 +4,7 @@ import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { sendQuote } from "./actions";
 
-// Demandes de devis de la boutique (RLS : store.read). Cette première version traite les demandes à une ligne.
+// Demandes de devis de la boutique (RLS : store.read).
 export const dynamic = "force-dynamic";
 
 export default async function VendeurDevis({
@@ -27,6 +27,13 @@ export default async function VendeurDevis({
     .in("status", ["requested", "sent"])
     .order("created_at");
   type Line = { sku_id: string; qty: number };
+  const ids = [
+    ...new Set((quotes ?? []).flatMap((q) => (q.requested_lines as Line[]).map((l) => l.sku_id))),
+  ];
+  const { data: skus } = ids.length
+    ? await client.from("skus").select("id,code").in("id", ids)
+    : { data: [] as { id: string; code: string }[] };
+  const codeOf = new Map((skus ?? []).map((k) => [k.id, k.code]));
   return (
     <main style={{ maxInlineSize: "42rem" }}>
       <h1 className="mj-title">{t(locale, "quotes.seller.title")}</h1>
@@ -35,27 +42,28 @@ export default async function VendeurDevis({
       <ul data-testid="seller-quotes">
         {(quotes ?? []).map((q) => {
           const lines = q.requested_lines as Line[];
-          const first = lines[0];
           return (
             <li key={q.id}>
               {t(locale, `quotes.status.${q.status}` as never)} — {lines.length}{" "}
               {t(locale, "quotes.seller.lines")}
-              {lines.length === 1 && first ? (
-                <form action={sendQuote}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="quote" value={q.id} />
-                  <input type="hidden" name="sku" value={first.sku_id} />
-                  <span>× {first.qty}</span>
-                  <input
-                    name="price"
-                    inputMode="decimal"
-                    placeholder={t(locale, "seller.sku.price")}
-                    required
-                  />
-                  <input name="days" type="number" min={1} max={90} defaultValue={7} />
-                  <button type="submit">{t(locale, "quotes.seller.send")}</button>
-                </form>
-              ) : null}
+              <form action={sendQuote}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="quote" value={q.id} />
+                {lines.map((l) => (
+                  <label key={l.sku_id} style={{ display: "block" }}>
+                    {codeOf.get(l.sku_id) ?? l.sku_id} × {l.qty}
+                    <input type="hidden" name="sku" value={l.sku_id} />
+                    <input
+                      name="price"
+                      inputMode="decimal"
+                      placeholder={t(locale, "seller.sku.price")}
+                      required
+                    />
+                  </label>
+                ))}
+                <input name="days" type="number" min={1} max={90} defaultValue={7} />
+                <button type="submit">{t(locale, "quotes.seller.send")}</button>
+              </form>
             </li>
           );
         })}

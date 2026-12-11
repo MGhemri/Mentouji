@@ -94,20 +94,25 @@ export default async function Devis({
                 ))}
               </select>
             </label>
-            <label>
-              {t(locale, "quotes.offer")}
-              <select name="sku">
-                {((offers ?? []) as unknown as Offer[]).map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.products.name_fr} ({o.code})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t(locale, "quotes.qty")}
-              <input name="qty" type="number" min={1} required />
-            </label>
+            {[1, 2, 3].map((i) => (
+              <fieldset key={i} style={{ display: "flex", gap: "var(--space-3)" }}>
+                <label>
+                  {t(locale, "quotes.offer")} {i}
+                  <select name={`sku${i}`} defaultValue="">
+                    <option value="">—</option>
+                    {((offers ?? []) as unknown as Offer[]).map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.products.name_fr} ({o.code})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t(locale, "quotes.qty")} {i}
+                  <input name={`qty${i}`} type="number" min={1} required={i === 1} />
+                </label>
+              </fieldset>
+            ))}
             <button type="submit">{t(locale, "quotes.send")}</button>
           </form>
         </>

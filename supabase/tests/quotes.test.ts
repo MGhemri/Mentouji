@@ -7,6 +7,7 @@ import { buildWorld, type World } from "./fixtures";
 let db: Db;
 let w: World;
 let sku: string;
+let sku2: string;
 let skuB2c: string;
 let addr: string;
 let quote: string;
@@ -46,8 +47,10 @@ beforeAll(async () => {
     return s;
   };
   sku = await mk("B2B-1", "b2b");
+  sku2 = await mk("B2B-2", "b2b");
   skuB2c = await mk("B2C-1", "b2c");
   await act(w.u.sellerA, "select stock_adjust($1,'L',1000,null,'réception')", [sku]);
+  await act(w.u.sellerA, "select stock_adjust($1,'L',1000,null,'réception')", [sku2]);
   const v = (
     await act(
       w.u.admin,
@@ -256,5 +259,41 @@ describe("offre versionnée et acceptation", () => {
           .n,
       ),
     ).toBe(2);
+  });
+
+  it("devis multi-lignes : total calculé par la base, prix manquant refusé, commande à deux lignes au prix négocié", async () => {
+    const two = JSON.stringify([
+      { sku_id: sku, qty: 10 },
+      { sku_id: sku2, qty: 5 },
+    ]);
+    const q = (
+      await act(w.u.bizX, "select quote_request($1,$2,$3::jsonb) id", [w.orgX, w.s.a1, two])
+    )[0]!.id as string;
+    const onlyOne = JSON.stringify({ [sku]: 90000 });
+    expect(
+      await errorOf(
+        act(w.u.sellerA, "select quote_send($1,$2::jsonb,$3)", [q, onlyOne, inDays(3)]),
+      ),
+    ).toMatch(/Prix manquant/);
+    const both = JSON.stringify({ [sku]: 90000, [sku2]: 70000 });
+    await act(w.u.sellerA, "select quote_send($1,$2::jsonb,$3)", [q, both, inDays(3)]);
+    expect(
+      (
+        await db.admin.query("select total_cents::text t from quote_versions where quote_id=$1", [
+          q,
+        ])
+      ).rows[0].t,
+    ).toBe(String(10 * 90000 + 5 * 70000));
+    const before = [await stock()];
+    await act(w.u.bizX, "select quote_accept($1,1,$2,'cle-multi')", [q, addr]);
+    const items = await db.admin.query(
+      "select sku_id, quantity, unit_price_cents::text p from order_items where order_id=(select order_id from quotes where id=$1) order by quantity",
+      [q],
+    );
+    expect(items.rows).toEqual([
+      { sku_id: sku2, quantity: 5, p: "70000" },
+      { sku_id: sku, quantity: 10, p: "90000" },
+    ]);
+    expect(await stock()).toBe(before[0]! - 10);
   });
 });
