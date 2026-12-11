@@ -120,6 +120,15 @@ test("acheteur : catalogue -> panier -> adresse -> commande simulée -> suivi, s
     )
   ).rows[0];
   expect(o).toEqual({ t: "123450", payment_mode: "simulated" });
+
+  // annulation avant préparation : statut annulé, stock remis (lot RETOUR), plus de bouton d'annulation
+  await page.getByRole("button", { name: "Annuler la commande" }).click();
+  await expect(page.getByTestId("orders")).toContainText("Annulée (remboursement simulé)");
+  await expect(page.getByRole("button", { name: "Annuler la commande" })).toHaveCount(0);
+  const back = (
+    await db.query("select sum(quantity_on_hand)::int n from stock_lots where sku_id=$1", [sku])
+  ).rows[0].n;
+  expect(back).toBe(5);
 });
 
 test("un second acheteur ne voit pas les commandes du premier", async ({ page }) => {
