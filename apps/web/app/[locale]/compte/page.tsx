@@ -4,7 +4,7 @@ import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { submitDossier } from "../candidature/actions";
-import { eraseAccount } from "./actions";
+import { eraseAccount, removeDocument, uploadDocument } from "./actions";
 
 // Page protégée : l'identité est vérifiée auprès du serveur d'authentification à chaque requête (jamais déduite du cookie seul).
 export const dynamic = "force-dynamic";
@@ -36,6 +36,24 @@ export default async function Compte({
     .from("organizations")
     .select("id,name,type,status")
     .order("created_at", { ascending: false });
+  const orgIds = (orgs ?? []).map((o) => String(o.id));
+  const { data: docs } = orgIds.length
+    ? await client
+        .from("dossier_documents")
+        .select("id,organization_id,kind,status,review_reason")
+        .in("organization_id", orgIds)
+        .is("removed_at", null)
+        .order("created_at")
+    : {
+        data: [] as {
+          id: string;
+          organization_id: string;
+          kind: string;
+          status: string;
+          review_reason: string | null;
+        }[],
+      };
+  const kinds = ["identity", "registration", "tax", "health", "insurance", "other"];
   return (
     <main style={{ maxInlineSize: "32rem" }}>
       <header
@@ -77,6 +95,51 @@ export default async function Compte({
                 </button>
               </form>
             ) : null}
+            <ul data-testid="documents">
+              {(docs ?? [])
+                .filter((x) => x.organization_id === String(o.id))
+                .map((x) => (
+                  <li key={x.id}>
+                    {t(locale, `document.kind.${x.kind}` as never)} —{" "}
+                    {t(locale, `document.status.${x.status}` as never)}
+                    {x.review_reason ? ` (${x.review_reason})` : ""}
+                    {x.status !== "accepted" &&
+                      (o.status === "draft" || o.status === "rejected") && (
+                        <form action={removeDocument} style={{ display: "inline" }}>
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="doc" value={x.id} />
+                          <button type="submit">{t(locale, "document.remove")}</button>
+                        </form>
+                      )}
+                  </li>
+                ))}
+            </ul>
+            {(o.status === "draft" || o.status === "rejected") && (
+              <form action={uploadDocument} style={{ display: "grid", gap: "var(--space-2)" }}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="org" value={String(o.id)} />
+                <label>
+                  {t(locale, "document.kind.label")}
+                  <select name="kind">
+                    {kinds.map((k) => (
+                      <option key={k} value={k}>
+                        {t(locale, `document.kind.${k}` as never)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t(locale, "document.file")}
+                  <input
+                    name="file"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    required
+                  />
+                </label>
+                <button type="submit">{t(locale, "document.upload")}</button>
+              </form>
+            )}
           </li>
         ))}
       </ul>
@@ -89,6 +152,7 @@ export default async function Compte({
           {t(locale, "privacy.export")}
         </a>
       </p>
+      {erreur === "document" && <p role="alert">{t(locale, "document.error")}</p>}
       {erreur === "effacement" && <p role="alert">{t(locale, "privacy.eraseError")}</p>}
       <form action={eraseAccount}>
         <input type="hidden" name="locale" value={locale} />

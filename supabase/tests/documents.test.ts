@@ -104,4 +104,23 @@ describe("justificatifs de dossier", () => {
       ).rows[0],
     ).toEqual({ s: "rejected", r: "illisible" });
   });
+
+  it("retrait d'un justificatif : déposant seulement, jamais s'il est accepté, ligne conservée et marquée retirée", async () => {
+    const id = await reg(owner, org);
+    const stranger = await mkUser(db, "etrangerdoc");
+    const rm = (u: string, doc: string) =>
+      as(db, u, (q) => q("select document_remove($1)", [doc]), { commit: true });
+    expect(await errorOf(rm(stranger, id))).toMatch(/introuvable/);
+    await rm(owner, id);
+    const row = (await db.admin.query("select removed_at from dossier_documents where id=$1", [id]))
+      .rows[0];
+    expect(row.removed_at).not.toBeNull();
+    expect(await errorOf(rm(owner, id))).toMatch(/introuvable/); // déjà retiré
+    const ok = await reg(owner, org);
+    await as(db, w.u.commercialT1, (q) => q("select document_review($1,true,null)", [ok]), {
+      commit: true,
+      aal: "aal2",
+    });
+    expect(await errorOf(rm(owner, ok))).toMatch(/accepté/);
+  });
 });

@@ -153,6 +153,33 @@ test("candidature vendeur : formulaire -> brouillon -> soumission, sans privilè
   await expect(page.getByText("Brouillon")).toBeVisible();
   // Aucun privilège : seul le rôle d'acheteur est affiché.
   await expect(page.getByTestId("account-roles")).not.toContainText("Vendeur");
+  // Justificatif : dépôt réel dans le bucket privé (métadonnées + fichier), liste, retrait ; un type non autorisé est refusé.
+  await page.selectOption('select[name="kind"]', "registration");
+  await page.setInputFiles('input[name="file"]', {
+    name: "registre.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 justificatif de test"),
+  });
+  await page.click('button:has-text("Déposer le justificatif")');
+  await expect(page.getByTestId("documents")).toContainText("Registre du commerce");
+  await expect(page.getByTestId("documents")).toContainText("En attente");
+  await page.setInputFiles('input[name="file"]', {
+    name: "virus.exe",
+    mimeType: "application/x-msdownload",
+    buffer: Buffer.from("MZ"),
+  });
+  await page.click('button:has-text("Déposer le justificatif")');
+  await expect(page.getByText("Dépôt impossible")).toBeVisible();
+  await page.click('button:has-text("Retirer")');
+  await expect(page.getByTestId("documents").locator("li")).toHaveCount(0);
+  await page.setInputFiles('input[name="file"]', {
+    name: "id.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("png-de-test"),
+  });
+  await page.selectOption('select[name="kind"]', "identity");
+  await page.click('button:has-text("Déposer le justificatif")');
+  await expect(page.getByTestId("documents")).toContainText("Pièce d'identité");
   await page.click('button:has-text("Soumettre le dossier")');
   await expect(page.getByText("Soumise")).toBeVisible();
   // Un autre utilisateur ne voit pas cette candidature.

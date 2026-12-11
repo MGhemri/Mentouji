@@ -27,6 +27,8 @@ const config: NextConfig = {
     "@mentouji/ui",
   ],
   poweredByHeader: false,
+  // Justificatifs de dossier : 10 Mo maximum (réglage en base) ; la limite des actions serveur doit les laisser passer.
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   async redirects() {
     return [{ source: "/", destination: "/fr", permanent: false }];
   },
