@@ -113,14 +113,18 @@ test("limitation de débit répartie : trop de tentatives sur un compte, message
   page,
 }) => {
   const email = `debit-${Date.now()}@example.test`;
-  for (let i = 0; i < 7; i++) {
+  // Fenêtre fixe alignée sur l'horloge : si une frontière de fenêtre tombe pendant la série, le compteur repart de zéro.
+  // On continue donc jusqu'au blocage (au plus 2 × la limite + 2 tentatives) au lieu de supposer un nombre fixe.
+  let blocked = false;
+  for (let i = 0; i < 12 && !blocked; i++) {
     await page.goto(`${BASE}/fr/connexion`);
     await page.fill('input[name="email"]', email);
     await page.fill('input[name="password"]', "faux-" + i);
     await page.click('button:has-text("Se connecter")');
     await page.waitForURL(/erreur=/);
+    blocked = /erreur=debit/.test(page.url());
   }
-  await expect(page).toHaveURL(/erreur=debit/);
+  expect(blocked, "le blocage par compte doit survenir").toBe(true);
 });
 
 test("candidature vendeur : formulaire -> brouillon -> soumission, sans privilège ; invisible pour un autre utilisateur", async ({
