@@ -48,5 +48,6 @@ export const PERMISSIONS = [
   "logistics.configure",
   "quote.request",
   "quote.respond",
+  "payment.verify",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
