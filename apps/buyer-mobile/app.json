@@ -4,7 +4,7 @@
     "slug": "buyer-mobile",
     "version": "0.0.0",
     "orientation": "portrait",
-    "icon": "./assets/brand/icon-public.png",
+    "icon": "./assets/brand/app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
@@ -17,7 +17,11 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "backgroundColor": "#045C02"
+      }
     },
     "extra": {
       "note": "Identifiants validés par le propriétaire (2026-12-10). Rien n'est enregistré dans les stores."

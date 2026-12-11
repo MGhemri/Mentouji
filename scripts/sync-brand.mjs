@@ -38,6 +38,13 @@ for (const [dir, assets] of targets) {
     writeFileSync(path.join(root, dir, asset), buf);
   }
 }
+// Icônes d'application (iOS opaque, premier plan Android adaptatif) : versions validées, empreintes verrouillées.
+for (const icon of manifest.appIcons) {
+  const buf = readFileSync(path.join(cleanDir, "icones-app", icon.source));
+  if (createHash("sha256").update(buf).digest("hex") !== icon.sha256)
+    throw new Error(`Icône d'application modifiée : ${icon.source}`);
+  writeFileSync(path.join(root, "apps", icon.app, "assets/brand", icon.asset), buf);
+}
 // Notices de licence des polices : livrées avec chaque build (obligation OFL-1.1).
 const notices = readFileSync(path.join(root, "docs/THIRD-PARTY-NOTICES.md"));
 for (const dir of [

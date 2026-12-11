@@ -27,6 +27,22 @@ describe("logos (originaux et versions nettoyées validées)", () => {
       expect(buf.readUInt32BE(20), l.key).toBe(l.height);
     }
   });
+  it("icônes d'application : empreintes verrouillées, 1024×1024 sans canal alpha (exigence iOS)", async () => {
+    const manifest = (await import("./manifest.json")).default as {
+      appIcons: { source: string; sha256: string }[];
+    };
+    const dir2 = path.resolve(
+      import.meta.dirname,
+      "../../../design/proposals/logos-propres/icones-app",
+    );
+    expect(manifest.appIcons.length).toBeGreaterThan(0);
+    for (const i of manifest.appIcons) {
+      const buf = readFileSync(path.join(dir2, i.source));
+      expect(createHash("sha256").update(buf).digest("hex"), i.source).toBe(i.sha256);
+      expect([buf.readUInt32BE(16), buf.readUInt32BE(20)], i.source).toEqual([1024, 1024]);
+      expect(buf[25], `${i.source} : type de couleur PNG (2 = RVB, sans alpha)`).toBe(2);
+    }
+  });
   it("dimensions PNG conformes au manifeste", () => {
     for (const l of LOGOS) {
       const buf = readFileSync(path.join(dir, files.get(l.source.normalize("NFC"))!));

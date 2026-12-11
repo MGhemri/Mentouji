@@ -81,5 +81,31 @@
       "alpha": true,
       "cleanSha256": "031adca649f89ced4c65851cd37951a6987ea5f44dca354aa7c9cb0e3bc9c504"
     }
+  ],
+  "appIcons": [
+    {
+      "app": "buyer-mobile",
+      "source": "ios-public.png",
+      "asset": "app-icon.png",
+      "sha256": "d7e0450565ed5606fba5c85d5d790011508ffa023f9bf43ee49d6bb3b219a485"
+    },
+    {
+      "app": "buyer-mobile",
+      "source": "android-foreground-public.png",
+      "asset": "adaptive-foreground.png",
+      "sha256": "2cb631d29e57559259604bef68b3b1800538442e84ddf74f3488944d13c8960c"
+    },
+    {
+      "app": "seller-mobile",
+      "source": "ios-pro.png",
+      "asset": "app-icon.png",
+      "sha256": "8b8c36835186a52e50ef563fe958c947ab6d577c5d981ac12cdcd30c09c1361e"
+    },
+    {
+      "app": "seller-mobile",
+      "source": "android-foreground-pro.png",
+      "asset": "adaptive-foreground.png",
+      "sha256": "c2f973479f8b0b222a83a7f077e5eee7f3c9cea1576ee164de29e1dacf68e628"
+    }
   ]
 }
