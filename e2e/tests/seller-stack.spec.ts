@@ -71,6 +71,8 @@ test("vendeur : créer un produit, ajouter un SKU et du stock, soumettre à la m
   await page.waitForURL(`${BASE}/fr`);
 
   await page.goto(`${BASE}/fr/vendeur/produits`);
+  await expect(page.locator('select[name="store"] option')).toHaveText(["Boutique UI"]); // seules ses boutiques sont proposées
+  await page.selectOption('select[name="category"]', { label: "Huiles" });
   await page.fill('input[name="name_fr"]', NAME);
   await page.getByRole("button", { name: "Créer le produit" }).click();
   await page.waitForLoadState("networkidle");

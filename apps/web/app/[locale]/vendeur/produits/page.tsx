@@ -19,10 +19,21 @@ export default async function VendeurProduits({
   if (!isLocale(locale)) notFound();
   if (!readPublicEnv()) redirect(`/${locale}/connexion?erreur=indisponible`);
   const client = await serverSupabaseFromRequest();
-  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
-    redirect(`/${locale}/connexion`);
+  const outcome = guard(await resolveSession(client), { requireMfa: false });
+  if (!outcome.allow) redirect(`/${locale}/connexion`);
   const { erreur } = await searchParams;
-  const { data: stores } = await client.from("stores").select("id,name");
+  // Les boutiques actives sont publiques (RLS) : on ne propose que celles des organisations où ce compte a le rôle vendeur.
+  const { data: mine } = await client
+    .from("role_assignments")
+    .select("scope_id")
+    .eq("user_id", outcome.user.id)
+    .eq("role", "SELLER")
+    .eq("scope_type", "organization")
+    .is("revoked_at", null);
+  const orgIds = (mine ?? []).map((r) => r.scope_id).filter((x): x is string => Boolean(x));
+  const { data: stores } = orgIds.length
+    ? await client.from("stores").select("id,name").in("organization_id", orgIds)
+    : { data: [] };
   const { data: categories } = await client
     .from("categories")
     .select("id,name_fr,name_ar")
