@@ -102,9 +102,9 @@ test("vendeur : créer un produit, ajouter un SKU et du stock, soumettre à la m
 
   await page.getByRole("button", { name: "Soumettre à la modération" }).click();
   await expect(page.getByTestId("product-status")).toContainText("submitted");
-  // un produit soumis n'est pas public : invisible dans le catalogue tant qu'il n'est pas modéré
-  await page.goto(`${BASE}/fr/catalogue?q=${encodeURIComponent(NAME)}`);
-  await expect(page.getByRole("link", { name: NAME })).toHaveCount(0);
+  // un produit soumis n'est pas public : un visiteur anonyme (sans cookies) ne le voit pas dans le catalogue
+  const anon = await request.get(`${BASE}/fr/catalogue?q=${encodeURIComponent(NAME)}`);
+  expect(await anon.text()).not.toContain(NAME);
 });
 
 test("un retrait de stock supérieur au disponible est refusé avec un message d'erreur", async ({
