@@ -240,6 +240,15 @@ export const fr = {
   "returnrules.payment.title": "Règles de paiement (refus, délai de preuve)",
   "returnrules.payment.note":
     "Valeurs proposées : 3 refus à la livraison avant blocage du paiement à la livraison, preuve sous 48 h (24 h pour le périssable). Publication directe par l'administrateur ou le manager, après aperçu.",
+  "featured.title": "Mise en avant de ma boutique",
+  "featured.note":
+    "Option payante : votre boutique apparaît en tête du catalogue pendant la durée choisie. Le prix est fixé par Mentouji et ajouté à votre facture mensuelle ; aucun paiement n'est demandé ici.",
+  "featured.months": "Durée (mois)",
+  "featured.buy": "Mettre ma boutique en avant",
+  "featured.ok":
+    "Mise en avant enregistrée, elle sera facturée sur votre prochaine facture mensuelle.",
+  "featured.error":
+    "Mise en avant impossible : option non encore ouverte, droit insuffisant ou durée invalide.",
   "returnrules.title": "Règles de retour (configuration versionnée)",
   "returnrules.legal":
     "Valeurs usuelles proposées : B2C 7 jours calendaires, B2B défaut ou non-conformité seulement. À faire valider par l'avocat avant l'ouverture. Toute modification crée une version, publiée directement par l'administrateur ou le manager après aperçu, journalisée et réversible par une nouvelle version.",

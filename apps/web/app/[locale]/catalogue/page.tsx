@@ -25,21 +25,33 @@ export default async function Catalogue({
   if (!isLocale(locale)) notFound();
   const { q } = await searchParams;
   const term = q ? escapeLike(q) : "";
-  let products: { id: string; name_fr: string; name_ar: string | null; origin: string | null }[] =
-    [];
+  let products: {
+    id: string;
+    name_fr: string;
+    name_ar: string | null;
+    origin: string | null;
+    store_id: string;
+  }[] = [];
   let unavailable = false;
   if (!readPublicEnv()) unavailable = true;
   else {
     const client = await serverSupabaseFromRequest();
     let query = client
       .from("products")
-      .select("id,name_fr,name_ar,origin")
+      .select("id,name_fr,name_ar,origin,store_id")
       .order("name_fr")
       .limit(50);
     if (term) query = query.or(`name_fr.ilike.%${term}%,name_ar.ilike.%${term}%`);
     const { data, error } = await query;
     if (error) unavailable = true;
-    else products = data ?? [];
+    else {
+      // Boutiques mises en avant (option payante des producteurs) d'abord, puis ordre alphabétique.
+      const { data: featured } = await client.rpc("featured_store_ids");
+      const top = new Set((featured ?? []) as unknown as string[]);
+      products = [...(data ?? [])].sort(
+        (a, b) => Number(top.has(b.store_id)) - Number(top.has(a.store_id)),
+      );
+    }
   }
   return (
     <main>

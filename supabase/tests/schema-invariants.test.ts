@@ -105,12 +105,14 @@ describe("invariants du schéma", () => {
          and (has_function_privilege('anon', p.oid, 'execute'))`,
       )
     ).rows;
-    // Aides de politiques RLS (lecture publique du catalogue) : seules fonctions exécutables par anon, sans effet de bord.
+    // Aides de politiques RLS (lecture publique du catalogue) et liste des boutiques mises en avant (tri public du
+    // catalogue, ne révèle que des boutiques déjà publiques) : seules fonctions exécutables par anon, sans effet de bord.
     expect(rows.map((r) => (r as { fn: string }).fn).sort()).toEqual([
       "iam.audience_allows",
       "iam.buyer_kind",
       "iam.org_validated",
       "iam.product_public",
+      "public.featured_store_ids",
     ]);
     const boot = (
       await db.admin.query(
