@@ -163,7 +163,7 @@ const L = {
     : { home: "الرئيسية", tabs: ["استكشاف", "السلة", "الطلبات"], profile: "الملف الشخصي" },
 };
 const SWITCH = { fr: "Passer en arabe", ar: "التبديل إلى الفرنسية" };
-const DEMO = { fr: "Données fictives", ar: "بيانات تجريبية" };
+const DEMO = { fr: "Démonstrateur technique", ar: "عرض تقني" };
 const SPACE = { fr: ["Particulier", "Entreprise"], ar: ["فرد", "مؤسسة"] };
 const BIZ_TABS = { fr: ["Devis", "Compte"], ar: ["عروض الأسعار", "الحساب"] };
 // Les onglets sont au bas de l'écran : on prend l'occurrence la plus basse du libellé.
@@ -175,6 +175,19 @@ const tapTab = async (label, what) => {
   tap(n);
   await sleep(1500);
   return waitFor(() => true, what);
+};
+// Fait défiler vers le bas jusqu'à trouver le libellé (petit écran + grande police : le contenu dépasse l'écran).
+const scrollTo = async (label) => {
+  for (let i = 0; i < 6; i++) {
+    const nodes = dump();
+    const hit = has(nodes, label).filter(
+      (n) => n.cy < Math.max(...nodes.map((m) => m.y2)) * 0.85,
+    )[0];
+    if (hit) return hit;
+    adb("shell", "input", "swipe", "270", "800", "270", "300", "300");
+    await sleep(800);
+  }
+  return undefined;
 };
 const noOverlap = (nodes, name) => {
   // La barre d'onglets ne doit pas être recouverte par la barre système : tous les libellés d'onglet sont dans l'écran.
@@ -301,7 +314,8 @@ try {
   shot("p-ar-2-profil");
 
   // 5. Retour au français (nettoyage) et capture finale
-  const back = has(nodes, SWITCH.ar)[0];
+  const back = await scrollTo(SWITCH.ar);
+  check("petit écran : bascule de langue atteignable par défilement", Boolean(back));
   if (back) tap(back);
   nodes = await waitFor((n) => has(n, SWITCH.fr).length > 0, "retour français");
   check("retour au français", has(nodes, SWITCH.fr).length > 0);
