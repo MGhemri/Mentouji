@@ -63,6 +63,7 @@ test.afterAll(async () => db?.end());
 
 test("vendeur : créer un produit, ajouter un SKU et du stock, soumettre à la modération", async ({
   page,
+  request,
 }) => {
   await page.goto(`${BASE}/fr/connexion`);
   await page.fill('input[name="email"]', email);
