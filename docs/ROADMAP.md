@@ -47,3 +47,6 @@ E2 fondations Business ; E4 B2B-01 ; E7 B2B-02 ; B2B-03 conformément aux priori
 | Capacité (charge représentative) non mesurée | Moyenne | E2.6 |
 | Cause exacte du flake Gradle non prouvée (5 tentatives) | Basse | suivi CI ; à rouvrir si la fréquence augmente |
 | ADR 0001–0005 | Faible | acceptés le 2026-12-11 ; reste ouvert : choix des logos (fichiers officiels propres ou versions corrigées) et lieu d'hébergement des données (juriste, loi 18-07) |
+
+## Paiements et facturation (décisions du 2026-12-11)
+Voir `docs/PAIEMENTS-FACTURATION.md` : informations d'éditeur éditables par l'administration (fait, sans valeur en dur), modes de paiement au choix du vendeur (base faite ; écran, preuves, statut de paiement à faire), paiement direct au vendeur, contrat vendeur, facture mensuelle et suspension en cas d'impayé (E7, à concevoir ; montants à décider par le propriétaire). Aucun encaissement réel sans autorisation.

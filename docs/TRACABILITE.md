@@ -65,3 +65,5 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 ## Scénarios obligatoires (ROADMAP)
 
 T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts (`supabase/tests/catalog.test.ts`). T12 : partiel. T04–T09, T11, T13, T14, T16 : non implémentables avant leurs modules (catalogue, commande, ledger, devis).
+
+| PAY-01 à PAY-03 | Partiel (base) | `supabase/migrations/20261210000023_publisher_payments.sql` (informations d'éditeur éditables par l'administration avec audit, modes de paiement par boutique), `apps/backoffice/app/[locale]/editeur/page.tsx` (sans test navigateur), `docs/PAIEMENTS-FACTURATION.md` | `supabase/tests/publisher-payments.test.ts` | écran vendeur, preuves BaridiMob/virement, contrat vendeur, facture mensuelle, suspension (E7), passerelles réelles (autorisation requise) |

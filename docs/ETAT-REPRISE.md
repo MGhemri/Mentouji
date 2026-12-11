@@ -36,3 +36,9 @@ ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôl
 
 ## Mobile acheteur connecté (CI verte sur 1efa953)
 `apps/buyer-mobile/Account.tsx` : connexion mot de passe + commandes de l'acheteur via `packages/domain/src/auth-client.ts` (tests unitaires avec fetch injecté ; bundle Android exporté en local). Non exercé sur la pile réelle depuis un appareil ; stockage de session en AsyncStorage non chiffré (à remplacer par un coffre natif avant publication).
+
+## Paiements, facturation et retours (décisions du 2026-12-11)
+- Détail et état : `docs/PAIEMENTS-FACTURATION.md`. Éditeur = EURL Pandora Box (RC non délivré) : mentions de facture éditables par l'administration (`/editeur`), sans valeur en dur, auditées (fait, migration 0023).
+- Modes de paiement au choix du vendeur par boutique (base faite) : livraison, CIB, Edahabia, BaridiMob avec preuve, virement. Paiement direct au vendeur. Aucun encaissement réel branché.
+- À faire (E7) : écran vendeur et preuves de paiement, contrat vendeur, facture mensuelle au vendeur, suspension en cas d'impayé (montants à décider par le propriétaire).
+- Retours : B2C 7 jours, B2B défaut seulement sous 7 jours (migration 0022), brouillons à activer par un second administrateur, **à faire valider par l'avocat avant l'ouverture** (`docs/CONFIGURATION.md`).
