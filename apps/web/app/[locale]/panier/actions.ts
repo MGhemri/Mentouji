@@ -43,9 +43,16 @@ export const checkout = async (formData: FormData) => {
   const { client, back } = await open(formData);
   const key = String(formData.get("key"));
   if (key.length < 8) redirect(`${back}?erreur=1`);
-  const { error } = await client.rpc("checkout_simulated", {
-    p_address: String(formData.get("address")),
-    p_key: key,
-  });
+  const method = String(formData.get("method") ?? "");
+  const { error } = method
+    ? await client.rpc("checkout_with_payment", {
+        p_address: String(formData.get("address")),
+        p_key: key,
+        p_method: method,
+      })
+    : await client.rpc("checkout_simulated", {
+        p_address: String(formData.get("address")),
+        p_key: key,
+      });
   redirect(error ? `${back}?erreur=1` : `${back.replace("/panier", "/commandes")}`);
 };

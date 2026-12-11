@@ -87,6 +87,17 @@ export default async function Panier({
                   ))}
                 </select>
               </label>
+              <label>
+                {t(locale, "pay.method")}
+                <select name="method">
+                  <option value="">{t(locale, "pay.method.simulated")}</option>
+                  {["cod", "card_cib", "card_edahabia", "baridimob", "transfer"].map((m) => (
+                    <option key={m} value={m}>
+                      {t(locale, `pay.method.${m}` as never)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button type="submit">{t(locale, "cart.checkout")}</button>
             </form>
           )}
