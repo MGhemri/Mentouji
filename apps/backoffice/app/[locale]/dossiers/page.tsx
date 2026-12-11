@@ -48,7 +48,7 @@ export default async function Dossiers({
           <li key={o.id}>
             <strong>{o.name}</strong> ({o.type}) —{" "}
             {t(locale, `dossier.status.${o.status}` as never)}
-            <ul>
+            <ul data-testid="dossier-docs">
               {(docs ?? [])
                 .filter((d) => d.organization_id === o.id)
                 .map((d) => (
