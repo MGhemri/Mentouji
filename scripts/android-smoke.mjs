@@ -187,6 +187,13 @@ const scrollTo = async (label) => {
     adb("shell", "input", "swipe", "270", "800", "270", "300", "300");
     await sleep(800);
   }
+  // Pas trouvé en descendant : remonter (la position de défilement peut avoir changé après la bascule de langue).
+  for (let i = 0; i < 6; i++) {
+    const hit = has(dump(), label)[0];
+    if (hit) return hit;
+    adb("shell", "input", "swipe", "270", "300", "270", "800", "300");
+    await sleep(800);
+  }
   return undefined;
 };
 const noOverlap = (nodes, name) => {
@@ -317,8 +324,9 @@ try {
   const back = await scrollTo(SWITCH.ar);
   check("petit écran : bascule de langue atteignable par défilement", Boolean(back));
   if (back) tap(back);
-  nodes = await waitFor((n) => has(n, SWITCH.fr).length > 0, "retour français");
-  check("retour au français", has(nodes, SWITCH.fr).length > 0);
+  await sleep(2000);
+  const fr = await scrollTo(SWITCH.fr);
+  check("retour au français", Boolean(fr));
   await tapTab(L.fr.home, "accueil fr petit écran");
   shot("p-fr-1-accueil");
 } catch (e) {
