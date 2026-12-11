@@ -105,7 +105,8 @@ test("vendeur : créer un produit, ajouter un SKU et du stock, soumettre à la m
   await expect(page.getByTestId("product-status")).toContainText("submitted");
   // un produit soumis n'est pas public : un visiteur anonyme (sans cookies) ne le voit pas dans le catalogue
   const anon = await request.get(`${BASE}/fr/catalogue?q=${encodeURIComponent(NAME)}`);
-  expect(await anon.text()).not.toContain(NAME);
+  // le terme cherché est renvoyé dans le champ de recherche (attribut) : on vérifie l'absence du lien produit
+  expect(await anon.text()).not.toContain(`>${NAME}<`);
 });
 
 test("un retrait de stock supérieur au disponible est refusé avec un message d'erreur", async ({
