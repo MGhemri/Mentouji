@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { cartSetItem, fetchProducts, WILAYAS } from "./mobile-data";
+
+const cfg = { url: "https://example.test", anonKey: "anon" };
+const json = (body: unknown, status = 200) =>
+  (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+describe("accès données mobiles", () => {
+  it("lit les produits avec leur premier SKU et ignore les lignes invalides", async () => {
+    const r = await fetchProducts(
+      cfg,
+      {},
+      json([
+        {
+          id: "p1",
+          name_fr: "Dattes",
+          name_ar: null,
+          origin: "Biskra",
+          skus: [{ id: "s1", price_cents: 90000, unit: "kg" }],
+        },
+        { id: 5, name_fr: "invalide" },
+        { id: "p2", name_fr: "Huile", skus: [] },
+      ]),
+    );
+    expect(r.state).toBe("ready");
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0]).toMatchObject({ skuId: "s1", priceCents: 90000 });
+    expect(r.items[1]).toMatchObject({ skuId: null, priceCents: null });
+  });
+
+  it("distingue vide, erreur et hors ligne", async () => {
+    expect((await fetchProducts(cfg, {}, json([]))).state).toBe("empty");
+    expect((await fetchProducts(cfg, {}, json({ message: "x" }, 500))).state).toBe("error");
+    const down = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect((await fetchProducts(cfg, {}, down)).state).toBe("offline");
+  });
+
+  it("n'injecte pas de syntaxe de filtre dans la recherche", async () => {
+    let url = "";
+    const spy = (async (u: string) => {
+      url = u;
+      return new Response("[]");
+    }) as unknown as typeof fetch;
+    await fetchProducts(cfg, { query: "a),(id.neq.0" }, spy);
+    expect(decodeURIComponent(url)).not.toContain("),(id");
+  });
+
+  it("l'ajout au panier relaie le refus de la base sans le masquer", async () => {
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 200))).toEqual({ ok: true });
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 401))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+
+  it("chaque wilaya proposée a un nom arabe et une région", () => {
+    expect(WILAYAS.length).toBeGreaterThan(0);
+    expect(WILAYAS.every((w) => w.nameAr.length > 0)).toBe(true);
+  });
+});

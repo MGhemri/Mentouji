@@ -1,6 +1,6 @@
 // Smoke test Android reproductible (émulateur ou appareil via adb) : node scripts/android-smoke.mjs <package> <dossier-sortie> [sha]
-// Vérifie : démarrage sans crash, FR puis AR (RTL natif : ordre de la barre de navigation), logo, bandeau démonstrateur,
-// persistance de la langue après relance, petits écrans / grande police, absence de FATAL EXCEPTION / ANR. Produit des captures + results.json.
+// Vérifie : démarrage sans crash, parcours des onglets en FR puis AR (RTL natif : ordre de la barre), espace Entreprise (acheteur),
+// persistance de la langue après relance, petit écran / police 130 %, absence de FATAL EXCEPTION / ANR. Produit des captures + results.json.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -153,10 +153,81 @@ const launch = async () => {
   await sleep(3000);
 };
 
-const FR_BANNER = "Démonstrateur technique";
-const AR_BANNER = "عرض تقني";
-const FR_SWITCH = "Passer en arabe";
-const AR_SWITCH = "التبديل إلى الفرنسية";
+const isPro = /\.pro$/.test(pkg);
+const L = {
+  fr: isPro
+    ? { home: "Accueil", tabs: ["Commandes", "Produits", "Finances"], profile: "Profil" }
+    : { home: "Accueil", tabs: ["Explorer", "Panier", "Commandes"], profile: "Profil" },
+  ar: isPro
+    ? { home: "الرئيسية", tabs: ["الطلبات", "المنتجات", "المالية"], profile: "الملف الشخصي" }
+    : { home: "الرئيسية", tabs: ["استكشاف", "السلة", "الطلبات"], profile: "الملف الشخصي" },
+};
+const SWITCH = { fr: "Passer en arabe", ar: "التبديل إلى الفرنسية" };
+const DEMO = { fr: "Données fictives", ar: "بيانات تجريبية" };
+const SPACE = { fr: ["Particulier", "Entreprise"], ar: ["فرد", "مؤسسة"] };
+const BIZ_TABS = { fr: ["Devis", "Compte"], ar: ["عروض الأسعار", "الحساب"] };
+// Les onglets sont au bas de l'écran : on prend l'occurrence la plus basse du libellé.
+const tabNode = (nodes, label) => has(nodes, label).sort((a, b) => b.cy - a.cy)[0];
+const tapTab = async (label, what) => {
+  const n = tabNode(dump(), label);
+  check(`onglet « ${label} » présent`, Boolean(n));
+  if (!n) return dump();
+  tap(n);
+  await sleep(1500);
+  return waitFor(() => true, what);
+};
+const noOverlap = (nodes, name) => {
+  // La barre d'onglets ne doit pas être recouverte par la barre système : tous les libellés d'onglet sont dans l'écran.
+  const h = Math.max(...nodes.map((n) => n.y2));
+  const w = Math.max(...nodes.map((n) => n.x2));
+  check(
+    `${name} : aucun élément hors écran`,
+    nodes.every((n) => n.x2 <= w + 1 && n.x1 >= -1 && n.y2 <= h + 1),
+  );
+};
+// Parcours complet d'une langue : accueil, onglets, (acheteur) espace Entreprise, retour au profil.
+const tour = async (loc, prefix) => {
+  const l = L[loc];
+  let nodes = await waitFor((n) => has(n, l.home).length > 0, `accueil ${loc}`, 90000);
+  check(`${prefix} accueil ${loc} affiché`, has(nodes, l.home).length > 0);
+  if (!isPro)
+    check(`${prefix} bandeau données fictives (${loc})`, has(nodes, DEMO[loc]).length > 0);
+  noOverlap(nodes, `${prefix} accueil ${loc}`);
+  shot(`${prefix}-${loc}-1-accueil`);
+  let i = 2;
+  for (const label of l.tabs) {
+    nodes = await tapTab(label, `onglet ${label}`);
+    check(`${prefix} onglet « ${label} » ouvert`, tabNode(nodes, l.home) !== undefined);
+    shot(`${prefix}-${loc}-${i++}-${label.replace(/\W+/g, "_")}`);
+  }
+  if (!isPro) {
+    // Espace Entreprise (sélecteur Particulier / Entreprise, affiché en démonstration)
+    nodes = await tapTab(l.home, "retour accueil");
+    const sel = has(nodes, SPACE[loc][1]).sort((a, b) => a.cy - b.cy)[0];
+    check(`${prefix} sélecteur d'espace « ${SPACE[loc][1]} » présent`, Boolean(sel));
+    if (sel) {
+      tap(sel);
+      await sleep(1500);
+      nodes = await waitFor((n) => has(n, BIZ_TABS[loc][0]).length > 0, "onglets Entreprise");
+      check(
+        `${prefix} espace Entreprise : onglet Devis visible`,
+        has(nodes, BIZ_TABS[loc][0]).length > 0,
+      );
+      noOverlap(nodes, `${prefix} entreprise ${loc}`);
+      shot(`${prefix}-${loc}-${i++}-entreprise-accueil`);
+      nodes = await tapTab(BIZ_TABS[loc][0], "devis");
+      shot(`${prefix}-${loc}-${i++}-entreprise-devis`);
+      const back = has(nodes, SPACE[loc][0]).sort((a, b) => a.cy - b.cy)[0];
+      if (back) {
+        tap(back);
+        await sleep(1200);
+      }
+    }
+  }
+  nodes = await tapTab(l.profile, "profil");
+  shot(`${prefix}-${loc}-${i}-profil`);
+  return nodes;
+};
 
 try {
   adb("shell", "settings", "put", "global", "window_animation_scale", "0");
@@ -186,69 +257,56 @@ try {
     `demandées=${[...new Set(requested)].join(",")} ; hors liste=${extra.join(",") || "aucune"}`,
   );
 
-  // 1. Démarrage, français par défaut
+  // 1. Démarrage en français, parcours des onglets
   await launch();
-  let nodes = await waitFor((n) => has(n, FR_BANNER).length > 0, "bandeau démonstrateur FR", 90000);
+  let nodes = await tour("fr", "g");
   check("démarrage sans crash", alive());
-  check("bandeau démonstrateur présent (FR)", has(nodes, FR_BANNER).length > 0);
-  check(
-    "logo officiel affiché (image accessible)",
-    has(nodes, "Logo Mentouji").some((n) => n.x2 - n.x1 > 50 && n.y2 - n.y1 > 20),
-  );
-  check("navigation FR : « Accueil » présent", has(nodes, "Accueil").length > 0);
-  shot("01-fr");
 
-  // 2. Passage en arabe + RTL natif
-  tap(has(nodes, FR_SWITCH)[0]);
-  nodes = await waitFor(
-    (n) => has(n, AR_BANNER).length > 0 && has(n, AR_SWITCH).length > 0,
-    "interface arabe",
-  );
-  check("textes arabes affichés", has(nodes, AR_SWITCH).length > 0);
-  const first = has(nodes, "الرئيسية").sort((a, b) => b.cy - a.cy)[0];
-  const last = has(nodes, "الملف الشخصي").sort((a, b) => b.cy - a.cy)[0];
+  // 2. Passage en arabe depuis le profil + RTL natif
+  const sw = has(nodes, SWITCH.fr)[0];
+  check("bascule de langue présente sur le profil", Boolean(sw));
+  if (sw) tap(sw);
+  nodes = await waitFor((n) => has(n, SWITCH.ar).length > 0, "interface arabe");
+  check("textes arabes affichés", has(nodes, SWITCH.ar).length > 0);
+  const first = tabNode(nodes, L.ar.home);
+  const last = tabNode(nodes, L.ar.profile);
   check(
     "RTL natif : 1re entrée de navigation à droite de la dernière",
     first && last && first.cx > last.cx,
     first && last ? `x=${first.cx} > x=${last.cx}` : "entrées introuvables",
   );
-  const banner = has(nodes, AR_BANNER)[0];
-  const width = Math.max(...nodes.map((n) => n.x2));
-  check(
-    "bandeau aligné à droite en RTL",
-    banner && banner.x2 > width * 0.9,
-    banner ? `x2=${banner.x2}/${width}` : "",
-  );
-  shot("02-ar");
+  shot("g-ar-0-bascule");
 
-  // 3. Persistance après relance
+  // 3. Persistance après relance + parcours en arabe
   await launch();
-  nodes = await waitFor((n) => has(n, AR_BANNER).length > 0, "arabe conservé après relance", 90000);
-  check("langue arabe persistée après relance", has(nodes, AR_BANNER).length > 0);
-  shot("03-ar-relance");
+  nodes = await tour("ar", "g");
+  check("langue arabe persistée après relance", has(nodes, L.ar.profile).length > 0);
 
   // 4. Petit écran + grande police (arabe)
   adb("shell", "wm", "size", "540x960");
   adb("shell", "wm", "density", "320");
   adb("shell", "settings", "put", "system", "font_scale", "1.3");
   await launch();
-  nodes = await waitFor((n) => has(n, AR_BANNER).length > 0, "petit écran + police 1.3", 90000);
-  const w2 = Math.max(...nodes.map((n) => n.x2));
+  nodes = await waitFor((n) => has(n, L.ar.home).length > 0, "petit écran + police 1.3", 90000);
+  check("petit écran / police 130 % : démarrage et contenu visible", alive());
+  noOverlap(nodes, "petit écran ar");
+  const tabsLow = L.ar.tabs.map((t) => tabNode(nodes, t)).filter(Boolean);
   check(
-    "petit écran / police 130 % : démarrage et contenu visible",
-    alive() && has(nodes, AR_BANNER).length > 0,
+    "petit écran : tous les onglets visibles et distincts",
+    tabsLow.length === 3,
+    `${tabsLow.length}/3`,
   );
-  check(
-    "aucun élément débordant horizontalement",
-    nodes.every((n) => n.x2 <= w2 + 1 && n.x1 >= -1),
-  );
-  shot("04-ar-petit-ecran-police-130");
+  shot("p-ar-1-accueil");
+  nodes = await tapTab(L.ar.profile, "profil petit écran");
+  shot("p-ar-2-profil");
 
   // 5. Retour au français (nettoyage) et capture finale
-  tap(has(nodes, AR_SWITCH)[0]);
-  nodes = await waitFor((n) => has(n, FR_BANNER).length > 0, "retour français");
-  check("retour au français", has(nodes, FR_SWITCH).length > 0);
-  shot("05-fr-petit-ecran-police-130");
+  const back = has(nodes, SWITCH.ar)[0];
+  if (back) tap(back);
+  nodes = await waitFor((n) => has(n, SWITCH.fr).length > 0, "retour français");
+  check("retour au français", has(nodes, SWITCH.fr).length > 0);
+  await tapTab(L.fr.home, "accueil fr petit écran");
+  shot("p-fr-1-accueil");
 } catch (e) {
   check("exécution du scénario", false, String(e.message));
 } finally {

@@ -98,3 +98,14 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+---
+
+## Icônes de l'interface mobile (packages/ui-native/src/kit.tsx)
+
+Les icônes de trait de l'interface mobile reprennent le style des icônes Feather (MIT License, © Cole Bemis).
+Les tracés sont redessinés dans le dépôt ; aucune dépendance supplémentaire d'icônes n'est embarquée.
+
+Licence MIT : l'autorisation est accordée, sans frais, d'utiliser, copier, modifier et distribuer ces icônes,
+à condition de conserver la mention de droits d'auteur et la présente autorisation. Elles sont fournies « en l'état »,
+sans garantie d'aucune sorte.

@@ -1,89 +1,143 @@
-import { useState } from "react";
-import { Image, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ScrollView, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { type Experience, VIEW_STATES, navigationFor, type ViewState } from "@mentouji/domain";
+import {
+  DEMO_PRO,
+  fetchMyStores,
+  fetchProDashboard,
+  navigationFor,
+  type MyStore,
+  type ProDashboard,
+  type ViewState,
+} from "@mentouji/domain";
 import { otherLocale, t } from "@mentouji/i18n";
 import {
-  AppText,
-  BottomNav,
+  AppRoot,
   DemoBanner,
+  LoginForm,
+  Page,
   PrimaryButton,
-  Screen,
   StateCard,
+  TabBar,
+  TopBar,
+  Txt,
   useMentoujiFonts,
   usePersistedLocale,
+  useSession,
+  type IconName,
 } from "@mentouji/ui-native";
+import { CFG, DEMO } from "./data";
+import { Dashboard } from "./screens/dashboard";
+import { ProFinance, ProOrders, ProProducts } from "./screens/lists";
 
-import { Account } from "./Account";
-
-const API_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
-const API_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
-const EXPERIENCES: Experience[] = "pro".split(",") as Experience[];
-const LOGOS: Record<string, number> = {
-  pro: require("./assets/brand/logo-pro.png"),
+const LOGO = require("./assets/brand/logo-pro.png");
+const ICONS: Record<string, IconName> = {
+  home: "home",
+  orders: "bag",
+  products: "box",
+  finance: "coins",
+  profile: "user",
 };
 
-/** Squelette : navigation par expérience, états et FR/AR RTL. Données fictives; aucune règle métier côté client. */
+/** Application vendeur : tableau de bord et onglets sur le vrai backend (RLS : seulement le périmètre du compte). */
 export default function App() {
   const fontsReady = useMentoujiFonts();
   const { locale, setLocale, ready: localeReady } = usePersistedLocale();
-  const [experience, setExperience] = useState<Experience>(EXPERIENCES[0]!);
-  const items = navigationFor(experience);
-  const [tab, setTab] = useState<string>(items[0]!.id);
-  const [state, setState] = useState<ViewState>("ready");
-  const select = (id: string) => {
-    setTab(id);
-    setState("ready");
-  };
-  const logo = LOGOS[experience];
-  if (!fontsReady || !localeReady) return <View style={{ flex: 1 }} />;
-  return (
-    <View style={{ flex: 1 }}>
-      <StatusBar style="dark" />
-      <Screen locale={locale}>
-        <DemoBanner locale={locale} />
-        {logo ? (
-          <Image
-            source={logo}
-            accessibilityLabel={t(locale, "brand.logo.alt")}
-            style={{ width: 200, height: 86, resizeMode: "contain" }}
+  const auth = useSession(CFG, "mentouji.pro.session");
+  const [tab, setTab] = useState("home");
+  const [stores, setStores] = useState<MyStore[]>([]);
+  const [dash, setDash] = useState<ProDashboard | null>(DEMO ? DEMO_PRO : null);
+  const [state, setState] = useState<ViewState>(DEMO ? "ready" : "loading");
+  const [n, setN] = useState(0);
+  const items = navigationFor("pro");
+
+  useEffect(() => {
+    if (!CFG || !auth.session) return;
+    void (async () => {
+      setState("loading");
+      const tok = await auth.token();
+      if (!tok) return setState("forbidden");
+      const [d, s] = await Promise.all([
+        fetchProDashboard(CFG, tok),
+        fetchMyStores(CFG, tok, auth.session!.userId),
+      ]);
+      setStores(s);
+      setDash(d.data);
+      setState(d.state);
+    })();
+  }, [auth.session, n]);
+
+  if (!fontsReady || !localeReady || auth.booting) return <View style={{ flex: 1 }} />;
+  const needLogin = !DEMO && !auth.session;
+  const storeName = DEMO ? "Coopérative Olea Kabylie" : (stores[0]?.name ?? t(locale, "pro.role"));
+
+  const body = () => {
+    if (tab === "profile")
+      return (
+        <View style={{ gap: 12 }}>
+          <Txt locale={locale} size={22} bold serif>
+            {t(locale, "nav.pro.profile")}
+          </Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "locale.switch")}
+            onPress={() => setLocale(otherLocale(locale))}
           />
-        ) : null}
-        <PrimaryButton
+          {auth.session ? (
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "auth.logout")}
+              onPress={() => void auth.logout()}
+            />
+          ) : null}
+        </View>
+      );
+    if (needLogin)
+      return (
+        <View style={{ gap: 12 }}>
+          <Txt locale={locale}>{t(locale, "pro.signin")}</Txt>
+          <LoginForm locale={locale} auth={auth} />
+        </View>
+      );
+    if (tab === "orders") return DEMO ? null : <ProOrders locale={locale} auth={auth} />;
+    if (tab === "products")
+      return DEMO ? null : <ProProducts locale={locale} auth={auth} stores={stores} />;
+    if (tab === "finance") return DEMO ? null : <ProFinance locale={locale} auth={auth} />;
+    if (state !== "ready" || !dash)
+      return <StateCard state={state} locale={locale} onRetry={() => setN((x) => x + 1)} />;
+    return <Dashboard locale={locale} data={dash} storeName={storeName} onTab={setTab} />;
+  };
+
+  return (
+    <AppRoot locale={locale}>
+      <StatusBar style="dark" />
+      <Page
+        header={
+          <TopBar
+            locale={locale}
+            logo={LOGO}
+            logoLabel={t(locale, "brand.logo.alt")}
+            onMenu={() => setTab("profile")}
+            onBell={() => setTab("orders")}
+          />
+        }
+      >
+        <ScrollView
+          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {DEMO ? <DemoBanner locale={locale} /> : null}
+          {body()}
+        </ScrollView>
+        <TabBar
+          items={items}
+          icons={ICONS}
+          activeId={tab}
+          onSelect={setTab}
           locale={locale}
-          label={t(locale, "locale.switch")}
-          onPress={() => setLocale(otherLocale(locale))}
+          experience="pro"
         />
-        {EXPERIENCES.length > 1
-          ? EXPERIENCES.map((e) => (
-              <PrimaryButton
-                key={e}
-                locale={locale}
-                label={t(locale, `experience.${e}`)}
-                onPress={() => {
-                  setExperience(e);
-                  setTab(navigationFor(e)[0]!.id);
-                }}
-              />
-            ))
-          : null}
-        <AppText locale={locale} size={24} bold>
-          {t(locale, "skeleton.page.title")}
-        </AppText>
-        <AppText locale={locale}>{t(locale, "skeleton.page.body")}</AppText>
-        {VIEW_STATES.map((s) => (
-          <PrimaryButton key={s} locale={locale} label={s} onPress={() => setState(s)} />
-        ))}
-        {API_URL && API_KEY ? <Account locale={locale} url={API_URL} anonKey={API_KEY} /> : null}
-        <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
-      </Screen>
-      <BottomNav
-        items={items}
-        activeId={tab}
-        onSelect={select}
-        locale={locale}
-        experience={experience}
-      />
-    </View>
+      </Page>
+    </AppRoot>
   );
 }
