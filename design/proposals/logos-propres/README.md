@@ -26,6 +26,9 @@ Les planches de marque ne sont pas traitées (références visuelles, non utilis
 
 `comparaisons/` : original, dérivé `logos-sans-halo` et version propre sur fonds blanc, crème, charbon et vert ; zooms des bords ; voile rendu visible (contraste poussé).
 
+## Icônes d'application
+`icones-app/` : icônes iOS opaques (1024×1024, sans alpha) et calques Android adaptatifs pour Mentouji et Mentouji Pro. Voir `icones-app/README.md`.
+
 ## Reproduire
 ```
 python3 design/proposals/logos-propres/clean_logos.py design/logos design/proposals/logos-propres
