@@ -3,7 +3,7 @@
 Mis à jour à chaque jalon. Permet de reprendre sans refaire l'analyse. Détail par exigence : `TRACABILITE.md`.
 
 ## Dernier état vérifié
-- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `ffe7c4a` — CI https://github.com/MGhemri/Mentouji/actions/runs/48675739199 (succès), Android https://github.com/MGhemri/Mentouji/actions/runs/48675739158 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48675739206 (succès) : 12/12.
+- Branche `claude/e1-fondations-techniques`, PR #5 (brouillon, jamais fusionnée). Dernier SHA entièrement vérifié : `8ac333a` — CI https://github.com/MGhemri/Mentouji/actions/runs/48678687812 (succès, dont parcours navigateur acheteur sur pile réelle : catalogue → panier → adresse → commande simulée → stock décrémenté, 11 e2e), Android https://github.com/MGhemri/Mentouji/actions/runs/48678687870 (succès), iOS https://github.com/MGhemri/Mentouji/actions/runs/48678687899 (succès) : 12/12.
 - Chaque push annule les jobs mobiles en cours (concurrence) : grouper les pushes.
 
 ## Terminé (testé automatiquement, jamais en production)
@@ -11,7 +11,7 @@ Migrations 0001–0018 : IAM/RLS/MFA, configuration versionnée, idempotence, ou
 
 ## En cours / prochaines tâches (ordre)
 1. (fait) CI 12/12 sur `549869c`.
-2. Tests e2e navigateur sur pile réelle : parcours vendeur (produit→SKU→stock), panier→checkout→commande, revue de dossier back-office, expéditions.
+2. Tests e2e navigateur sur pile réelle : parcours vendeur (produit→SKU→stock), revue de dossier back-office, expéditions, devis (le parcours acheteur est fait).
 3. Business : devis multi-lignes côté vendeur, appels d'offres (RFQ), réassort, comparatifs, facturation (E7).
 4. Logistics : devis de livraison, couverture territoriale configurable, retours/incidents.
 5. Mobile : connexion (auth-native) et panier ; app vendeur branchée.
