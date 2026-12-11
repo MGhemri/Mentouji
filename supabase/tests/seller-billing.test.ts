@@ -73,6 +73,10 @@ describe("facturation vendeur", () => {
     await db.admin.query("update seller_invoices set due_at = now() - interval '6 days'");
     expect((await act(w.u.admin, "select billing_enforce() n", [], adm))[0]!.n).toBe(1);
     expect(await orgStatus(w.orgA)).toBe("suspended");
+    const out = await db.admin.query(
+      "select count(*)::int n from outbox_events where topic='billing.reminder'",
+    );
+    expect(out.rows[0].n).toBe(1);
     const id = (await db.admin.query("select id from seller_invoices")).rows[0].id;
     expect(await errorOf(act(w.u.admin, "select invoice_mark_paid($1,' ')", [id], adm))).toMatch(
       /Motif/,
