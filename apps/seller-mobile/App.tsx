@@ -14,6 +14,10 @@ import {
   usePersistedLocale,
 } from "@mentouji/ui-native";
 
+import { Account } from "./Account";
+
+const API_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const API_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 const EXPERIENCES: Experience[] = "pro".split(",") as Experience[];
 const LOGOS: Record<string, number> = {
   pro: require("./assets/brand/logo-pro.png"),
@@ -70,6 +74,7 @@ export default function App() {
         {VIEW_STATES.map((s) => (
           <PrimaryButton key={s} locale={locale} label={s} onPress={() => setState(s)} />
         ))}
+        {API_URL && API_KEY ? <Account locale={locale} url={API_URL} anonKey={API_KEY} /> : null}
         <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
       </Screen>
       <BottomNav

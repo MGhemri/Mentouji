@@ -163,6 +163,7 @@ export const fr = {
   "cart.field.wilaya": "Wilaya",
   "cart.add": "Ajouter au panier",
   "orders.title": "Mes commandes",
+  "seller.orders.title": "Commandes de ma boutique",
   "orders.empty": "Aucune commande.",
   "orders.status.paid_simulated": "Payée (simulation)",
   "orders.status.preparing": "En préparation",

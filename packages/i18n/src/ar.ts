@@ -160,6 +160,7 @@ export const ar: Record<keyof typeof fr, string> = {
   "cart.field.city": "البلدية",
   "cart.field.wilaya": "الولاية",
   "cart.add": "أضف إلى السلة",
+  "seller.orders.title": "طلبات متجري",
   "orders.title": "طلباتي",
   "orders.empty": "لا توجد طلبات.",
   "orders.status.paid_simulated": "مدفوع (محاكاة)",
