@@ -111,3 +111,44 @@ describe("gouvernance des réglages", () => {
     expect(v).toBe(1);
   });
 });
+
+describe("publication atomique", () => {
+  it("config_publish retire la version active remplacée et active la nouvelle en une transaction, avec motif", async () => {
+    const v1 = await draft(manager, "billing.test_pub", '{"p":1}');
+    await as(
+      db,
+      manager,
+      (q) => q("select config_publish('billing.test_pub',$1,'première')", [v1]),
+      opts,
+    );
+    const v2 = await draft(manager, "billing.test_pub", '{"p":2}');
+    expect(
+      await errorOf(
+        as(db, manager, (q) => q("select config_publish('billing.test_pub',$1,'')", [v2]), opts),
+      ),
+    ).toMatch(/Motif/);
+    await as(
+      db,
+      manager,
+      (q) => q("select config_publish('billing.test_pub',$1,'hausse')", [v2]),
+      opts,
+    );
+    const st = await db.admin.query(
+      "select version, status from config_rule_versions where rule_key='billing.test_pub' order by version",
+    );
+    expect(st.rows).toEqual([
+      { version: v1, status: "retired" },
+      { version: v2, status: "active" },
+    ]);
+    expect(
+      await denied(
+        as(
+          db,
+          w.u.sellerA,
+          (q) => q("select config_publish('billing.test_pub',$1,'x')", [v2]),
+          opts,
+        ),
+      ),
+    ).toBe(true);
+  });
+});
