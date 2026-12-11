@@ -26,5 +26,7 @@ export default defineConfig({
           timeout: 60_000,
         },
       ],
-  testIgnore: process.env.E2E_STACK ? ["**/smoke.spec.ts"] : ["**/auth-stack.spec.ts"],
+  testIgnore: process.env.E2E_STACK
+    ? ["**/smoke.spec.ts"]
+    : ["**/auth-stack.spec.ts", "**/journey-stack.spec.ts"],
 });
