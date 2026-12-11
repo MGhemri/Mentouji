@@ -90,7 +90,7 @@ test("acheteur : catalogue -> panier -> adresse -> commande simulée -> suivi, s
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Se connecter")');
-  await expect(page).toHaveURL(/\/fr\/compte/);
+  await page.waitForURL(`${BASE}/fr`);
 
   await page.goto(`${BASE}/fr/catalogue?q=${encodeURIComponent(NAME)}`);
   await page.getByRole("link", { name: NAME }).click();
@@ -129,7 +129,7 @@ test("un second acheteur ne voit pas les commandes du premier", async ({ page })
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Se connecter")');
-  await expect(page).toHaveURL(/\/fr\/compte/);
+  await page.waitForURL(`${BASE}/fr`);
   await page.goto(`${BASE}/fr/commandes`);
   await expect(page.getByText("Aucune commande.")).toBeVisible();
 });
@@ -143,7 +143,7 @@ test("API /v1 : l'export des données personnelles ne contient que le compte con
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', PASSWORD);
   await page.click('button:has-text("Se connecter")');
-  await expect(page).toHaveURL(/\/fr\/compte/);
+  await page.waitForURL(`${BASE}/fr`);
   const r = await page.request.get(`${BASE}/api/v1/me/export`);
   expect(r.status()).toBe(200);
   const body = (await r.json()) as { data: { orders: unknown[]; addresses: unknown[] } };
