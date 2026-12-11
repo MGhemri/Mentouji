@@ -19,6 +19,8 @@ export type ProductSummary = {
   skuId: string | null;
   priceCents: number | null;
   unit: string | null;
+  storeId?: string | null;
+  perishable?: boolean;
 };
 export type ProductsResult =
   { state: "ready"; items: ProductSummary[] } | { state: "empty" | "error" | "offline"; items: [] };
@@ -42,7 +44,7 @@ export const fetchProducts = async (
   fetchImpl: typeof fetch = fetch,
 ): Promise<ProductsResult> => {
   const params = new URLSearchParams({
-    select: "id,name_fr,name_ar,origin,skus(id,price_cents,unit)",
+    select: "id,name_fr,name_ar,origin,store_id,perishable,skus(id,price_cents,unit)",
     order: "name_fr.asc",
     limit: String(opts.limit ?? 20),
   });
@@ -84,6 +86,8 @@ export const fetchProducts = async (
       skuId: sku ? (sku.id as string) : null,
       priceCents: sku && sku.price_cents != null ? Number(sku.price_cents) : null,
       unit: sku && typeof sku.unit === "string" ? sku.unit : null,
+      storeId: typeof r.store_id === "string" ? r.store_id : null,
+      perishable: r.perishable === true,
     });
   }
   return items.length === 0 ? { state: "empty", items: [] } : { state: "ready", items };
@@ -119,7 +123,7 @@ export type CartLinesResult =
   | { state: "empty" | "error" | "offline" | "forbidden"; items: [] };
 
 type Row = Record<string, unknown> & {
-  skus?: { price_cents?: number; products?: { name_fr?: string } };
+  skus?: { price_cents?: number; products?: { name_fr?: string; perishable?: boolean } };
 };
 
 export const fetchCart = async (
@@ -156,13 +160,19 @@ export const fetchCart = async (
 
 /** Seuil d'alerte de stock affiché au vendeur (aide visuelle, pas une règle commerciale). */
 export const LOW_STOCK_THRESHOLD = 5;
-export const TO_PREPARE_STATUSES = ["paid_simulated", "awaiting_payment"] as const;
+export const TO_PREPARE_STATUSES = ["paid_simulated", "preparing"] as const;
 
 export type ProDashboard = {
   ordersTotal: number;
   deliveredCents: number;
   toPrepare: { id: string; totalCents: number; createdAt: string; status: string }[];
-  lowStock: { skuId: string; name: string; quantity: number }[];
+  lowStock: { skuId: string; name: string; quantity: number; perishable: boolean }[];
+  /** Commandes en attente de paiement/preuve (délai de preuve géré par le serveur). */
+  awaitingPayment: number;
+  /** Commandes refusées à la livraison (paiement à la livraison). */
+  refused: number;
+  /** Dernière facture Mentouji émise à la boutique, si le compte peut la lire. */
+  invoice: { number: string; totalCents: number; status: string; dueAt: string } | null;
 };
 export type ProDashboardResult =
   { state: "ready"; data: ProDashboard } | { state: "error" | "offline" | "forbidden"; data: null };
@@ -182,17 +192,31 @@ export const fetchProDashboard = async (
   try {
     const [orders, lots] = await Promise.all([
       get("orders?select=id,status,total_cents,created_at&order=created_at.desc&limit=200"),
-      get("stock_lots?select=sku_id,quantity_on_hand,skus(products(name_fr))&limit=500"),
+      get("stock_lots?select=sku_id,quantity_on_hand,skus(products(name_fr,perishable))&limit=500"),
     ]);
     if ([orders, lots].some((r) => r.status === 401 || r.status === 403))
       return { state: "forbidden", data: null };
     if (!orders.ok || !lots.ok) return { state: "error", data: null };
+    const inv = await fetchMyInvoices(cfg, token, fetchImpl);
+    const first = inv.items[0];
+    const lastInvoice = first
+      ? {
+          number: first.number,
+          totalCents: Number(first.total_cents),
+          status: first.status,
+          dueAt: first.due_at,
+        }
+      : null;
     const o = (await orders.json()) as Row[];
     const l = (await lots.json()) as Row[];
-    const bySku = new Map<string, { name: string; quantity: number }>();
+    const bySku = new Map<string, { name: string; quantity: number; perishable: boolean }>();
     for (const row of l) {
       const id = String(row.sku_id);
-      const cur = bySku.get(id) ?? { name: String(row.skus?.products?.name_fr ?? ""), quantity: 0 };
+      const cur = bySku.get(id) ?? {
+        name: String(row.skus?.products?.name_fr ?? ""),
+        quantity: 0,
+        perishable: row.skus?.products?.perishable === true,
+      };
       cur.quantity += Number(row.quantity_on_hand);
       bySku.set(id, cur);
     }
@@ -213,7 +237,15 @@ export const fetchProDashboard = async (
           })),
         lowStock: [...bySku.entries()]
           .filter(([, v]) => v.quantity <= LOW_STOCK_THRESHOLD)
-          .map(([skuId, v]) => ({ skuId, name: v.name, quantity: v.quantity })),
+          .map(([skuId, v]) => ({
+            skuId,
+            name: v.name,
+            quantity: v.quantity,
+            perishable: v.perishable,
+          })),
+        awaitingPayment: o.filter((r) => r.status === "awaiting_payment").length,
+        refused: o.filter((r) => r.status === "refused").length,
+        invoice: lastInvoice,
       },
     };
   } catch {
@@ -286,7 +318,15 @@ export const DEMO_PRO: ProDashboard = {
       status: "paid_simulated",
     },
   ],
-  lowStock: [{ skuId: "demo-s1", name: "Miel de montagne", quantity: 3 }],
+  lowStock: [{ skuId: "demo-s1", name: "Miel de montagne", quantity: 3, perishable: false }],
+  awaitingPayment: 2,
+  refused: 1,
+  invoice: {
+    number: "FACT-DEMO",
+    totalCents: 678000,
+    status: "issued",
+    dueAt: "2026-02-15T00:00:00Z",
+  },
 };
 
 export type StoreSummary = { id: string; name: string };
@@ -396,5 +436,30 @@ export const fetchMyInvoices = async (
     return { state: items.length ? "ready" : "empty", items };
   } catch {
     return { state: "offline", items: [] };
+  }
+};
+
+export type StorePayments =
+  { state: "ready"; methods: string[] } | { state: "error" | "offline" | "auth"; methods: [] };
+
+/** Modes de paiement activés par la boutique (lecture réservée aux comptes connectés : la base applique la règle). */
+export const fetchStorePayments = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<StorePayments> => {
+  if (!/^[0-9a-f-]{36}$/.test(storeId)) return { state: "error", methods: [] };
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/store_payment_methods?select=method&enabled=eq.true&store_id=eq.${storeId}`,
+      { headers: headers(cfg, token) },
+    );
+    if (res.status === 401 || res.status === 403) return { state: "auth", methods: [] };
+    if (!res.ok) return { state: "error", methods: [] };
+    const rows = (await res.json()) as { method: string }[];
+    return { state: "ready", methods: rows.map((r) => r.method) };
+  } catch {
+    return { state: "offline", methods: [] };
   }
 };

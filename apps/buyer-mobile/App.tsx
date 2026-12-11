@@ -105,6 +105,8 @@ export default function App() {
           product={detail}
           experience={experience}
           onAdd={(p) => void add(p)}
+          getToken={auth.token}
+          signedIn={Boolean(auth.session)}
         />
       );
     if (current === "public") {

@@ -61,6 +61,9 @@ export const Cart = ({ locale, auth, demo }: { locale: Locale; auth: Auth; demo:
           <Txt locale={locale} bold>
             {`${t(locale, "cart.total")} : ${money(locale, total)}`}
           </Txt>
+          <Txt locale={locale} size={12} color="#596047">
+            {t(locale, "product.delivery.unknown")}
+          </Txt>
         </Card>
       ) : state === "empty" ? (
         <Txt locale={locale}>{t(locale, "cart.empty")}</Txt>

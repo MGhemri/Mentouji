@@ -73,7 +73,41 @@ export const Dashboard = ({
         label={t(locale, "pro.stat.stock")}
         value={String(data.lowStock.length)}
       />
+      <StatTile
+        locale={locale}
+        icon="coins"
+        tint="#FBE9DC"
+        label={t(locale, "pro.stat.awaiting")}
+        value={String(data.awaitingPayment)}
+      />
+      <StatTile
+        locale={locale}
+        icon="truck"
+        tint="#FBE9DC"
+        label={t(locale, "pro.stat.refused")}
+        value={String(data.refused)}
+      />
     </View>
+    <SectionHeader
+      locale={locale}
+      title={t(locale, "pro.invoice.title")}
+      action={t(locale, "common.seeall")}
+      onAction={() => onTab("finance")}
+    />
+    <Card>
+      {data.invoice ? (
+        <ListRow
+          locale={locale}
+          icon="file"
+          title={data.invoice.number}
+          subtitle={`${t(locale, "pro.invoice.due")} ${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(data.invoice.dueAt))}`}
+          trailing={money(locale, data.invoice.totalCents)}
+          onPress={() => onTab("finance")}
+        />
+      ) : (
+        <Txt locale={locale}>{t(locale, "pro.invoice.none")}</Txt>
+      )}
+    </Card>
     <SectionHeader
       locale={locale}
       title={t(locale, "pro.pending")}
@@ -113,7 +147,7 @@ export const Dashboard = ({
               icon="alert"
               title={s.name}
               subtitle={`${s.quantity} ${t(locale, "pro.stock.left")}`}
-              trailing=""
+              trailing={s.perishable ? t(locale, "pro.stock.perishable") : ""}
               onPress={() => onTab("products")}
             />
           ))

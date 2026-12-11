@@ -111,7 +111,7 @@ export const BusinessHome = ({
         <QuickAction
           locale={locale}
           icon="file"
-          label={t(locale, "biz.rfq")}
+          label={`${t(locale, "biz.rfq")}\n(${t(locale, "common.soon")})`}
           onPress={() => onTab("quotes")}
         />
       </View>

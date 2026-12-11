@@ -5,6 +5,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type ImageSourcePropType,
   type ViewStyle,
 } from "react-native";
@@ -386,56 +387,62 @@ export const Hero = ({
   onCta: () => void;
   locale: Locale;
   tone?: "olive" | "blue";
-}) => (
-  <View
-    style={{
-      borderRadius: 18,
-      overflow: "hidden",
-      backgroundColor: tone === "blue" ? "#0B4F6E" : c.brand.olive,
-    }}
-  >
-    <View style={{ position: "absolute", inset: 0, opacity: 0.55 }}>
-      <Landscape height={190} />
-    </View>
+}) => {
+  // Bannière compacte sur petit écran (hauteur < 700 dp) pour laisser la place au contenu.
+  const compact = useWindowDimensions().height < 700;
+  return (
     <View
       style={{
-        position: "absolute",
-        inset: 0,
+        borderRadius: 18,
+        overflow: "hidden",
         backgroundColor: tone === "blue" ? "#0B4F6E" : c.brand.olive,
-        opacity: 0.35,
       }}
-    />
-    <View style={{ padding: 16, gap: 8, minHeight: 150, justifyContent: "center" }}>
-      <Txt locale={locale} size={24} bold serif color="#FFFFFF">
-        {title}
-      </Txt>
-      {subtitle ? (
-        <Txt locale={locale} size={13} color="#FFFFFF">
-          {subtitle}
-        </Txt>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        onPress={onCta}
+    >
+      <View style={{ position: "absolute", inset: 0, opacity: 0.55 }}>
+        <Landscape height={190} />
+      </View>
+      <View
         style={{
-          alignSelf: "flex-start",
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          minHeight: 44,
-          paddingHorizontal: 16,
-          borderRadius: 10,
-          backgroundColor: c.brand.terracotta,
+          position: "absolute",
+          inset: 0,
+          backgroundColor: tone === "blue" ? "#0B4F6E" : c.brand.olive,
+          opacity: 0.35,
         }}
+      />
+      <View
+        style={{ padding: 16, gap: 8, minHeight: compact ? 110 : 150, justifyContent: "center" }}
       >
-        <Txt locale={locale} size={14} bold color="#FFFFFF">
-          {cta}
+        <Txt locale={locale} size={compact ? 20 : 24} bold serif color="#FFFFFF">
+          {title}
         </Txt>
-        <Icon name="right" size={16} color="#FFFFFF" flip={locale === "ar"} />
-      </Pressable>
+        {subtitle ? (
+          <Txt locale={locale} size={13} color="#FFFFFF">
+            {subtitle}
+          </Txt>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCta}
+          style={{
+            alignSelf: "flex-start",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            minHeight: 44,
+            paddingHorizontal: 16,
+            borderRadius: 10,
+            backgroundColor: c.brand.terracotta,
+          }}
+        >
+          <Txt locale={locale} size={14} bold color="#FFFFFF">
+            {cta}
+          </Txt>
+          <Icon name="right" size={16} color="#FFFFFF" flip={locale === "ar"} />
+        </Pressable>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const glyphFor = (name: string): string => {
   const n = name.toLowerCase();
