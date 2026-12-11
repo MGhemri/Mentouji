@@ -8,3 +8,11 @@ Paiement à la livraison ; paiement à la commande par carte CIB ou Edahabia ; B
 
 ## Relation vendeur : contrat, facture mensuelle, suspension
 Le vendeur est lié à Mentouji par un contrat. Mentouji lui émet **une facture par mois** ; si elle n'est pas payée, le **compte vendeur est suspendu** (boutique non opérationnelle, suivi des commandes existantes conservé). À concevoir et implémenter (E7) : contrat versionné, calcul de la facture mensuelle (montant et base configurables, rien en dur), échéance et relances configurables, suspension automatique journalisée avec réactivation à paiement ; la suspension réutilise le statut d'organisation existant. Montants, commissions et délais : décisions commerciales à confirmer par le propriétaire.
+
+## Règles de paiement validées par le propriétaire (11/12/2026), notamment pour le périssable
+1. **Choix par produit** : le mode de paiement (à la livraison ou à la commande) se choisit par produit, non une fois pour la boutique. Le choix par boutique déjà en base devient la valeur par défaut ; une surcharge par produit est à ajouter.
+2. **Acompte optionnel** : le vendeur peut exiger un acompte à la commande au lieu du paiement complet à la livraison (taux d'acompte configurable).
+3. **Refus répétés** : après N refus à la livraison (N réglable, 2 ou 3 par défaut), l'acheteur ne peut plus choisir le paiement à la livraison (compteur par acheteur, règle de configuration versionnée).
+4. **Preuve de paiement** (BaridiMob, virement) : validée au back-office avant confirmation de la commande ; sans preuve dans le délai, annulation automatique et stock remis (mécanique de `order_cancel` réutilisée). Délai réglable, plus court pour le frais (par exemple 24 à 48 h en général, moins pour le périssable).
+5. **Retours** : les produits périssables sont exclus du retour de 7 jours, sauf défaut constaté à la livraison (indicateur `perishable` sur le produit ; `return_request` refuse le changement d'avis et les autres natures hors défaut).
+Toutes ces valeurs sont des règles de configuration versionnées modifiables au back-office : rien en dur. État : conçu et planifié, **pas encore implémenté**. Valeurs par défaut et textes à faire valider par l'avocat.
