@@ -143,4 +143,8 @@ test("BaridiMob : commande en attente, preuve déposée, validée au back-office
     .toBe("paid_simulated");
   await buyerPage.goto(`${BASE}/fr/commandes`);
   await expect(buyerPage.getByTestId("orders")).toContainText("Payée (simulation)");
+
+  // La règle de paiement active est visible et administrable au back-office.
+  await adminPage.goto(`${BO}/fr/regles-retours`);
+  await expect(adminPage.getByTestId("payment-rules")).toContainText("proof_hours");
 });
