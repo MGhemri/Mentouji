@@ -59,8 +59,7 @@ describe("rémunération B2B", () => {
     ).rows[0];
     expect(r.params).toMatchObject({
       service_fee_percent: null,
-      free_first_month: 3,
-      free_per_month: 2,
+      free_purchases: 3,
     });
   });
   it("sans prix configuré, la mise en avant est indisponible", async () => {
@@ -82,14 +81,14 @@ describe("rémunération B2B", () => {
       true,
     );
   });
-  it("facture vendeur : commission B2C 8 %, B2B réduite 5 %, mise en avant ; coût de service B2B après gratuités (3 le premier mois)", async () => {
+  it("facture vendeur : commission B2C 8 %, B2B réduite 5 %, mise en avant ; coût de service B2B à partir du 4e achat", async () => {
     await activate(
       "billing.seller",
       '{"monthly_fee_cents":0,"commission_percent":8,"b2b_commission_percent":5,"due_days":15,"suspend_after_days":7}',
     );
     await activate(
       "billing.business",
-      '{"service_fee_percent":3,"free_first_month":3,"free_per_month":2,"due_days":15}',
+      '{"service_fee_percent":3,"free_purchases":3,"due_days":15}',
     );
     await act(w.u.admin, "select seller_contract_set($1,'C-A','2026-10-01',true)", [w.orgA], adm);
     await order(w.u.buyer1, 1000000, 10, false);
@@ -122,5 +121,26 @@ describe("rémunération B2B", () => {
     expect((await act(w.u.admin, "select billing_generate('2026-11-01') n", [], adm))[0]!.n).toBe(
       0,
     );
+  });
+  it("gratuité NON renouvelée : un achat B2B du mois suivant (6e au total) est soumis au coût de service", async () => {
+    const id = (
+      await db.admin.query(
+        "insert into orders (buyer_id, store_id, status, total_cents, address, created_at) values ($1,$2,'delivered',100000,'{}','2026-12-05') returning id",
+        [w.u.bizX, w.s.a1],
+      )
+    ).rows[0].id;
+    await db.admin.query(
+      "insert into quotes (buyer_org_id, store_id, requested_by, requested_lines, status, order_id) values ($1,$2,$3,'[]','accepted',$4)",
+      [w.orgX, w.s.a1, w.u.bizX, id],
+    );
+    await act(w.u.admin, "select billing_generate('2026-12-01') n", [], adm);
+    const biz = (
+      await db.admin.query(
+        "select amount_cents, lines from seller_invoices where organization_id=$1 and period='2026-12-01'",
+        [w.orgX],
+      )
+    ).rows[0];
+    expect(Number(biz.amount_cents)).toBe(3000);
+    expect(biz.lines).toMatchObject({ purchases: 1, free: 0 });
   });
 });
