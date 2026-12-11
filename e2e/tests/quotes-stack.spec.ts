@@ -148,7 +148,8 @@ test("devis à deux lignes : demande -> offre ligne par ligne -> acceptation -> 
   await sellerPage.locator('input[name="price"]').nth(0).fill("900,00");
   await sellerPage.locator('input[name="price"]').nth(1).fill("700,00");
   await sellerPage.getByRole("button", { name: "Envoyer l'offre" }).click();
-  await expect(sellerPage.getByRole("alert")).toHaveCount(0);
+  await expect(sellerPage.getByTestId("seller-quotes")).toContainText("Offre reçue");
+  expect(sellerPage.url()).not.toContain("erreur");
 
   // 3. l'acheteur voit l'offre (total calculé par la base) et accepte
   await buyerPage.goto(`${BASE}/fr/devis`);
