@@ -238,3 +238,14 @@ describe("retrait d'une preuve", () => {
     expect(seen[0]!.n).toBe(2);
   });
 });
+
+describe("annulation d'une commande en attente", () => {
+  it("l'acheteur annule une commande en attente de preuve : stock remis", async () => {
+    const before = await stock();
+    const o = await checkout("baridimob");
+    expect(await stock()).toBe(before - 2);
+    await act(w.u.buyer1, "select order_cancel($1,'changement de plan')", [o]);
+    expect(await statusOf(o)).toBe("cancelled");
+    expect(await stock()).toBe(before);
+  });
+});

@@ -183,6 +183,13 @@ export const ar: Record<keyof typeof fr, string> = {
   "orders.proof.due": "أرسل الإثبات قبل",
   "orders.proof.file": "إثبات الدفع",
   "orders.proof.send": "إرسال الإثبات",
+  "sellerorders.title": "طلبات متجري",
+  "sellerorders.error": "تم رفض الإجراء: الصلاحية أو الحالة غير صالحة.",
+  "sellerorders.to.preparing": "بدء التحضير",
+  "sellerorders.to.shipped": "تمت الشحن",
+  "sellerorders.to.delivered": "تم التسليم",
+  "sellerorders.refuse": "مرفوضة عند التسليم",
+  "sellerorders.refuse.reason": "سبب الرفض",
   "orders.title": "طلباتي",
   "orders.empty": "لا توجد طلبات.",
   "orders.status.paid_simulated": "مدفوع (محاكاة)",
@@ -223,6 +230,9 @@ export const ar: Record<keyof typeof fr, string> = {
   "backoffice.nav.dossiers": "الملفات قيد المراجعة",
   "backoffice.nav.expeditions": "الشحنات",
   "backoffice.nav.regles-retours": "قواعد الإرجاع",
+  "returnrules.payment.title": "قواعد الدفع (الرفض، مهلة الإثبات)",
+  "returnrules.payment.note":
+    "القيم المقترحة: 3 رفضات عند التسليم قبل منع الدفع عند التسليم، وإثبات خلال 48 ساعة (24 ساعة للمنتجات سريعة التلف). يفعّلها مسؤول ثانٍ.",
   "returnrules.title": "قواعد الإرجاع (إعداد بإصدارات)",
   "returnrules.legal":
     "القيم المقترحة المعتادة: 7 أيام تقويمية للأفراد، وللأعمال العيب أو عدم المطابقة فقط. يراجعها المحامي قبل الافتتاح. كل تعديل ينشئ إصدارا يفعّله مسؤول ثانٍ.",

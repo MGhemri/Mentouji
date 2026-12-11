@@ -97,7 +97,7 @@ export default async function Commandes({
                 <button type="submit">{t(locale, "orders.proof.send")}</button>
               </form>
             )}
-            {o.status === "paid_simulated" && (
+            {(o.status === "paid_simulated" || o.status === "awaiting_payment") && (
               <form action={cancelOrder} style={{ display: "inline", marginInlineStart: "0.5rem" }}>
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="order" value={o.id} />

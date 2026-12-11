@@ -19,3 +19,5 @@ Toutes ces valeurs sont des règles de configuration versionnées modifiables au
 
 ### État des écrans (mise à jour)
 Faits : choix du mode au panier ; `/vendeur/paiement` (modes, acompte, périssable) ; dépôt de preuve par l'acheteur sur `/commandes` (bucket privé `preuves`, migration `20261210000026_payment_proof_storage.sql`, retrait d'une preuve en attente) ; revue des preuves au back-office `/preuves` (MFA, `payment.verify`) ; expiration planifiée toutes les 15 min via `pg_cron` quand l'extension est disponible (sinon tâche externe appelant `payment_expire_overdue`). Test navigateur sur pile réelle : `e2e/tests/payments-stack.spec.ts` (résultat CI à vérifier). Reste : refus à la livraison côté écran vendeur, annulation par l'acheteur d'une commande en attente, proposition des valeurs `orders.payment` depuis le back-office.
+
+Mise à jour : annulation d'une commande en attente (migration `20261210000027_cancel_awaiting.sql`), page vendeur `/vendeur/commandes` (progression, refus à la livraison, annulation ; sans test navigateur), proposition des valeurs `orders.payment` depuis le back-office (`/regles-retours`).

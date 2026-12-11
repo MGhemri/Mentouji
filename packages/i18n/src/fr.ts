@@ -184,6 +184,13 @@ export const fr = {
   "orders.proof.due": "Preuve à envoyer avant",
   "orders.proof.file": "Preuve de paiement",
   "orders.proof.send": "Envoyer la preuve",
+  "sellerorders.title": "Commandes de ma boutique",
+  "sellerorders.error": "Action refusée : droit ou statut invalide.",
+  "sellerorders.to.preparing": "Passer en préparation",
+  "sellerorders.to.shipped": "Marquer expédiée",
+  "sellerorders.to.delivered": "Marquer livrée",
+  "sellerorders.refuse": "Refusée à la livraison",
+  "sellerorders.refuse.reason": "Motif du refus",
   "orders.title": "Mes commandes",
   "seller.orders.title": "Commandes de ma boutique",
   "orders.empty": "Aucune commande.",
@@ -226,6 +233,9 @@ export const fr = {
   "backoffice.nav.dossiers": "Dossiers à examiner",
   "backoffice.nav.expeditions": "Expéditions",
   "backoffice.nav.regles-retours": "Règles de retour",
+  "returnrules.payment.title": "Règles de paiement (refus, délai de preuve)",
+  "returnrules.payment.note":
+    "Valeurs proposées : 3 refus à la livraison avant blocage du paiement à la livraison, preuve sous 48 h (24 h pour le périssable). Activation par un second administrateur.",
   "returnrules.title": "Règles de retour (configuration versionnée)",
   "returnrules.legal":
     "Valeurs usuelles proposées : B2C 7 jours calendaires, B2B défaut ou non-conformité seulement. À faire valider par l'avocat avant l'ouverture. Toute modification crée une version, activée par un second administrateur.",

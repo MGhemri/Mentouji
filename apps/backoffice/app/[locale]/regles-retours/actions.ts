@@ -53,12 +53,18 @@ export const draftRule = async (formData: FormData) => {
 };
 
 /** Validation puis activation (le second administrateur doit différer de l'auteur : contrôlé par la base). */
+export const proposePaymentDefaults = async (formData: FormData) => {
+  const { client, back } = await GATE(formData);
+  const { error } = await client.rpc("config_propose_payment_defaults");
+  redirect(error ? `${back}?erreur=1` : back);
+};
+
 export const setRuleStatus = async (formData: FormData) => {
   const { client, back } = await GATE(formData);
   const to = String(formData.get("to"));
   if (!["validated", "active", "retired"].includes(to)) redirect(`${back}?erreur=1`);
   const { error } = await client.rpc("config_set_status", {
-    p_key: KEY,
+    p_key: String(formData.get("key")) === "orders.payment" ? "orders.payment" : KEY,
     p_version: Number(formData.get("version")),
     p_to: to,
     p_reason: String(formData.get("reason") ?? "").trim() || "revue des règles de retour",
