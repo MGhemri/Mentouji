@@ -180,21 +180,25 @@ const tapTab = async (label, what) => {
 const scrollTo = async (label) => {
   for (let i = 0; i < 6; i++) {
     const nodes = dump();
-    const hit = has(nodes, label).filter(
-      (n) => n.cy < Math.max(...nodes.map((m) => m.y2)) * 0.85,
-    )[0];
+    const H = Math.max(...nodes.map((m) => m.y2));
+    const hit = has(nodes, label).filter((n) => n.cy > H * 0.12 && n.cy < H * 0.72)[0];
     if (hit) return hit;
-    adb("shell", "input", "swipe", "270", "800", "270", "300", "300");
+    adb("shell", "input", "swipe", "270", "700", "270", "400", "300");
     await sleep(800);
   }
   // Pas trouvé en descendant : remonter (la position de défilement peut avoir changé après la bascule de langue).
   for (let i = 0; i < 6; i++) {
-    const hit = has(dump(), label)[0];
+    const all = dump();
+    const H = Math.max(...all.map((m) => m.y2));
+    const hit = has(all, label).filter((n) => n.cy > H * 0.12 && n.cy < H * 0.72)[0];
     if (hit) return hit;
-    adb("shell", "input", "swipe", "270", "300", "270", "800", "300");
+    adb("shell", "input", "swipe", "270", "400", "270", "700", "300");
     await sleep(800);
   }
-  return undefined;
+  // Fin de contenu : le bouton peut rester dans le bas de l'écran, au-dessus de la barre d'onglets.
+  const last = dump();
+  const Hl = Math.max(...last.map((m) => m.y2));
+  return has(last, label).filter((n) => n.cy < Hl * 0.86)[0];
 };
 const noOverlap = (nodes, name) => {
   // La barre d'onglets ne doit pas être recouverte par la barre système : tous les libellés d'onglet sont dans l'écran.
