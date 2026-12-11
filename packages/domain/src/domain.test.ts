@@ -22,9 +22,13 @@ describe("roles", () => {
       "BUSINESS_BUYER",
       "BUYER",
       "COMMERCIAL",
+      "COMPTABLE",
+      "JURISTE",
       "LOGISTICS_OPERATOR",
       "MANAGER",
+      "MODERATEUR",
       "SELLER",
+      "SUPPORT",
     ]);
   });
   it("identifie les rôles internes", () => {

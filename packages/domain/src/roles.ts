@@ -7,11 +7,23 @@ export const ROLES = [
   "MANAGER",
   "ADMIN",
   "LOGISTICS_OPERATOR",
+  "COMPTABLE",
+  "JURISTE",
+  "SUPPORT",
+  "MODERATEUR",
 ] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Rôles internes : jamais attribuables via l'inscription publique (IAM-02). */
-export const INTERNAL_ROLES = ["COMMERCIAL", "MANAGER", "ADMIN"] as const satisfies readonly Role[];
+export const INTERNAL_ROLES = [
+  "COMMERCIAL",
+  "MANAGER",
+  "ADMIN",
+  "COMPTABLE",
+  "JURISTE",
+  "SUPPORT",
+  "MODERATEUR",
+] as const satisfies readonly Role[];
 
 export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && (ROLES as readonly string[]).includes(value);
@@ -44,6 +56,15 @@ export const PERMISSIONS = [
   "config.publish",
   "finance.config.prepare",
   "finance.config.approve",
+  "accounting.read",
+  "accounting.journal",
+  "accounting.export",
+  "billing.record_payment",
+  "legal.read",
+  "legal.decide",
+  "legal.documents.manage",
+  "support.read",
+  "catalog.moderate",
   "logistics.read",
   "logistics.operate",
   "logistics.configure",

@@ -47,3 +47,8 @@ ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôl
 - Facturation vendeur : base faite (`docs/PAIEMENTS-FACTURATION.md`). Reste : écrans (factures du vendeur, contrats et factures au back-office), PDF, validation comptable ; montants à décider par le propriétaire.
 - Valeurs de facturation décidées (8 % livré, 15 jours, tolérance 7 jours + relance) : migration 0029 faite, voir `docs/PAIEMENTS-FACTURATION.md`.
 - Rémunération B2B décidée (coût de service par achat après les 3 premiers achats gratuits (correction migration 0031), commission B2B réduite, mise en avant payante) : migration 0030 faite ; taux et prix À FIXER par le propriétaire (voir `docs/PAIEMENTS-FACTURATION.md`).
+
+## Gouvernance et rôles d'équipe (11/12)
+- Plus de double validation : publication directe après aperçu (`config_preview`), manager global avec tous les réglages sauf création de manager (migration 0032, `docs/CONFIGURATION.md`).
+- Rôles COMPTABLE, JURISTE, SUPPORT, MODERATEUR (migrations 0033-0034, `docs/ROLES-EQUIPE.md`). Comptable et juriste nommés par l'administrateur seul ; manager nomme commercial, support, modérateur.
+- À faire : écrans back-office de ces rôles, tickets et avis, contrats B2B pour le juriste, rédaction des CGU.
