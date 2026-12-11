@@ -1,6 +1,6 @@
 # ADR 0003 — Tokens, i18n FR/AR RTL et logos officiels
 
-**Statut : accepté le 2026-12-11** par le propriétaire. L'identité visuelle n'est pas modifiée. **Logos : choix en attente** (voir point 1 des points à valider : fichiers officiels propres fournis par le propriétaire, ou versions corrigées proposées).
+**Statut : accepté le 2026-12-11** par le propriétaire. L'identité visuelle n'est pas modifiée. **Logos : le propriétaire a choisi le 2026-12-11 les versions nettoyées** de `design/proposals/logos-propres/` (sans voile vert, fond transparent), désormais embarquées par les applications ; les originaux sont conservés.
 
 ## Décision
 - **Tokens** : `design/tokens.json` reste l'unique source; `scripts/gen-tokens.mjs` génère `tokens.generated.ts` et `tokens.css`; la CI échoue si les fichiers sont désynchronisés. Contrastes WCAG vérifiés par test (olive/terre cuite en blanc, charbon sur crème/sable, sémantiques sur crème; l'or est volontairement refusé en texte sur crème, conformément à la charte).

@@ -6,6 +6,7 @@ export type LogoEntry = { key: LogoKey; asset: string; width: number; height: nu
 export const LOGOS = manifest.logos as readonly (LogoEntry & {
   source: string;
   sha256: string;
+  cleanSha256: string;
   alpha: boolean;
 })[];
 

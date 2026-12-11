@@ -1,4 +1,4 @@
-// Copie octet pour octet les logos officiels vers les apps (noms ASCII). Aucune transformation.
+// Copie octet pour octet les logos (version nettoyée validée, originaux vérifiés) vers les apps (noms ASCII). Aucune transformation.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -9,6 +9,7 @@ const manifest = JSON.parse(
   readFileSync(path.join(root, "packages/brand/src/manifest.json"), "utf8"),
 );
 const srcDir = path.join(root, "design/logos");
+const cleanDir = path.join(root, "design/proposals/logos-propres");
 const byNfc = new Map(readdirSync(srcDir).map((f) => [f.normalize("NFC"), f]));
 const targets = [
   [
@@ -27,9 +28,13 @@ for (const [dir, assets] of targets) {
   for (const asset of assets) {
     const entry = manifest.logos.find((l) => l.asset === asset);
     if (!entry) throw new Error(`Asset hors manifeste : ${asset}`);
-    const buf = readFileSync(path.join(srcDir, byNfc.get(entry.source.normalize("NFC"))));
-    const sha = createHash("sha256").update(buf).digest("hex");
-    if (sha !== entry.sha256) throw new Error(`Logo modifié : ${entry.source}`);
+    // Les originaux doivent rester inchangés ; les applications utilisent la version nettoyée validée (empreinte verrouillée).
+    const orig = readFileSync(path.join(srcDir, byNfc.get(entry.source.normalize("NFC"))));
+    if (createHash("sha256").update(orig).digest("hex") !== entry.sha256)
+      throw new Error(`Logo officiel modifié : ${entry.source}`);
+    const buf = readFileSync(path.join(cleanDir, asset));
+    if (createHash("sha256").update(buf).digest("hex") !== entry.cleanSha256)
+      throw new Error(`Logo nettoyé modifié : ${asset}`);
     writeFileSync(path.join(root, dir, asset), buf);
   }
 }
@@ -44,4 +49,4 @@ for (const dir of [
   mkdirSync(path.join(root, dir), { recursive: true });
   writeFileSync(path.join(root, dir, "third-party-notices.txt"), notices);
 }
-console.log("Logos officiels et notices de licence synchronisés (octet pour octet).");
+console.log("Logos nettoyés validés et notices de licence synchronisés (octet pour octet).");
