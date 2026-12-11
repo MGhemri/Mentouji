@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Image, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { Account } from "./Account";
 import { Catalogue } from "./Catalogue";
 import { type Experience, VIEW_STATES, navigationFor, type ViewState } from "@mentouji/domain";
 import { otherLocale, t } from "@mentouji/i18n";
@@ -76,6 +77,7 @@ export default function App() {
         ))}
         <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
         {API_URL && API_KEY ? <Catalogue locale={locale} url={API_URL} anonKey={API_KEY} /> : null}
+        {API_URL && API_KEY ? <Account locale={locale} url={API_URL} anonKey={API_KEY} /> : null}
       </Screen>
       <BottomNav
         items={items}

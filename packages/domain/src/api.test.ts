@@ -69,6 +69,7 @@ describe("contrat d'API /v1", () => {
 });
 
 import { fetchCatalogue } from "./catalogue-client";
+import { fetchMyOrders, refreshSession, signInWithPassword } from "./auth-client";
 describe("fetchCatalogue (client mobile)", () => {
   const cfg = { url: "https://x.test/", anonKey: "pub" };
   const res = (body: unknown, ok = true) =>
@@ -98,5 +99,75 @@ describe("fetchCatalogue (client mobile)", () => {
       "https://x.test/rest/v1/products?select=id,name_fr,name_ar&order=created_at.desc&limit=20",
     );
     expect(Object.keys(seen!.headers)).toEqual(["apikey", "accept"]);
+  });
+});
+
+describe("client d'authentification mobile (fetch injecté)", () => {
+  const cfg = { url: "http://x.test/", anonKey: "pub" };
+  const ok = (body: unknown, status = 200) =>
+    (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+  it("connexion réussie : session complète, URL sans double barre, clé publique envoyée", async () => {
+    let seen: { url: string; key: string } | undefined;
+    const f = (async (url: string, init: RequestInit) => {
+      seen = { url, key: (init.headers as Record<string, string>).apikey! };
+      return new Response(
+        JSON.stringify({
+          access_token: "a",
+          refresh_token: "r",
+          expires_in: 100,
+          user: { id: "u1" },
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const r = await signInWithPassword(cfg, { email: "a@b.test", password: "x" }, f);
+    expect(r.ok && r.session).toMatchObject({ accessToken: "a", refreshToken: "r", userId: "u1" });
+    expect(seen).toEqual({ url: "http://x.test/auth/v1/token?grant_type=password", key: "pub" });
+  });
+  it("échecs : identifiants refusés, service indisponible, réseau, réponse incomplète", async () => {
+    const creds = { email: "a@b.test", password: "x" };
+    expect(await signInWithPassword(cfg, creds, ok({ error: "x" }, 400))).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    expect(await signInWithPassword(cfg, creds, ok({}, 503))).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    expect(await signInWithPassword(cfg, creds, ok({ access_token: "a" }))).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    const down = (async () => {
+      throw new Error("net");
+    }) as unknown as typeof fetch;
+    expect(await signInWithPassword(cfg, creds, down)).toEqual({ ok: false, reason: "offline" });
+    expect(await refreshSession(cfg, "r", ok({ error: "x" }, 400))).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+  });
+  it("commandes : jeton porteur envoyé ; vide, interdit, erreur, hors ligne traduits en états d'écran", async () => {
+    let auth = "";
+    const f = (async (_u: string, init: RequestInit) => {
+      auth = (init.headers as Record<string, string>).authorization!;
+      return new Response(
+        JSON.stringify([
+          { id: "o1", status: "paid_simulated", total_cents: 1000, created_at: "2026-12-01" },
+        ]),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const r = await fetchMyOrders(cfg, "tok", f);
+    expect(r.state).toBe("ready");
+    expect(auth).toBe("Bearer tok");
+    expect((await fetchMyOrders(cfg, "t", ok([]))).state).toBe("empty");
+    expect((await fetchMyOrders(cfg, "t", ok({}, 401))).state).toBe("forbidden");
+    expect((await fetchMyOrders(cfg, "t", ok({}, 500))).state).toBe("error");
+    expect((await fetchMyOrders(cfg, "t", ok({ not: "array" }))).state).toBe("error");
+    const down = (async () => {
+      throw new Error("net");
+    }) as unknown as typeof fetch;
+    expect((await fetchMyOrders(cfg, "t", down)).state).toBe("offline");
   });
 });

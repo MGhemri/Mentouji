@@ -33,3 +33,6 @@ Pas de fusion dans main, pas de production, pas d'encaissement réel, pas de ser
 
 ## Décisions du propriétaire du 2026-12-11
 ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôles internes séparés, journal des modifications, un seul administrateur suffit pour en nommer un. 0004 : séparation dev/préprod/prod ; cible de production web = VPS Octenium (documentée seulement, aucune action sur l'infrastructure) ; lieu des données ouvert (juriste, loi 18-07). 0005 : limite par IP en plus de la limite par compte (déjà en place). 0003 : accepté ; logos : versions nettoyées de `design/proposals/logos-propres/` branchées dans les applications (manifeste `cleanSha256`, `scripts/sync-brand.mjs`), originaux conservés. Icônes d'application : iOS opaque et premier plan Android adaptatif (PR #7 du propriétaire) branchés dans `app.json` des deux apps mobiles via le manifeste (`appIcons`) et la synchronisation.
+
+## Mobile acheteur connecté (en cours de vérification CI)
+`apps/buyer-mobile/Account.tsx` : connexion mot de passe + commandes de l'acheteur via `packages/domain/src/auth-client.ts` (tests unitaires avec fetch injecté ; bundle Android exporté en local). Non exercé sur la pile réelle depuis un appareil ; stockage de session en AsyncStorage non chiffré (à remplacer par un coffre natif avant publication).
