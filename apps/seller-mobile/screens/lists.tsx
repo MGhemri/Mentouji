@@ -4,6 +4,8 @@ import {
   DEMO_PRO,
   DEMO_PRODUCTS,
   fetchMyInvoices,
+  ORDER_NEXT,
+  orderAdvance,
   fetchMyOrders,
   fetchProducts,
   formatDinar,
@@ -15,7 +17,15 @@ import {
   type ViewState,
 } from "@mentouji/domain";
 import { intlLocale, type Locale, t } from "@mentouji/i18n";
-import { type Auth, Card, ListRow, OrderTimeline, StateCard, Txt } from "@mentouji/ui-native";
+import {
+  type Auth,
+  Card,
+  ListRow,
+  OrderTimeline,
+  PrimaryButton,
+  StateCard,
+  Txt,
+} from "@mentouji/ui-native";
 import { CFG } from "../data";
 
 const money = (locale: Locale, cents: number) =>
@@ -71,19 +81,41 @@ const Frame = ({
 
 export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   const l = useLoad<OrderRow>(auth, (tok) => fetchMyOrders(CFG!, tok, fetch, 50));
+  const [failed, setFailed] = useState(false);
+  const advance = async (id: string, to: "preparing" | "shipped" | "delivered") => {
+    const tok = await auth.token();
+    const r = tok ? await orderAdvance(CFG!, tok, id, to) : { ok: false as const };
+    setFailed(!r.ok);
+    if (r.ok) l.retry();
+  };
   return (
     <Frame locale={locale} title={t(locale, "pro.orders.title")} state={l.state} retry={l.retry}>
-      {l.items.map((o) => (
-        <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
-          <ListRow
-            locale={locale}
-            icon="box"
-            title={money(locale, Number(o.total_cents))}
-            subtitle={`${date(locale, o.created_at)} — ${t(locale, `orders.status.${o.status}` as never)}`}
-          />
-          <OrderTimeline locale={locale} status={o.status} color="#B87500" />
-        </View>
-      ))}
+      {failed ? (
+        <Txt locale={locale} color="#A64B25">
+          {t(locale, "sellerorders.error")}
+        </Txt>
+      ) : null}
+      {l.items.map((o) => {
+        const next = ORDER_NEXT[o.status];
+        return (
+          <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
+            <ListRow
+              locale={locale}
+              icon="box"
+              title={money(locale, Number(o.total_cents))}
+              subtitle={`${date(locale, o.created_at)} — ${t(locale, `orders.status.${o.status}` as never)}`}
+            />
+            <OrderTimeline locale={locale} status={o.status} color="#B87500" />
+            {next ? (
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, `sellerorders.to.${next}` as never)}
+                onPress={() => void advance(o.id, next)}
+              />
+            ) : null}
+          </View>
+        );
+      })}
     </Frame>
   );
 };

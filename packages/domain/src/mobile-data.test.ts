@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartSetItem, fetchProducts, WILAYAS } from "./mobile-data";
+import { cartSetItem, fetchProducts, orderAdvance, ORDER_NEXT, WILAYAS } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
 const json = (body: unknown, status = 200) =>
@@ -62,5 +62,19 @@ describe("accès données mobiles", () => {
   it("chaque wilaya proposée a un nom arabe et une région", () => {
     expect(WILAYAS.length).toBeGreaterThan(0);
     expect(WILAYAS.every((w) => w.nameAr.length > 0)).toBe(true);
+  });
+
+  it("la progression de commande suit la chaîne réelle et relaie le refus de la base", async () => {
+    expect(ORDER_NEXT.paid_simulated).toBe("preparing");
+    expect(ORDER_NEXT.delivered).toBeUndefined();
+    expect(await orderAdvance(cfg, "t", "o1", "shipped", json({}, 200))).toEqual({ ok: true });
+    expect(await orderAdvance(cfg, "t", "o1", "shipped", json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await orderAdvance(cfg, "t", "o1", "delivered", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
   });
 });

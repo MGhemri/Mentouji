@@ -463,3 +463,34 @@ export const fetchStorePayments = async (
     return { state: "offline", methods: [] };
   }
 };
+
+export const ORDER_NEXT: Record<string, "preparing" | "shipped" | "delivered"> = {
+  paid_simulated: "preparing",
+  preparing: "shipped",
+  shipped: "delivered",
+};
+
+/** Fait avancer une commande (RPC order_set_status : droit store.manage et transitions vérifiés par la base). */
+export const orderAdvance = async (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  to: "preparing" | "shipped" | "delivered",
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true } | { ok: false; reason: "auth" | "refused" | "offline" }> => {
+  try {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/order_set_status`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({
+        p_order: orderId,
+        p_to: to,
+        p_reason: "mise à jour par le vendeur (mobile)",
+      }),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+};
