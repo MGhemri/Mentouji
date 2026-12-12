@@ -1,4 +1,5 @@
 "use server";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { parseDinarToCentimes } from "@mentouji/domain";
 import { isLocale } from "@mentouji/i18n";
@@ -74,4 +75,61 @@ export const saveProductStep = async (formData: FormData) => {
   });
   if (error) redirect(`${here}&erreur=1`);
   redirect(`${base}?etape=${Math.min(idx + 2, PSTEPS.length)}`);
+};
+
+const PHOTO_MIMES = ["image/jpeg", "image/png", "image/webp"];
+const PHOTO_KINDS = ["main", "label", "extra"];
+
+/** Ajout d'une photo : enregistrement d'abord (la politique de stockage le vérifie), puis envoi dans le bucket des produits. */
+export const uploadProductPhoto = async (formData: FormData) => {
+  const locale = String(formData.get("locale"));
+  if (!isLocale(locale)) redirect("/fr/connexion");
+  const product = String(formData.get("product"));
+  if (!UUID.test(product)) redirect(`/${locale}/vendeur/produits`);
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  const back = `/${locale}/vendeur/produits/${product}/fiche?etape=1`;
+  const file = formData.get("file");
+  const kind = String(formData.get("kind"));
+  if (
+    !(file instanceof File) ||
+    file.size === 0 ||
+    !PHOTO_MIMES.includes(file.type) ||
+    !PHOTO_KINDS.includes(kind)
+  )
+    redirect(`${back}&erreur=1`);
+  const id = randomUUID();
+  const reg = await client.rpc("product_photo_register", {
+    p_product: product,
+    p_id: id,
+    p_kind: kind,
+    p_mime: file.type,
+    p_size: file.size,
+  });
+  if (reg.error) redirect(`${back}&erreur=1`);
+  const up = await client.storage
+    .from("produits")
+    .upload(`${product}/${id}`, new Uint8Array(await file.arrayBuffer()), {
+      contentType: file.type,
+    });
+  if (up.error) {
+    await client.rpc("product_photo_remove", { p_photo: id });
+    redirect(`${back}&erreur=1`);
+  }
+  redirect(back);
+};
+
+export const removeProductPhoto = async (formData: FormData) => {
+  const locale = String(formData.get("locale"));
+  if (!isLocale(locale)) redirect("/fr/connexion");
+  const product = String(formData.get("product"));
+  const photo = String(formData.get("photo"));
+  if (!UUID.test(product) || !UUID.test(photo)) redirect(`/${locale}/vendeur/produits`);
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  await client.storage.from("produits").remove([`${product}/${photo}`]);
+  await client.rpc("product_photo_remove", { p_photo: photo });
+  redirect(`/${locale}/vendeur/produits/${product}/fiche?etape=1`);
 };

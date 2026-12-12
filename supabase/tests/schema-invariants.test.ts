@@ -68,6 +68,7 @@ describe("invariants du schéma", () => {
     expect(rows.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
       "categories:SELECT",
       "product_details:SELECT",
+      "product_photos:SELECT",
       "products:SELECT",
       "skus:SELECT",
       "store_profiles:SELECT",

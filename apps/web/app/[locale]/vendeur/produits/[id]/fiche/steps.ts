@@ -6,6 +6,7 @@ export type PField = {
   options?: readonly string[];
 };
 export const PSTEPS = [
+  { id: "photos", fields: [] },
   {
     id: "identite",
     fields: [

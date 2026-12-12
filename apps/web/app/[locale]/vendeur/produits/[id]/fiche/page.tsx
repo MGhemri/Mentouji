@@ -4,7 +4,7 @@ import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
-import { saveProductStep } from "./actions";
+import { removeProductPhoto, saveProductStep, uploadProductPhoto } from "./actions";
 import { PSTEPS } from "./steps";
 
 // Fiche produit en volets : brouillon enregistré à chaque étape ; origine, savoir-faire et saison reprennent la boutique si laissés vides.
@@ -55,6 +55,13 @@ export default async function FicheProduit({
         .select("sku_id,lot_code,quantity_on_hand,best_before")
         .in("sku_id", skuIds)
     : { data: [] };
+  const { data: photos } = await client
+    .from("product_photos")
+    .select("id,kind,storage_path")
+    .eq("product_id", id)
+    .order("position");
+  const { data: photosOk } = await client.rpc("product_photos_ok", { p_product: id });
+  const baseUrl = readPublicEnv()?.url ?? "";
   const done: string[] = d?.steps_done ?? [];
   const row = d as Record<string, unknown> | null;
   const value = (name: string): string => {
@@ -71,6 +78,7 @@ export default async function FicheProduit({
   const editable = product.status === "draft" || product.status === "rejected";
   const missing = [
     ...((skus ?? []).length === 0 ? [t(locale, "fiche.missing.sku")] : []),
+    ...(photosOk === true ? [] : [t(locale, "fiche.missing.photos")]),
     ...(!done.includes("identite") ? [t(locale, "fiche.missing.identite")] : []),
   ];
   return (
@@ -111,7 +119,65 @@ export default async function FicheProduit({
       {sp.erreur && <p role="alert">{t(locale, "fiche.error")}</p>}
       <h2>{t(locale, `fiche.step.${step.id}` as never)}</h2>
       <p>{t(locale, `fiche.help.${step.id}` as never)}</p>
-      {step.id === "identite" && <p>{t(locale, "shop.photos.soon")}</p>}
+      {step.id === "photos" && (
+        <>
+          <ul
+            data-testid="fiche-photos"
+            style={{
+              display: "flex",
+              gap: "var(--space-2)",
+              flexWrap: "wrap",
+              listStyle: "none",
+              padding: 0,
+            }}
+          >
+            {(photos ?? []).map((ph) => (
+              <li key={ph.id}>
+                <img
+                  src={`${baseUrl}/storage/v1/object/public/produits/${ph.storage_path}`}
+                  alt={t(locale, `fiche.photo.${ph.kind}` as never)}
+                  width={120}
+                  height={120}
+                  style={{ objectFit: "cover" }}
+                />
+                <br />
+                {t(locale, `fiche.photo.${ph.kind}` as never)}
+                <form action={removeProductPhoto}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="product" value={id} />
+                  <input type="hidden" name="photo" value={ph.id} />
+                  <button type="submit">{t(locale, "fiche.photo.remove")}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <p>{photosOk === true ? t(locale, "fiche.photo.ok") : t(locale, "fiche.photo.rule")}</p>
+          {(["main", "label", "extra"] as const).map((k) => (
+            <form
+              key={k}
+              action={uploadProductPhoto}
+              encType="multipart/form-data"
+              style={{ display: "grid", gap: "var(--space-2)" }}
+            >
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="product" value={id} />
+              <input type="hidden" name="kind" value={k} />
+              <label>
+                {t(locale, `fiche.photo.add.${k}` as never)}
+                <input
+                  type="file"
+                  name="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  required
+                />
+              </label>
+              <small>{t(locale, `fiche.photo.hint.${k}` as never)}</small>
+              <button type="submit">{t(locale, "fiche.photo.send")}</button>
+            </form>
+          ))}
+        </>
+      )}
       {step.id === "formats" && (
         <>
           <ul data-testid="fiche-skus">
