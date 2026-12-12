@@ -3,7 +3,8 @@ import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
-import { adjustStock, saveRules, saveSku, submitProduct } from "./actions";
+import { adjustStock, savePayment, saveRules, saveSku, submitProduct } from "./actions";
+import { PaymentChoices, toChoices } from "../../payment-choices";
 
 // Fiche produit vendeur : SKU et stocks tels que la RLS les expose à ce compte (store.read / store.manage).
 export const dynamic = "force-dynamic";
@@ -41,6 +42,18 @@ export default async function VendeurProduit({
         .select("sku_id,lot_code,quantity_on_hand,best_before")
         .in("sku_id", skuIds)
     : { data: [] };
+  const { data: payRows } = await client
+    .from("product_payment_methods")
+    .select("method,enabled")
+    .eq("product_id", id);
+  const { data: storeRows } = await client
+    .from("store_payment_methods")
+    .select("method,enabled,store_id")
+    .eq(
+      "store_id",
+      (await client.from("products").select("store_id").eq("id", id).maybeSingle()).data
+        ?.store_id ?? "",
+    );
   const editable = product.status === "draft" || product.status === "rejected";
   const name = locale === "ar" && product.name_ar ? product.name_ar : product.name_fr;
   const hidden = (
@@ -57,6 +70,21 @@ export default async function VendeurProduit({
         {product.moderation_reason ? ` — ${product.moderation_reason}` : ""}
       </p>
       {erreur && <p role="alert">{t(locale, "seller.products.error")}</p>}
+      <h2>{t(locale, "sellerpay.choices")}</h2>
+      <form
+        action={savePayment}
+        data-testid="product-payment"
+        style={{ display: "grid", gap: "var(--space-3)" }}
+      >
+        {hidden}
+        <PaymentChoices
+          locale={locale}
+          value={toChoices((payRows ?? []).length > 0 ? (payRows ?? []) : (storeRows ?? []))}
+          useStoreOption
+          useStore={(payRows ?? []).length === 0}
+        />
+        <button type="submit">{t(locale, "sellerpay.save")}</button>
+      </form>
       <h2>{t(locale, "seller.product.skus")}</h2>
       {(skus ?? []).length === 0 && <p>{t(locale, "seller.product.noSku")}</p>}
       <ul data-testid="seller-skus">

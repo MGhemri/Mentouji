@@ -84,7 +84,7 @@ describe("modes de paiement", () => {
     await act(w.u.sellerA, "select store_payment_method_set($1,'baridimob',true)", [w.s.a1]);
     const o = await checkout("cod");
     expect(await statusOf(o)).toBe("paid_simulated");
-    await act(w.u.sellerA, "select product_payment_method_set($1,'transfer',true)", [product]);
+    await act(w.u.sellerA, "select product_payment_method_set($1,'card_cib',true)", [product]);
     expect(await tryCheckout("cod")).toMatch(/non proposé/);
     expect(
       await errorOf(

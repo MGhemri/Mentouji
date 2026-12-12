@@ -4,6 +4,7 @@ import { parseDinarToCentimes } from "@mentouji/domain";
 import { isLocale } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
+import { readChoices } from "../../payment-choices";
 
 const open = async (formData: FormData) => {
   const locale = String(formData.get("locale"));
@@ -99,6 +100,20 @@ export const saveRules = async (formData: FormData) => {
     p_moq: moq,
     p_pack: pack,
     p_tiers: tiers,
+  });
+  redirect(error ? `${back}?erreur=1` : back);
+};
+
+/** Modes de paiement du produit : modifiables à tout moment, quel que soit le statut du produit. */
+export const savePayment = async (formData: FormData) => {
+  const { client, back, product } = await open(formData);
+  const c = readChoices(formData);
+  const { error } = await client.rpc("product_payment_choices_set", {
+    p_product: product,
+    p_use_store: c.useStore,
+    p_cod: c.cod,
+    p_card: c.card,
+    p_baridimob: c.baridimob,
   });
   redirect(error ? `${back}?erreur=1` : back);
 };

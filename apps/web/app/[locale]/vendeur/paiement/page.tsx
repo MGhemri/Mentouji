@@ -2,11 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
-import { setDeposit, setMethod, setPerishable } from "./actions";
+import { setDeposit, setPerishable, setProductChoices, setStoreChoices } from "./actions";
+import { PaymentChoices, toChoices } from "../payment-choices";
 
 // Paiement côté vendeur : modes de la boutique, acompte, produits périssables. Les droits sont vérifiés par la base (store.manage).
 export const dynamic = "force-dynamic";
-const METHODS = ["cod", "card_cib", "card_edahabia", "baridimob", "transfer"] as const;
 
 export default async function VendeurPaiement({
   params,
@@ -53,6 +53,13 @@ export default async function VendeurPaiement({
         .in("store_id", storeIds)
         .order("created_at")
     : { data: [] };
+  const productIds = (products ?? []).map((p) => p.id);
+  const { data: productMethods } = productIds.length
+    ? await client
+        .from("product_payment_methods")
+        .select("product_id,method,enabled")
+        .in("product_id", productIds)
+    : { data: [] };
   const hidden = <input type="hidden" name="locale" value={locale} />;
   return (
     <main style={{ maxInlineSize: "46rem" }}>
@@ -62,23 +69,15 @@ export default async function VendeurPaiement({
       {(stores ?? []).map((s) => (
         <section key={s.id} data-testid="seller-payment">
           <h2>{s.name}</h2>
-          {METHODS.map((m) => {
-            const on = (methods ?? []).some(
-              (x) => x.store_id === s.id && x.method === m && x.enabled,
-            );
-            return (
-              <form key={m} action={setMethod}>
-                {hidden}
-                <input type="hidden" name="store" value={s.id} />
-                <input type="hidden" name="method" value={m} />
-                <label>
-                  <input type="checkbox" name="enabled" defaultChecked={on} />{" "}
-                  {t(locale, `pay.method.${m}` as never)}
-                </label>
-                <button type="submit">{t(locale, "sellerpay.save")}</button>
-              </form>
-            );
-          })}
+          <form action={setStoreChoices} data-testid="store-choices">
+            {hidden}
+            <input type="hidden" name="store" value={s.id} />
+            <PaymentChoices
+              locale={locale}
+              value={toChoices((methods ?? []).filter((x) => x.store_id === s.id))}
+            />
+            <button type="submit">{t(locale, "sellerpay.save")}</button>
+          </form>
           <form action={setDeposit}>
             {hidden}
             <input type="hidden" name="store" value={s.id} />
@@ -109,6 +108,22 @@ export default async function VendeurPaiement({
                       <input type="checkbox" name="perishable" defaultChecked={p.perishable} />{" "}
                       {p.name_fr} — {t(locale, "sellerpay.perishable")}
                     </label>
+                    <button type="submit">{t(locale, "sellerpay.save")}</button>
+                  </form>
+                  <form action={setProductChoices}>
+                    {hidden}
+                    <input type="hidden" name="product" value={p.id} />
+                    {(() => {
+                      const mine = (productMethods ?? []).filter((x) => x.product_id === p.id);
+                      return (
+                        <PaymentChoices
+                          locale={locale}
+                          value={toChoices(mine)}
+                          useStoreOption
+                          useStore={mine.length === 0}
+                        />
+                      );
+                    })()}
                     <button type="submit">{t(locale, "sellerpay.save")}</button>
                   </form>
                 </li>

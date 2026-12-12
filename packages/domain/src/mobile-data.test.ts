@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   cartSetItem,
+  choicesFromRows,
+  fetchPaymentSettings,
+  fetchStorePayments,
+  productPaymentChoicesSet,
   fetchProducts,
   orderAdvance,
   orderCancel,
@@ -102,5 +106,81 @@ describe("accès données mobiles", () => {
       ok: false,
       reason: "refused",
     });
+  });
+
+  it("les choix de paiement : carte CIB/Edahabia = une case, virement ignoré", async () => {
+    expect(
+      choicesFromRows([
+        { method: "cod", enabled: true },
+        { method: "card_cib", enabled: true },
+        { method: "card_edahabia", enabled: true },
+        { method: "transfer", enabled: true },
+      ]),
+    ).toEqual({ cod: true, card: true, baridimob: false });
+    expect(
+      choicesFromRows([
+        { method: "card_cib", enabled: true },
+        { method: "card_edahabia", enabled: false },
+      ]).card,
+    ).toBe(false);
+  });
+
+  it("lit les réglages de paiement par boutique et par produit, et relaie le refus de la base", async () => {
+    const sid = "11111111-1111-1111-1111-111111111111";
+    let n = 0;
+    const f = (async () => {
+      n++;
+      return new Response(
+        JSON.stringify(
+          n === 1
+            ? [{ store_id: sid, method: "cod", enabled: true }]
+            : [{ product_id: "p1", method: "baridimob", enabled: true }],
+        ),
+      );
+    }) as unknown as typeof fetch;
+    const r = await fetchPaymentSettings(cfg, "t", [sid], f);
+    expect(r.state).toBe("ready");
+    expect(r.store[sid]).toEqual({ cod: true, card: false, baridimob: false });
+    expect(r.product.p1).toEqual({ cod: false, card: false, baridimob: true });
+    expect(
+      await productPaymentChoicesSet(
+        cfg,
+        "t",
+        "p1",
+        false,
+        { cod: false, card: false, baridimob: false },
+        json({}, 400),
+      ),
+    ).toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("le badge de paiement suit le choix du produit, sinon la boutique, sans doublon ni virement", async () => {
+    const sid = "11111111-1111-1111-1111-111111111111";
+    const rows = (own: unknown[], store: unknown[]) => {
+      let n = 0;
+      return (async () =>
+        new Response(JSON.stringify(n++ === 0 ? own : store))) as unknown as typeof fetch;
+    };
+    const store = [
+      { method: "cod", enabled: true },
+      { method: "card_cib", enabled: true },
+      { method: "card_edahabia", enabled: true },
+      { method: "transfer", enabled: true },
+    ];
+    expect((await fetchStorePayments(cfg, "t", sid, rows([], store), sid)).methods.sort()).toEqual([
+      "card_cib",
+      "cod",
+    ]);
+    expect(
+      (
+        await fetchStorePayments(
+          cfg,
+          "t",
+          sid,
+          rows([{ method: "baridimob", enabled: true }], store),
+          sid,
+        )
+      ).methods,
+    ).toEqual(["baridimob"]);
   });
 });

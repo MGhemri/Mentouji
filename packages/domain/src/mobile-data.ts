@@ -442,27 +442,48 @@ export const fetchMyInvoices = async (
 export type StorePayments =
   { state: "ready"; methods: string[] } | { state: "error" | "offline" | "auth"; methods: [] };
 
-/** Modes de paiement activés par la boutique (lecture réservée aux comptes connectés : la base applique la règle). */
+/** Modes de paiement proposés pour un produit : son choix propre s'il en a un, sinon ceux de la boutique (lecture réservée aux comptes connectés). */
 export const fetchStorePayments = async (
   cfg: Cfg,
   token: string,
   storeId: string,
   fetchImpl: typeof fetch = fetch,
+  productId?: string,
 ): Promise<StorePayments> => {
   if (!/^[0-9a-f-]{36}$/.test(storeId)) return { state: "error", methods: [] };
+  const get = async (path: string) => {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/${path}`, {
+      headers: headers(cfg, token),
+    });
+    if (res.status === 401 || res.status === 403) return "auth" as const;
+    if (!res.ok) return "error" as const;
+    return (await res.json()) as { method: string; enabled: boolean }[];
+  };
   try {
-    const res = await fetchImpl(
-      `${base(cfg.url)}/rest/v1/store_payment_methods?select=method&enabled=eq.true&store_id=eq.${storeId}`,
-      { headers: headers(cfg, token) },
-    );
-    if (res.status === 401 || res.status === 403) return { state: "auth", methods: [] };
-    if (!res.ok) return { state: "error", methods: [] };
-    const rows = (await res.json()) as { method: string }[];
-    return { state: "ready", methods: rows.map((r) => r.method) };
+    if (productId && /^[0-9a-f-]{36}$/.test(productId)) {
+      const own = await get(
+        `product_payment_methods?select=method,enabled&product_id=eq.${productId}`,
+      );
+      if (own === "auth") return { state: "auth", methods: [] };
+      if (own !== "error" && own.length > 0) return { state: "ready", methods: payMethods(own) };
+    }
+    const rows = await get(`store_payment_methods?select=method,enabled&store_id=eq.${storeId}`);
+    if (rows === "auth") return { state: "auth", methods: [] };
+    if (rows === "error") return { state: "error", methods: [] };
+    return { state: "ready", methods: payMethods(rows) };
   } catch {
     return { state: "offline", methods: [] };
   }
 };
+
+/** Modes affichés à l'acheteur : actifs seulement, carte CIB/Edahabia en une seule entrée (« card_cib »), jamais le virement. */
+const payMethods = (rows: { method: string; enabled: boolean }[]): string[] => [
+  ...new Set(
+    rows
+      .filter((r) => r.enabled && r.method !== "transfer")
+      .map((r) => (r.method === "card_edahabia" ? "card_cib" : r.method)),
+  ),
+];
 
 export const ORDER_NEXT: Record<string, "preparing" | "shipped" | "delivered"> = {
   paid_simulated: "preparing",
@@ -538,5 +559,102 @@ export const orderCancel = (
     token,
     "order_cancel",
     { p_order: orderId, p_reason: reason.trim() || "annulation depuis le mobile" },
+    fetchImpl,
+  );
+
+export type PayChoices = { cod: boolean; card: boolean; baridimob: boolean };
+/** Trois choix de paiement du producteur : livraison, carte CIB/Edahabia (une case), BaridiMob. Le virement n'existe plus. */
+export const choicesFromRows = (rows: { method: string; enabled: boolean }[]): PayChoices => {
+  const on = (m: string) => rows.some((r) => r.method === m && r.enabled);
+  return {
+    cod: on("cod"),
+    card: on("card_cib") && on("card_edahabia"),
+    baridimob: on("baridimob"),
+  };
+};
+
+export type PaymentSettings = {
+  state: "ready" | "error" | "offline" | "forbidden";
+  store: Record<string, PayChoices>;
+  /** Produits ayant un choix propre ; les autres suivent leur boutique. */
+  product: Record<string, PayChoices>;
+};
+
+export const fetchPaymentSettings = async (
+  cfg: Cfg,
+  token: string,
+  storeIds: string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<PaymentSettings> => {
+  const ids = storeIds.filter((i) => /^[0-9a-f-]{36}$/.test(i));
+  const empty = { store: {}, product: {} };
+  if (ids.length === 0) return { state: "ready", ...empty };
+  try {
+    const [st, pr] = await Promise.all([
+      fetchImpl(
+        `${base(cfg.url)}/rest/v1/store_payment_methods?select=store_id,method,enabled&store_id=in.(${ids.join(",")})`,
+        { headers: headers(cfg, token) },
+      ),
+      fetchImpl(
+        `${base(cfg.url)}/rest/v1/product_payment_methods?select=product_id,method,enabled,products!inner(store_id)&products.store_id=in.(${ids.join(",")})`,
+        { headers: headers(cfg, token) },
+      ),
+    ]);
+    if ([st, pr].some((r) => r.status === 401 || r.status === 403))
+      return { state: "forbidden", ...empty };
+    if (!st.ok || !pr.ok) return { state: "error", ...empty };
+    const group = (rows: Record<string, unknown>[], key: string) => {
+      const by: Record<string, { method: string; enabled: boolean }[]> = {};
+      for (const r of rows) {
+        const k = String(r[key]);
+        (by[k] ??= []).push({ method: String(r.method), enabled: r.enabled === true });
+      }
+      return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, choicesFromRows(v)]));
+    };
+    return {
+      state: "ready",
+      store: group((await st.json()) as Record<string, unknown>[], "store_id"),
+      product: group((await pr.json()) as Record<string, unknown>[], "product_id"),
+    };
+  } catch {
+    return { state: "offline", ...empty };
+  }
+};
+
+export const storePaymentChoicesSet = (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  c: PayChoices,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "store_payment_choices_set",
+    { p_store: storeId, p_cod: c.cod, p_card: c.card, p_baridimob: c.baridimob },
+    fetchImpl,
+  );
+
+/** `useStore` = revenir aux modes de la boutique (supprime le choix propre du produit). */
+export const productPaymentChoicesSet = (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  useStore: boolean,
+  c: PayChoices,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "product_payment_choices_set",
+    {
+      p_product: productId,
+      p_use_store: useStore,
+      p_cod: c.cod,
+      p_card: c.card,
+      p_baridimob: c.baridimob,
+    },
     fetchImpl,
   );

@@ -31,7 +31,7 @@ export const ProductDetail = ({
     void (async () => {
       const tok = await getToken();
       if (!tok || !product.storeId) return;
-      const r = await fetchStorePayments(CFG!, tok, product.storeId);
+      const r = await fetchStorePayments(CFG!, tok, product.storeId, fetch, product.id);
       if (live && r.state === "ready") setMethods(r.methods);
     })();
     return () => {

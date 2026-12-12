@@ -4,6 +4,7 @@ import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { createProduct } from "./actions";
+import { PaymentChoices } from "../payment-choices";
 
 // Espace vendeur : les produits visibles et les boutiques proposées sont ceux que la RLS autorise à ce compte.
 export const dynamic = "force-dynamic";
@@ -81,6 +82,12 @@ export default async function VendeurProduits({
             {t(locale, "seller.products.nameAr")}
             <input name="name_ar" maxLength={120} dir="rtl" />
           </label>
+          <PaymentChoices
+            locale={locale}
+            value={{ cod: false, card: false, baridimob: false }}
+            useStoreOption
+            useStore
+          />
           <button type="submit">{t(locale, "seller.products.create")}</button>
         </form>
       )}

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isLocale } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
+import { readChoices } from "../payment-choices";
 
 /** Création de produit : droits (store.manage), organisation validée et catégorie active sont vérifiés par la RPC. */
 export const createProduct = async (formData: FormData) => {
@@ -17,7 +18,7 @@ export const createProduct = async (formData: FormData) => {
   const client = await serverSupabaseFromRequest();
   if (!guard(await resolveSession(client), { requireMfa: false }).allow)
     redirect(`/${locale}/connexion`);
-  const { error } = await client.rpc("product_create", {
+  const { data: pid, error } = await client.rpc("product_create", {
     p_store: store,
     p_category: category,
     p_name_fr: nameFr,
@@ -26,5 +27,18 @@ export const createProduct = async (formData: FormData) => {
     p_description_ar: null,
     p_origin: null,
   });
-  redirect(error ? `${back}?erreur=1` : back);
+  if (error || typeof pid !== "string") redirect(`${back}?erreur=1`);
+  // Modes de paiement du produit (sinon : ceux de la boutique) ; modifiables ensuite sur la fiche produit.
+  const c = readChoices(formData);
+  if (!c.useStore) {
+    const { error: payError } = await client.rpc("product_payment_choices_set", {
+      p_product: pid,
+      p_use_store: false,
+      p_cod: c.cod,
+      p_card: c.card,
+      p_baridimob: c.baridimob,
+    });
+    if (payError) redirect(`/${locale}/vendeur/produits/${pid}?erreur=1`);
+  }
+  redirect(back);
 };

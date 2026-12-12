@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Switch, TextInput, View } from "react-native";
 import {
   DEMO_PRO,
   DEMO_PRODUCTS,
   fetchMyInvoices,
+  fetchPaymentSettings,
+  productPaymentChoicesSet,
+  storePaymentChoicesSet,
+  type PayChoices,
+  type PaymentSettings,
   ORDER_NEXT,
   orderAdvance,
   orderCancel,
@@ -157,6 +162,68 @@ export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   );
 };
 
+const NONE: PayChoices = { cod: false, card: false, baridimob: false };
+
+/** Trois interrupteurs de paiement (livraison, carte CIB/Edahabia, BaridiMob) ; modifiables à tout moment. */
+const PayEditor = ({
+  locale,
+  initial,
+  canUseStore,
+  initialUseStore,
+  onSave,
+}: {
+  locale: Locale;
+  initial: PayChoices;
+  canUseStore: boolean;
+  initialUseStore: boolean;
+  onSave: (useStore: boolean, c: PayChoices) => Promise<boolean>;
+}) => {
+  const [c, setC] = useState(initial);
+  const [useStore, setUseStore] = useState(initialUseStore);
+  const [msg, setMsg] = useState<"ok" | "error" | null>(null);
+  const row = (label: string, value: boolean, set: (v: boolean) => void, off = false) => (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        minHeight: 44,
+      }}
+    >
+      <Txt locale={locale} size={14}>
+        {label}
+      </Txt>
+      <Switch accessibilityLabel={label} value={value} disabled={off} onValueChange={set} />
+    </View>
+  );
+  return (
+    <View style={{ gap: 4 }}>
+      {canUseStore ? row(t(locale, "sellerpay.usestore"), useStore, setUseStore) : null}
+      {row(t(locale, "pay.method.cod"), c.cod, (v) => setC({ ...c, cod: v }), useStore)}
+      {row(t(locale, "sellerpay.card"), c.card, (v) => setC({ ...c, card: v }), useStore)}
+      {row(
+        t(locale, "sellerpay.baridimob"),
+        c.baridimob,
+        (v) => setC({ ...c, baridimob: v }),
+        useStore,
+      )}
+      <Txt locale={locale} size={12} color="#596047">
+        {t(locale, "sellerpay.atleast")}
+      </Txt>
+      {msg === "error" ? (
+        <Txt locale={locale} color="#A64B25">
+          {t(locale, "sellerorders.error")}
+        </Txt>
+      ) : null}
+      <PrimaryButton
+        locale={locale}
+        label={t(locale, "sellerpay.save")}
+        onPress={() => void onSave(useStore, c).then((ok) => setMsg(ok ? "ok" : "error"))}
+      />
+    </View>
+  );
+};
+
 export const ProProducts = ({
   locale,
   auth,
@@ -171,19 +238,80 @@ export const ProProducts = ({
       ? fetchProducts(CFG!, { token: tok, storeIds: stores.map((s) => s.id), limit: 100 })
       : Promise.resolve({ state: "empty" as const, items: [] }),
   );
+  const [pay, setPay] = useState<PaymentSettings | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => {
+    if (!CFG || !auth.session || stores.length === 0) return;
+    void (async () => {
+      const tok = await auth.token();
+      if (tok)
+        setPay(
+          await fetchPaymentSettings(
+            CFG!,
+            tok,
+            stores.map((s) => s.id),
+          ),
+        );
+    })();
+  }, [auth.session, stores.length]);
+  const save = (run: (tok: string) => Promise<{ ok: boolean }>) => async () => {
+    const tok = await auth.token();
+    return tok ? (await run(tok)).ok : false;
+  };
   return (
-    <Frame locale={locale} title={t(locale, "pro.products.title")} state={l.state} retry={l.retry}>
-      {l.items.map((p) => (
-        <ListRow
-          key={p.id}
-          locale={locale}
-          icon="box"
-          title={locale === "ar" && p.name_ar ? p.name_ar : p.name_fr}
-          subtitle={p.origin ?? undefined}
-          trailing={p.priceCents == null ? undefined : money(locale, p.priceCents)}
-        />
-      ))}
-    </Frame>
+    <View style={{ gap: 16 }}>
+      {pay?.state === "ready"
+        ? stores.map((st) => (
+            <View key={st.id} style={{ gap: 8 }}>
+              <Txt locale={locale} size={16} bold serif>
+                {`${t(locale, "sellerpay.choices")} — ${st.name}`}
+              </Txt>
+              <Card>
+                <PayEditor
+                  locale={locale}
+                  initial={pay.store[st.id] ?? NONE}
+                  canUseStore={false}
+                  initialUseStore={false}
+                  onSave={(_u, c) => save((tok) => storePaymentChoicesSet(CFG!, tok, st.id, c))()}
+                />
+              </Card>
+            </View>
+          ))
+        : null}
+      <Frame
+        locale={locale}
+        title={t(locale, "pro.products.title")}
+        state={l.state}
+        retry={l.retry}
+      >
+        {l.items.map((p) => {
+          const own = pay?.product[p.id];
+          return (
+            <View key={p.id} style={{ gap: 8 }}>
+              <ListRow
+                locale={locale}
+                icon="box"
+                title={locale === "ar" && p.name_ar ? p.name_ar : p.name_fr}
+                subtitle={p.origin ?? undefined}
+                trailing={p.priceCents == null ? undefined : money(locale, p.priceCents)}
+                onPress={() => setOpen(open === p.id ? null : p.id)}
+              />
+              {open === p.id && pay?.state === "ready" ? (
+                <PayEditor
+                  locale={locale}
+                  initial={own ?? pay.store[p.storeId ?? ""] ?? NONE}
+                  canUseStore
+                  initialUseStore={!own}
+                  onSave={(u, c) =>
+                    save((tok) => productPaymentChoicesSet(CFG!, tok, p.id, u, c))()
+                  }
+                />
+              ) : null}
+            </View>
+          );
+        })}
+      </Frame>
+    </View>
   );
 };
 
