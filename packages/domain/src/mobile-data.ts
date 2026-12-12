@@ -1,0 +1,803 @@
+/**
+ * Données des écrans mobiles (accueil public, Business, tableau de bord Pro) : lecture via la clé publique et le jeton de
+ * l'utilisateur ; les droits sont ceux de la RLS. Aucune règle métier ici. Les jeux « démo » ne servent que lorsque
+ * l'application n'a pas de serveur configuré : ils sont fictifs et toujours signalés comme tels à l'écran.
+ */
+type Cfg = { url: string; anonKey: string };
+const base = (url: string) => url.replace(/\/$/, "");
+const headers = (cfg: Cfg, token?: string) => ({
+  apikey: cfg.anonKey,
+  accept: "application/json",
+  ...(token ? { authorization: `Bearer ${token}` } : {}),
+});
+
+export type ProductSummary = {
+  id: string;
+  name_fr: string;
+  name_ar: string | null;
+  origin: string | null;
+  skuId: string | null;
+  priceCents: number | null;
+  unit: string | null;
+  storeId?: string | null;
+  perishable?: boolean;
+};
+export type ProductsResult =
+  { state: "ready"; items: ProductSummary[] } | { state: "empty" | "error" | "offline"; items: [] };
+
+const clean = (s: string) =>
+  s
+    .replace(/[\\%_,()*]/g, " ")
+    .trim()
+    .slice(0, 60);
+
+/** Produits visibles (RLS : actifs seulement pour un anonyme) avec leur premier SKU et son prix. */
+export const fetchProducts = async (
+  cfg: Cfg,
+  opts: {
+    query?: string;
+    origin?: string;
+    token?: string;
+    limit?: number;
+    storeIds?: string[];
+  } = {},
+  fetchImpl: typeof fetch = fetch,
+): Promise<ProductsResult> => {
+  const params = new URLSearchParams({
+    select: "id,name_fr,name_ar,origin,store_id,perishable,skus(id,price_cents,unit)",
+    order: "name_fr.asc",
+    limit: String(opts.limit ?? 20),
+  });
+  const q = opts.query ? clean(opts.query) : "";
+  if (q) params.set("or", `(name_fr.ilike.*${q}*,name_ar.ilike.*${q}*)`);
+  const origin = opts.origin ? clean(opts.origin) : "";
+  if (origin) params.set("origin", `ilike.*${origin}*`);
+  if (opts.storeIds)
+    params.set(
+      "store_id",
+      `in.(${opts.storeIds.filter((i) => /^[0-9a-f-]{36}$/.test(i)).join(",")})`,
+    );
+  let res: Response;
+  try {
+    res = await fetchImpl(`${base(cfg.url)}/rest/v1/products?${params}`, {
+      headers: headers(cfg, opts.token),
+    });
+  } catch {
+    return { state: "offline", items: [] };
+  }
+  if (!res.ok) return { state: "error", items: [] };
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { state: "error", items: [] };
+  }
+  if (!Array.isArray(body)) return { state: "error", items: [] };
+  const items: ProductSummary[] = [];
+  for (const r of body as Row[]) {
+    if (typeof r.id !== "string" || typeof r.name_fr !== "string") continue;
+    const skus = Array.isArray(r.skus) ? (r.skus as Row[]) : [];
+    const sku = skus.find((s) => typeof s.id === "string");
+    items.push({
+      id: r.id,
+      name_fr: r.name_fr,
+      name_ar: typeof r.name_ar === "string" ? r.name_ar : null,
+      origin: typeof r.origin === "string" ? r.origin : null,
+      skuId: sku ? (sku.id as string) : null,
+      priceCents: sku && sku.price_cents != null ? Number(sku.price_cents) : null,
+      unit: sku && typeof sku.unit === "string" ? sku.unit : null,
+      storeId: typeof r.store_id === "string" ? r.store_id : null,
+      perishable: r.perishable === true,
+    });
+  }
+  return items.length === 0 ? { state: "empty", items: [] } : { state: "ready", items };
+};
+
+export type CartResult = { ok: true } | { ok: false; reason: "auth" | "refused" | "offline" };
+
+/** Ajoute un SKU au panier (RPC cart_set_item : la base applique audience, stock et mono-boutique). */
+export const cartSetItem = async (
+  cfg: Cfg,
+  token: string,
+  skuId: string,
+  quantity: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CartResult> => {
+  let res: Response;
+  try {
+    res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/cart_set_item`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({ p_sku: skuId, p_quantity: quantity }),
+    });
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+  if (res.ok) return { ok: true };
+  return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
+};
+
+export type CartLine = { skuId: string; quantity: number; name: string; priceCents: number };
+export type CartLinesResult =
+  | { state: "ready"; items: CartLine[] }
+  | { state: "empty" | "error" | "offline" | "forbidden"; items: [] };
+
+type Row = Record<string, unknown> & {
+  skus?: { price_cents?: number; products?: { name_fr?: string; perishable?: boolean } };
+};
+
+export const fetchCart = async (
+  cfg: Cfg,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CartLinesResult> => {
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/cart_items?select=sku_id,quantity,skus(price_cents,products(name_fr))`,
+      { headers: headers(cfg, token) },
+    );
+  } catch {
+    return { state: "offline", items: [] };
+  }
+  if (res.status === 401 || res.status === 403) return { state: "forbidden", items: [] };
+  if (!res.ok) return { state: "error", items: [] };
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { state: "error", items: [] };
+  }
+  if (!Array.isArray(body)) return { state: "error", items: [] };
+  const items = (body as Row[]).map((r) => ({
+    skuId: String(r.sku_id),
+    quantity: Number(r.quantity),
+    name: String(r.skus?.products?.name_fr ?? ""),
+    priceCents: Number(r.skus?.price_cents ?? 0),
+  }));
+  return items.length === 0 ? { state: "empty", items: [] } : { state: "ready", items };
+};
+
+/** Seuil d'alerte de stock affiché au vendeur (aide visuelle, pas une règle commerciale). */
+export const LOW_STOCK_THRESHOLD = 5;
+export const TO_PREPARE_STATUSES = ["paid_simulated", "preparing"] as const;
+
+export type ProDashboard = {
+  ordersTotal: number;
+  deliveredCents: number;
+  toPrepare: { id: string; totalCents: number; createdAt: string; status: string }[];
+  lowStock: { skuId: string; name: string; quantity: number; perishable: boolean }[];
+  /** Commandes en attente de paiement/preuve (délai de preuve géré par le serveur). */
+  awaitingPayment: number;
+  /** Commandes refusées à la livraison (paiement à la livraison). */
+  refused: number;
+  /** Dernière facture Mentouji émise à la boutique, si le compte peut la lire. */
+  invoice: { number: string; totalCents: number; status: string; dueAt: string } | null;
+};
+export type ProDashboardResult =
+  { state: "ready"; data: ProDashboard } | { state: "error" | "offline" | "forbidden"; data: null };
+
+/** Tableau de bord du vendeur : commandes de SES boutiques et stocks bas (la RLS borne tout au périmètre du compte). */
+export const fetchProDashboard = async (
+  cfg: Cfg,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ProDashboardResult> => {
+  const get = async (path: string, extra: Record<string, string> = {}) => {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/${path}`, {
+      headers: { ...headers(cfg, token), ...extra },
+    });
+    return res;
+  };
+  try {
+    const [orders, lots] = await Promise.all([
+      get("orders?select=id,status,total_cents,created_at&order=created_at.desc&limit=200"),
+      get("stock_lots?select=sku_id,quantity_on_hand,skus(products(name_fr,perishable))&limit=500"),
+    ]);
+    if ([orders, lots].some((r) => r.status === 401 || r.status === 403))
+      return { state: "forbidden", data: null };
+    if (!orders.ok || !lots.ok) return { state: "error", data: null };
+    const inv = await fetchMyInvoices(cfg, token, fetchImpl);
+    const first = inv.items[0];
+    const lastInvoice = first
+      ? {
+          number: first.number,
+          totalCents: Number(first.total_cents),
+          status: first.status,
+          dueAt: first.due_at,
+        }
+      : null;
+    const o = (await orders.json()) as Row[];
+    const l = (await lots.json()) as Row[];
+    const bySku = new Map<string, { name: string; quantity: number; perishable: boolean }>();
+    for (const row of l) {
+      const id = String(row.sku_id);
+      const cur = bySku.get(id) ?? {
+        name: String(row.skus?.products?.name_fr ?? ""),
+        quantity: 0,
+        perishable: row.skus?.products?.perishable === true,
+      };
+      cur.quantity += Number(row.quantity_on_hand);
+      bySku.set(id, cur);
+    }
+    return {
+      state: "ready",
+      data: {
+        ordersTotal: o.length,
+        deliveredCents: o
+          .filter((r) => r.status === "delivered")
+          .reduce((sum, r) => sum + Number(r.total_cents), 0),
+        toPrepare: o
+          .filter((r) => (TO_PREPARE_STATUSES as readonly string[]).includes(String(r.status)))
+          .map((r) => ({
+            id: String(r.id),
+            totalCents: Number(r.total_cents),
+            createdAt: String(r.created_at),
+            status: String(r.status),
+          })),
+        lowStock: [...bySku.entries()]
+          .filter(([, v]) => v.quantity <= LOW_STOCK_THRESHOLD)
+          .map(([skuId, v]) => ({
+            skuId,
+            name: v.name,
+            quantity: v.quantity,
+            perishable: v.perishable,
+          })),
+        awaitingPayment: o.filter((r) => r.status === "awaiting_payment").length,
+        refused: o.filter((r) => r.status === "refused").length,
+        invoice: lastInvoice,
+      },
+    };
+  } catch {
+    return { state: "offline", data: null };
+  }
+};
+
+/** Wilayas proposées à la découverte : liste géographique, sans donnée commerciale ; le filtre porte sur l'origine déclarée du produit. */
+export const WILAYAS = [
+  { code: "15", name: "Tizi Ouzou", nameAr: "تيزي وزو", region: "Kabylie", regionAr: "القبائل" },
+  { code: "07", name: "Biskra", nameAr: "بسكرة", region: "Biskra", regionAr: "بسكرة" },
+  { code: "17", name: "Djelfa", nameAr: "الجلفة", region: "Djelfa", regionAr: "الجلفة" },
+  { code: "06", name: "Béjaïa", nameAr: "بجاية", region: "Béjaïa", regionAr: "بجاية" },
+  { code: "05", name: "Batna", nameAr: "باتنة", region: "Batna", regionAr: "باتنة" },
+] as const;
+
+/** Jeux fictifs de démonstration (aucun serveur configuré). Toujours accompagnés de la bannière « données fictives ». */
+export const DEMO_PRODUCTS: ProductSummary[] = [
+  {
+    id: "demo-1",
+    name_fr: "Huile d'olive vierge extra",
+    name_ar: "زيت زيتون بكر ممتاز",
+    origin: "Kabylie",
+    skuId: null,
+    priceCents: 145000,
+    unit: "1 L",
+  },
+  {
+    id: "demo-2",
+    name_fr: "Miel de montagne",
+    name_ar: "عسل الجبال",
+    origin: "Bouira",
+    skuId: null,
+    priceCents: 198000,
+    unit: "500 g",
+  },
+  {
+    id: "demo-3",
+    name_fr: "Dattes Deglet Nour",
+    name_ar: "دقلة نور",
+    origin: "Biskra",
+    skuId: null,
+    priceCents: 98000,
+    unit: "1 kg",
+  },
+  {
+    id: "demo-4",
+    name_fr: "Pot en céramique kabyle",
+    name_ar: "إناء فخاري قبائلي",
+    origin: "Kabylie",
+    skuId: null,
+    priceCents: 320000,
+    unit: "pièce",
+  },
+];
+export const DEMO_PRO: ProDashboard = {
+  ordersTotal: 42,
+  deliveredCents: 8475000,
+  toPrepare: [
+    {
+      id: "MTJ-000582",
+      totalCents: 497000,
+      createdAt: "2026-01-15T10:14:00Z",
+      status: "paid_simulated",
+    },
+    {
+      id: "MTJ-000581",
+      totalCents: 198000,
+      createdAt: "2026-01-15T09:02:00Z",
+      status: "paid_simulated",
+    },
+  ],
+  lowStock: [{ skuId: "demo-s1", name: "Miel de montagne", quantity: 3, perishable: false }],
+  awaitingPayment: 2,
+  refused: 1,
+  invoice: {
+    number: "FACT-DEMO",
+    totalCents: 678000,
+    status: "issued",
+    dueAt: "2026-02-15T00:00:00Z",
+  },
+};
+
+export type StoreSummary = { id: string; name: string };
+/** Boutiques publiques (actives, organisation validée : RLS) : « producteurs partenaires » de l'accueil Business. */
+export const fetchStores = async (
+  cfg: Cfg,
+  fetchImpl: typeof fetch = fetch,
+  limit = 6,
+): Promise<{ state: "ready" | "empty" | "error" | "offline"; items: StoreSummary[] }> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/stores?select=id,name&order=name.asc&limit=${limit}`,
+      {
+        headers: headers(cfg),
+      },
+    );
+    if (!res.ok) return { state: "error", items: [] };
+    const body = (await res.json()) as unknown;
+    const items = Array.isArray(body)
+      ? (body as Row[])
+          .filter((r) => typeof r.id === "string" && typeof r.name === "string")
+          .map((r) => ({ id: r.id as string, name: r.name as string }))
+      : [];
+    return { state: items.length ? "ready" : "empty", items };
+  } catch {
+    return { state: "offline", items: [] };
+  }
+};
+
+export const DEMO_STORES: StoreSummary[] = [
+  { id: "demo-s1", name: "Coopérative Olea Kabylie" },
+  { id: "demo-s2", name: "Terroirs du Chélif" },
+];
+
+/** Rôles du compte (RLS : les siens) : sert uniquement à afficher le sélecteur d'espace ; le serveur reste la barrière. */
+export const fetchMyRoles = async (
+  cfg: Cfg,
+  token: string,
+  userId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<string[]> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/role_assignments?select=role&revoked_at=is.null&user_id=eq.${encodeURIComponent(userId)}`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return [];
+    const body = (await res.json()) as unknown;
+    return Array.isArray(body) ? (body as { role?: unknown }[]).map((r) => String(r.role)) : [];
+  } catch {
+    return [];
+  }
+};
+
+export type MyStore = { id: string; name: string };
+/** Boutiques de mon organisation vendeur (rôle SELLER d'organisation) : sert à cadrer « mes produits » et le nom affiché. */
+export const fetchMyStores = async (
+  cfg: Cfg,
+  token: string,
+  userId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<MyStore[]> => {
+  try {
+    const r1 = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/role_assignments?select=scope_id&role=eq.SELLER&scope_type=eq.organization&revoked_at=is.null&user_id=eq.${encodeURIComponent(userId)}`,
+      { headers: headers(cfg, token) },
+    );
+    if (!r1.ok) return [];
+    const orgs = ((await r1.json()) as { scope_id?: unknown }[])
+      .map((r) => String(r.scope_id))
+      .filter((i) => /^[0-9a-f-]{36}$/.test(i));
+    if (orgs.length === 0) return [];
+    const r2 = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/stores?select=id,name&organization_id=in.(${orgs.join(",")})`,
+      { headers: headers(cfg, token) },
+    );
+    if (!r2.ok) return [];
+    return ((await r2.json()) as MyStore[]).filter((s) => typeof s.id === "string");
+  } catch {
+    return [];
+  }
+};
+
+export type InvoiceRow = {
+  id: string;
+  number: string;
+  total_cents: number | string;
+  status: string;
+  due_at: string;
+};
+export const fetchMyInvoices = async (
+  cfg: Cfg,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{
+  state: "ready" | "empty" | "error" | "offline" | "forbidden";
+  items: InvoiceRow[];
+}> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/seller_invoices?select=id,number,total_cents,status,due_at&order=period.desc&limit=24`,
+      { headers: headers(cfg, token) },
+    );
+    if (res.status === 401 || res.status === 403) return { state: "forbidden", items: [] };
+    if (!res.ok) return { state: "error", items: [] };
+    const items = (await res.json()) as InvoiceRow[];
+    return { state: items.length ? "ready" : "empty", items };
+  } catch {
+    return { state: "offline", items: [] };
+  }
+};
+
+export type StorePayments =
+  { state: "ready"; methods: string[] } | { state: "error" | "offline" | "auth"; methods: [] };
+
+/** Modes de paiement proposés pour un produit : son choix propre s'il en a un, sinon ceux de la boutique (lecture réservée aux comptes connectés). */
+export const fetchStorePayments = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  fetchImpl: typeof fetch = fetch,
+  productId?: string,
+): Promise<StorePayments> => {
+  if (!/^[0-9a-f-]{36}$/.test(storeId)) return { state: "error", methods: [] };
+  const get = async (path: string) => {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/${path}`, {
+      headers: headers(cfg, token),
+    });
+    if (res.status === 401 || res.status === 403) return "auth" as const;
+    if (!res.ok) return "error" as const;
+    return (await res.json()) as { method: string; enabled: boolean }[];
+  };
+  try {
+    if (productId && /^[0-9a-f-]{36}$/.test(productId)) {
+      const own = await get(
+        `product_payment_methods?select=method,enabled&product_id=eq.${productId}`,
+      );
+      if (own === "auth") return { state: "auth", methods: [] };
+      if (own !== "error" && own.length > 0) return { state: "ready", methods: payMethods(own) };
+    }
+    const rows = await get(`store_payment_methods?select=method,enabled&store_id=eq.${storeId}`);
+    if (rows === "auth") return { state: "auth", methods: [] };
+    if (rows === "error") return { state: "error", methods: [] };
+    return { state: "ready", methods: payMethods(rows) };
+  } catch {
+    return { state: "offline", methods: [] };
+  }
+};
+
+/** Modes affichés à l'acheteur : actifs seulement, carte CIB/Edahabia en une seule entrée (« card_cib »), jamais le virement. */
+const payMethods = (rows: { method: string; enabled: boolean }[]): string[] => [
+  ...new Set(
+    rows
+      .filter((r) => r.enabled && r.method !== "transfer")
+      .map((r) => (r.method === "card_edahabia" ? "card_cib" : r.method)),
+  ),
+];
+
+export const ORDER_NEXT: Record<string, "preparing" | "shipped" | "delivered"> = {
+  paid_simulated: "preparing",
+  preparing: "shipped",
+  shipped: "delivered",
+};
+
+type RpcResult = { ok: true } | { ok: false; reason: "auth" | "refused" | "offline" };
+const rpc = async (
+  cfg: Cfg,
+  token: string,
+  fn: string,
+  body: Record<string, unknown>,
+  fetchImpl: typeof fetch,
+): Promise<RpcResult> => {
+  try {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return { ok: true };
+    return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+};
+
+/** Fait avancer une commande (RPC order_set_status : droit store.manage et transitions vérifiés par la base). */
+export const orderAdvance = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  to: "preparing" | "shipped" | "delivered",
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "order_set_status",
+    { p_order: orderId, p_to: to, p_reason: "mise à jour par le vendeur (mobile)" },
+    fetchImpl,
+  );
+
+/** Refus à la livraison (paiement à la livraison) : motif obligatoire, règles appliquées par la base. */
+export const orderRefuseDelivery = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  reason: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> =>
+  reason.trim().length === 0
+    ? Promise.resolve({ ok: false, reason: "refused" })
+    : rpc(
+        cfg,
+        token,
+        "order_refuse_delivery",
+        { p_order: orderId, p_reason: reason.trim() },
+        fetchImpl,
+      );
+
+/** Annulation d'une commande (RPC order_cancel : statuts annulables et droits vérifiés par la base). */
+export const orderCancel = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  reason: string,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "order_cancel",
+    { p_order: orderId, p_reason: reason.trim() || "annulation depuis le mobile" },
+    fetchImpl,
+  );
+
+export type PayChoices = { cod: boolean; card: boolean; baridimob: boolean };
+/** Trois choix de paiement du producteur : livraison, carte CIB/Edahabia (une case), BaridiMob. Le virement n'existe plus. */
+export const choicesFromRows = (rows: { method: string; enabled: boolean }[]): PayChoices => {
+  const on = (m: string) => rows.some((r) => r.method === m && r.enabled);
+  return {
+    cod: on("cod"),
+    card: on("card_cib") && on("card_edahabia"),
+    baridimob: on("baridimob"),
+  };
+};
+
+export type PaymentSettings = {
+  state: "ready" | "error" | "offline" | "forbidden";
+  store: Record<string, PayChoices>;
+  /** Produits ayant un choix propre ; les autres suivent leur boutique. */
+  product: Record<string, PayChoices>;
+};
+
+export const fetchPaymentSettings = async (
+  cfg: Cfg,
+  token: string,
+  storeIds: string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<PaymentSettings> => {
+  const ids = storeIds.filter((i) => /^[0-9a-f-]{36}$/.test(i));
+  const empty = { store: {}, product: {} };
+  if (ids.length === 0) return { state: "ready", ...empty };
+  try {
+    const [st, pr] = await Promise.all([
+      fetchImpl(
+        `${base(cfg.url)}/rest/v1/store_payment_methods?select=store_id,method,enabled&store_id=in.(${ids.join(",")})`,
+        { headers: headers(cfg, token) },
+      ),
+      fetchImpl(
+        `${base(cfg.url)}/rest/v1/product_payment_methods?select=product_id,method,enabled,products!inner(store_id)&products.store_id=in.(${ids.join(",")})`,
+        { headers: headers(cfg, token) },
+      ),
+    ]);
+    if ([st, pr].some((r) => r.status === 401 || r.status === 403))
+      return { state: "forbidden", ...empty };
+    if (!st.ok || !pr.ok) return { state: "error", ...empty };
+    const group = (rows: Record<string, unknown>[], key: string) => {
+      const by: Record<string, { method: string; enabled: boolean }[]> = {};
+      for (const r of rows) {
+        const k = String(r[key]);
+        (by[k] ??= []).push({ method: String(r.method), enabled: r.enabled === true });
+      }
+      return Object.fromEntries(Object.entries(by).map(([k, v]) => [k, choicesFromRows(v)]));
+    };
+    return {
+      state: "ready",
+      store: group((await st.json()) as Record<string, unknown>[], "store_id"),
+      product: group((await pr.json()) as Record<string, unknown>[], "product_id"),
+    };
+  } catch {
+    return { state: "offline", ...empty };
+  }
+};
+
+export const storePaymentChoicesSet = (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  c: PayChoices,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "store_payment_choices_set",
+    { p_store: storeId, p_cod: c.cod, p_card: c.card, p_baridimob: c.baridimob },
+    fetchImpl,
+  );
+
+/** `useStore` = revenir aux modes de la boutique (supprime le choix propre du produit). */
+export const productPaymentChoicesSet = (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  useStore: boolean,
+  c: PayChoices,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "product_payment_choices_set",
+    {
+      p_product: productId,
+      p_use_store: useStore,
+      p_cod: c.cod,
+      p_card: c.card,
+      p_baridimob: c.baridimob,
+    },
+    fetchImpl,
+  );
+
+/** Boutique virtuelle (assistant en volets) : champs par volet, mêmes clés que `store_profile_save` côté base. */
+export const SHOP_STEPS = [
+  { id: "identite", fields: ["tagline_fr", "tagline_ar", "story_fr", "story_ar"] },
+  { id: "origine", fields: ["wilaya", "commune", "place", "know_how_fr", "know_how_ar"] },
+  { id: "contact", fields: ["phone"] },
+  { id: "livraison", fields: ["lead_time_days"] },
+] as const;
+export type ShopStepId = (typeof SHOP_STEPS)[number]["id"];
+export type ShopProfile = Partial<Record<string, string | number | boolean | string[] | null>> & {
+  steps_done?: string[];
+};
+
+export const fetchShopProfile = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ShopProfile | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/store_profiles?store_id=eq.${encodeURIComponent(storeId)}&select=*`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as ShopProfile[];
+    return rows[0] ?? {};
+  } catch {
+    return null;
+  }
+};
+
+/** Enregistre un volet : le téléphone (privé) passe par sa propre fonction, le reste par `store_profile_save`. */
+export const shopStepSave = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  step: ShopStepId,
+  values: Record<string, string>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  const patch: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(values)) {
+    if (k === "phone") continue;
+    const clean = v.trim();
+    patch[k] = k === "lead_time_days" ? Number(clean) : clean;
+  }
+  if ("lead_time_days" in patch && !Number.isInteger(patch.lead_time_days))
+    return { ok: false, reason: "refused" };
+  if (step === "contact") {
+    const first = await rpc(
+      cfg,
+      token,
+      "store_phone_set",
+      { p_store: storeId, p_phone: (values.phone ?? "").trim() },
+      fetchImpl,
+    );
+    if (!first.ok) return first;
+  }
+  return rpc(
+    cfg,
+    token,
+    "store_profile_save",
+    { p_store: storeId, p_patch: patch, p_step: step },
+    fetchImpl,
+  );
+};
+
+/** Fiche produit (assistant en volets) : mêmes clés que `product_details_save` ; photos et stock restent sur le site pour l'instant. */
+export const PRODUCT_STEPS = [
+  {
+    id: "identite",
+    fields: ["tagline_fr", "tagline_ar", "variety", "description_fr", "description_ar"],
+  },
+  {
+    id: "terroir",
+    fields: ["origin_place", "know_how_fr", "know_how_ar", "season_fr", "season_ar"],
+  },
+  {
+    id: "composition",
+    fields: ["ingredients_fr", "ingredients_ar", "additives_fr", "storage_fr", "storage_ar"],
+  },
+  { id: "vente", fields: ["moq", "prep_days"] },
+  {
+    id: "livraison",
+    fields: ["pack_weight_g", "pack_length_cm", "pack_width_cm", "pack_height_cm"],
+  },
+] as const;
+export type ProductStepId = (typeof PRODUCT_STEPS)[number]["id"];
+const PRODUCT_INT_FIELDS = new Set([
+  "moq",
+  "prep_days",
+  "pack_weight_g",
+  "pack_length_cm",
+  "pack_width_cm",
+  "pack_height_cm",
+]);
+
+export const fetchProductDetails = async (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ShopProfile | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/product_details?product_id=eq.${encodeURIComponent(productId)}&select=*`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return null;
+    return ((await res.json()) as ShopProfile[])[0] ?? {};
+  } catch {
+    return null;
+  }
+};
+
+/** Enregistre un volet de la fiche ; les champs vides sont laissés tels quels, les nombres invalides refusés avant l'envoi. */
+export const productStepSave = (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  step: ProductStepId,
+  values: Record<string, string>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  const patch: Record<string, string | number> = {};
+  for (const [k, raw] of Object.entries(values)) {
+    const v = raw.trim();
+    if (v === "") continue;
+    if (PRODUCT_INT_FIELDS.has(k)) {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 0) return Promise.resolve({ ok: false, reason: "refused" });
+      patch[k] = n;
+    } else patch[k] = v;
+  }
+  return rpc(
+    cfg,
+    token,
+    "product_details_save",
+    { p_product: productId, p_patch: patch, p_step: step },
+    fetchImpl,
+  );
+};

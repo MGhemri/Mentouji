@@ -1,0 +1,1 @@
+-- Les valeurs d'enum ajoutées (COMPTABLE, JURISTE, SUPPORT, MODERATEUR) ne sont pas retirables sous PostgreSQL.

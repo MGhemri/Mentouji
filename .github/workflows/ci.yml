@@ -1,0 +1,167 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+
+jobs:
+  quality:
+    name: Lint, typecheck, tests unitaires
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Aucun secret dans les fichiers suivis
+        run: pnpm check:secrets
+      - name: Tokens synchronisés avec design/tokens.json
+        run: node scripts/gen-tokens.mjs --check
+      - name: Traçabilité des exigences
+        run: node scripts/check-traceability.mjs
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Tests unitaires (domaine, i18n, tokens, logos, UI)
+        run: pnpm -r --filter '!@mentouji/db-tests' --filter '!@mentouji/e2e' --if-present test
+
+  database:
+    name: Migrations base vierge et tests RBAC/RLS
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrations sur base vierge (psql)
+        run: |
+          createdb -h localhost -U postgres smoke
+          psql -h localhost -U postgres -d smoke -v ON_ERROR_STOP=1 -f supabase/tests/shim.sql
+          for f in supabase/migrations/*.sql; do psql -h localhost -U postgres -d smoke -v ON_ERROR_STOP=1 -f "$f"; done
+        env:
+          PGPASSWORD: postgres
+      - name: Tests d'intégration DB (RBAC négatifs, isolation, mise à niveau, audit) + HTTP réels PostgREST (Docker)
+        run: pnpm test:db
+
+  web:
+    name: Build web (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [web, backoffice]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @mentouji/${{ matrix.app }} build
+
+  mobile:
+    name: Vérification mobile (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [buyer-mobile, seller-mobile]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck + export Android (bundle Metro)
+        run: pnpm --filter @mentouji/${{ matrix.app }} check
+
+  e2e:
+    name: Smoke tests navigateur (Playwright, web + back-office)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:web
+      - run: pnpm --filter @mentouji/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: e2e/test-results
+
+  supabase-stack:
+    name: Pile Supabase réelle (CLI, GoTrue, PostgREST, MFA)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "3.5.0"
+      - name: Démarrer Supabase local (migrations de supabase/migrations appliquées)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+      - name: Variables de la pile locale
+        run: |
+          supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|DB_URL)=' | sed 's/"//g' >> "$GITHUB_ENV"
+          echo "MAIL_URL=http://127.0.0.1:54324" >> "$GITHUB_ENV"
+      - name: Tests sur la vraie pile
+        run: pnpm --filter @mentouji/db-tests exec vitest run stack.test.ts ssr-stack.test.ts storage-stack.test.ts
+      - name: Parcours d'authentification web (formulaire → cookie → page protégée → révocation) sur la pile réelle
+        run: |
+          pnpm --filter @mentouji/e2e exec playwright install --with-deps chromium
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" NEXT_PUBLIC_SITE_URL="http://localhost:3000" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          # Les parcours navigateur partagent une seule adresse IP : plafond par IP relevé pour ce banc d'essai seulement (défaut produit inchangé : 30 par 5 min ; plafond par compte inchangé).
+          export AUTH_LOGIN_IP_LIMIT=300
+          pnpm --filter @mentouji/web build
+          pnpm --filter @mentouji/backoffice build
+          (pnpm --filter @mentouji/web start > web.log 2>&1 &)
+          (pnpm --filter @mentouji/backoffice start > backoffice.log 2>&1 &)
+          npx --yes wait-on http://localhost:3000/fr http://localhost:3001/fr --timeout 60000
+          E2E_STACK=1 pnpm --filter @mentouji/e2e exec playwright test --trace off
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker ps -a; tail -50 web.log || true; tail -50 backoffice.log || true; docker logs supabase_auth_mentouji 2>&1 | tail -50 || true
+      - run: supabase stop --no-backup
+        if: always()

@@ -16,6 +16,7 @@ User, RoleAssignment(scope), Organization, Membership, SellerProfile, BusinessPr
 | Validation dossiers | non | non | non | préparation | délégation | oui |
 | Commissions / reversements | non | non | relevés propres | non | lecture déléguée | permission finance séparée |
 | Attribution rôles | non | non | non | non | non | permission spécifique |
+| Logistique (hubs, réception, preuves) | non | non | non | non | lecture | configuration ; opérateur logistique : son organisation |
 Default deny; vérification objet+action+scope à chaque endpoint, y compris exports, médias, jobs et webhooks. Les permissions admin sensibles sont séparées (préparation/approbation finance); aucun accès global justifié par le seul besoin de support. Interdire auto-escalade et impersonation silencieuse. Tester accès croisé vendeur, organisation et territoire, retrait de rôle en session.
 ## API
 REST versionnée /v1 avec OpenAPI, pagination, filtres allowlist, validation schéma, erreurs stables, request ID. POST commande/collecte/refund/settlement idempotent; clé liée à acteur et empreinte requête. Auth session/token sécurisé, refresh rotation si applicable; mobile stockage système sécurisé. Aucun secret serveur dans apps. Transaction DB pour stock/commande/ledger; outbox pour notifications et intégrations; retries avec dead-letter.

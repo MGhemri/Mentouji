@@ -37,3 +37,6 @@ Mono-boutique par défaut; multi-boutiques B2C et B2B seulement si une solution 
 
 ## D-V6 — identité officielle
 Le propriétaire approuve les logos M/feuille/champs et les dépose dans design/logos sur main. Cette décision remplace le logo conceptuel antérieur. Les trois expériences gardent leur cohérence UI et leurs rôles existants.
+
+## ADR E1 (propositions)
+D07 : ADR 0001 à 0004 proposés dans [adr/](adr/README.md), non validés. Aucune des décisions D01 à D08 n'est considérée comme levée par E1.

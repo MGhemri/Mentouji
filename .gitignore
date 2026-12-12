@@ -1,0 +1,21 @@
+node_modules
+.next
+.expo
+dist
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+**/public/brand/
+**/assets/brand/
+.DS_Store
+next-env.d.ts
+**/third-party-notices.txt
+test-results
+playwright-report
+
+# Projets natifs générés par expo prebuild (CI smoke mobile)
+apps/*-mobile/android/
+apps/*-mobile/ios/
+smoke-out/

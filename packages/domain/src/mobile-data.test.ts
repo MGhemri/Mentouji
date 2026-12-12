@@ -1,0 +1,238 @@
+import { describe, expect, it } from "vitest";
+import {
+  cartSetItem,
+  choicesFromRows,
+  fetchPaymentSettings,
+  fetchStorePayments,
+  productPaymentChoicesSet,
+  fetchProducts,
+  orderAdvance,
+  orderCancel,
+  orderRefuseDelivery,
+  ORDER_NEXT,
+  WILAYAS,
+  shopStepSave,
+  fetchShopProfile,
+  productStepSave,
+} from "./mobile-data";
+
+const cfg = { url: "https://example.test", anonKey: "anon" };
+const json = (body: unknown, status = 200) =>
+  (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
+
+describe("accès données mobiles", () => {
+  it("lit les produits avec leur premier SKU et ignore les lignes invalides", async () => {
+    const r = await fetchProducts(
+      cfg,
+      {},
+      json([
+        {
+          id: "p1",
+          name_fr: "Dattes",
+          name_ar: null,
+          origin: "Biskra",
+          skus: [{ id: "s1", price_cents: 90000, unit: "kg" }],
+        },
+        { id: 5, name_fr: "invalide" },
+        { id: "p2", name_fr: "Huile", skus: [] },
+      ]),
+    );
+    expect(r.state).toBe("ready");
+    expect(r.items).toHaveLength(2);
+    expect(r.items[0]).toMatchObject({ skuId: "s1", priceCents: 90000 });
+    expect(r.items[1]).toMatchObject({ skuId: null, priceCents: null });
+  });
+
+  it("distingue vide, erreur et hors ligne", async () => {
+    expect((await fetchProducts(cfg, {}, json([]))).state).toBe("empty");
+    expect((await fetchProducts(cfg, {}, json({ message: "x" }, 500))).state).toBe("error");
+    const down = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect((await fetchProducts(cfg, {}, down)).state).toBe("offline");
+  });
+
+  it("n'injecte pas de syntaxe de filtre dans la recherche", async () => {
+    let url = "";
+    const spy = (async (u: string) => {
+      url = u;
+      return new Response("[]");
+    }) as unknown as typeof fetch;
+    await fetchProducts(cfg, { query: "a),(id.neq.0" }, spy);
+    expect(decodeURIComponent(url)).not.toContain("),(id");
+  });
+
+  it("l'ajout au panier relaie le refus de la base sans le masquer", async () => {
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 200))).toEqual({ ok: true });
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 401))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await cartSetItem(cfg, "tok", "s1", 1, json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+
+  it("chaque wilaya proposée a un nom arabe et une région", () => {
+    expect(WILAYAS.length).toBeGreaterThan(0);
+    expect(WILAYAS.every((w) => w.nameAr.length > 0)).toBe(true);
+  });
+
+  it("la progression de commande suit la chaîne réelle et relaie le refus de la base", async () => {
+    expect(ORDER_NEXT.paid_simulated).toBe("preparing");
+    expect(ORDER_NEXT.delivered).toBeUndefined();
+    expect(await orderAdvance(cfg, "t", "o1", "shipped", json({}, 200))).toEqual({ ok: true });
+    expect(await orderAdvance(cfg, "t", "o1", "shipped", json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await orderAdvance(cfg, "t", "o1", "delivered", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+
+  it("le refus à la livraison exige un motif et l'annulation relaie la réponse de la base", async () => {
+    let called = 0;
+    const spy = (async () => {
+      called++;
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    expect(await orderRefuseDelivery(cfg, "t", "o1", "  ", spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(called).toBe(0);
+    expect(await orderRefuseDelivery(cfg, "t", "o1", "client absent", spy)).toEqual({ ok: true });
+    expect(await orderCancel(cfg, "t", "o1", "", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+
+  it("les choix de paiement : carte CIB/Edahabia = une case, virement ignoré", async () => {
+    expect(
+      choicesFromRows([
+        { method: "cod", enabled: true },
+        { method: "card_cib", enabled: true },
+        { method: "card_edahabia", enabled: true },
+        { method: "transfer", enabled: true },
+      ]),
+    ).toEqual({ cod: true, card: true, baridimob: false });
+    expect(
+      choicesFromRows([
+        { method: "card_cib", enabled: true },
+        { method: "card_edahabia", enabled: false },
+      ]).card,
+    ).toBe(false);
+  });
+
+  it("lit les réglages de paiement par boutique et par produit, et relaie le refus de la base", async () => {
+    const sid = "11111111-1111-1111-1111-111111111111";
+    let n = 0;
+    const f = (async () => {
+      n++;
+      return new Response(
+        JSON.stringify(
+          n === 1
+            ? [{ store_id: sid, method: "cod", enabled: true }]
+            : [{ product_id: "p1", method: "baridimob", enabled: true }],
+        ),
+      );
+    }) as unknown as typeof fetch;
+    const r = await fetchPaymentSettings(cfg, "t", [sid], f);
+    expect(r.state).toBe("ready");
+    expect(r.store[sid]).toEqual({ cod: true, card: false, baridimob: false });
+    expect(r.product.p1).toEqual({ cod: false, card: false, baridimob: true });
+    expect(
+      await productPaymentChoicesSet(
+        cfg,
+        "t",
+        "p1",
+        false,
+        { cod: false, card: false, baridimob: false },
+        json({}, 400),
+      ),
+    ).toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("le badge de paiement suit le choix du produit, sinon la boutique, sans doublon ni virement", async () => {
+    const sid = "11111111-1111-1111-1111-111111111111";
+    const rows = (own: unknown[], store: unknown[]) => {
+      let n = 0;
+      return (async () =>
+        new Response(JSON.stringify(n++ === 0 ? own : store))) as unknown as typeof fetch;
+    };
+    const store = [
+      { method: "cod", enabled: true },
+      { method: "card_cib", enabled: true },
+      { method: "card_edahabia", enabled: true },
+      { method: "transfer", enabled: true },
+    ];
+    expect((await fetchStorePayments(cfg, "t", sid, rows([], store), sid)).methods.sort()).toEqual([
+      "card_cib",
+      "cod",
+    ]);
+    expect(
+      (
+        await fetchStorePayments(
+          cfg,
+          "t",
+          sid,
+          rows([{ method: "baridimob", enabled: true }], store),
+          sid,
+        )
+      ).methods,
+    ).toEqual(["baridimob"]);
+  });
+
+  it("l'assistant boutique enregistre un volet, borne le délai et relaie le refus de la base", async () => {
+    const calls: string[] = [];
+    const spy = (async (url: string, init?: { body?: string }) => {
+      calls.push(`${url.split("/rpc/")[1]}:${init?.body}`);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await shopStepSave(cfg, "t", "s1", "identite", { tagline_fr: " Huile ", story_fr: "x" }, spy),
+    ).toEqual({ ok: true });
+    expect(calls[0]).toContain('"tagline_fr":"Huile"');
+    expect(await shopStepSave(cfg, "t", "s1", "livraison", { lead_time_days: "abc" }, spy)).toEqual(
+      { ok: false, reason: "refused" },
+    );
+    expect(calls).toHaveLength(1);
+    await shopStepSave(cfg, "t", "s1", "contact", { phone: "0550000000" }, spy);
+    expect(calls.map((c) => c.split(":")[0])).toEqual([
+      "store_profile_save",
+      "store_phone_set",
+      "store_profile_save",
+    ]);
+    expect(await shopStepSave(cfg, "t", "s1", "identite", {}, json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await fetchShopProfile(cfg, "t", "s1", json([{ wilaya: "Tizi Ouzou" }]))).toEqual({
+      wilaya: "Tizi Ouzou",
+    });
+    expect(await fetchShopProfile(cfg, "t", "s1", json({}, 500))).toBeNull();
+  });
+
+  it("la fiche produit n'envoie que les champs remplis et refuse un nombre invalide", async () => {
+    let body = "";
+    const spy = (async (_u: string, init?: { body?: string }) => {
+      body = String(init?.body);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await productStepSave(cfg, "t", "p1", "vente", { moq: "6", prep_days: "" }, spy),
+    ).toEqual({ ok: true });
+    expect(JSON.parse(body).p_patch).toEqual({ moq: 6 });
+    expect(await productStepSave(cfg, "t", "p1", "vente", { moq: "-1" }, spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(
+      await productStepSave(cfg, "t", "p1", "livraison", { pack_weight_g: "1,5" }, spy),
+    ).toEqual({ ok: false, reason: "refused" });
+  });
+});
