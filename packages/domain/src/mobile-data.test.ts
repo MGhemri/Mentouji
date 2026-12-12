@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cartSetItem, fetchProducts, orderAdvance, ORDER_NEXT, WILAYAS } from "./mobile-data";
+import {
+  cartSetItem,
+  fetchProducts,
+  orderAdvance,
+  orderCancel,
+  orderRefuseDelivery,
+  ORDER_NEXT,
+  WILAYAS,
+} from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
 const json = (body: unknown, status = 200) =>
@@ -73,6 +81,24 @@ describe("accès données mobiles", () => {
       reason: "auth",
     });
     expect(await orderAdvance(cfg, "t", "o1", "delivered", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+
+  it("le refus à la livraison exige un motif et l'annulation relaie la réponse de la base", async () => {
+    let called = 0;
+    const spy = (async () => {
+      called++;
+      return new Response("{}");
+    }) as unknown as typeof fetch;
+    expect(await orderRefuseDelivery(cfg, "t", "o1", "  ", spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(called).toBe(0);
+    expect(await orderRefuseDelivery(cfg, "t", "o1", "client absent", spy)).toEqual({ ok: true });
+    expect(await orderCancel(cfg, "t", "o1", "", json({}, 400))).toEqual({
       ok: false,
       reason: "refused",
     });

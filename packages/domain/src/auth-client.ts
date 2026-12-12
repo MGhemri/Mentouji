@@ -11,6 +11,7 @@ export type OrderRow = {
   status: string;
   total_cents: number | string;
   created_at: string;
+  payment_method?: string | null;
 };
 export type OrdersResult =
   | { state: "ready"; items: OrderRow[] }
@@ -89,7 +90,7 @@ export const fetchMyOrders = async (
   let res: Response;
   try {
     res = await fetchImpl(
-      `${base(cfg.url)}/rest/v1/orders?select=id,status,total_cents,created_at&order=created_at.desc&limit=${limit}`,
+      `${base(cfg.url)}/rest/v1/orders?select=id,status,total_cents,created_at,payment_method&order=created_at.desc&limit=${limit}`,
       {
         headers: {
           apikey: cfg.anonKey,

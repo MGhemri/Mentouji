@@ -470,23 +470,19 @@ export const ORDER_NEXT: Record<string, "preparing" | "shipped" | "delivered"> =
   shipped: "delivered",
 };
 
-/** Fait avancer une commande (RPC order_set_status : droit store.manage et transitions vérifiés par la base). */
-export const orderAdvance = async (
+type RpcResult = { ok: true } | { ok: false; reason: "auth" | "refused" | "offline" };
+const rpc = async (
   cfg: Cfg,
   token: string,
-  orderId: string,
-  to: "preparing" | "shipped" | "delivered",
-  fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true } | { ok: false; reason: "auth" | "refused" | "offline" }> => {
+  fn: string,
+  body: Record<string, unknown>,
+  fetchImpl: typeof fetch,
+): Promise<RpcResult> => {
   try {
-    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/order_set_status`, {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: { ...headers(cfg, token), "content-type": "application/json" },
-      body: JSON.stringify({
-        p_order: orderId,
-        p_to: to,
-        p_reason: "mise à jour par le vendeur (mobile)",
-      }),
+      body: JSON.stringify(body),
     });
     if (res.ok) return { ok: true };
     return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
@@ -494,3 +490,53 @@ export const orderAdvance = async (
     return { ok: false, reason: "offline" };
   }
 };
+
+/** Fait avancer une commande (RPC order_set_status : droit store.manage et transitions vérifiés par la base). */
+export const orderAdvance = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  to: "preparing" | "shipped" | "delivered",
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "order_set_status",
+    { p_order: orderId, p_to: to, p_reason: "mise à jour par le vendeur (mobile)" },
+    fetchImpl,
+  );
+
+/** Refus à la livraison (paiement à la livraison) : motif obligatoire, règles appliquées par la base. */
+export const orderRefuseDelivery = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  reason: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> =>
+  reason.trim().length === 0
+    ? Promise.resolve({ ok: false, reason: "refused" })
+    : rpc(
+        cfg,
+        token,
+        "order_refuse_delivery",
+        { p_order: orderId, p_reason: reason.trim() },
+        fetchImpl,
+      );
+
+/** Annulation d'une commande (RPC order_cancel : statuts annulables et droits vérifiés par la base). */
+export const orderCancel = (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  reason: string,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "order_cancel",
+    { p_order: orderId, p_reason: reason.trim() || "annulation depuis le mobile" },
+    fetchImpl,
+  );

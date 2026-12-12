@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { TextInput, View } from "react-native";
 import {
   DEMO_PRO,
   DEMO_PRODUCTS,
   fetchMyInvoices,
   ORDER_NEXT,
   orderAdvance,
+  orderCancel,
+  orderRefuseDelivery,
   fetchMyOrders,
   fetchProducts,
   formatDinar,
@@ -79,12 +81,15 @@ const Frame = ({
   </View>
 );
 
+const CANCELLABLE = ["paid_simulated", "awaiting_payment", "preparing"];
+
 export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   const l = useLoad<OrderRow>(auth, (tok) => fetchMyOrders(CFG!, tok, fetch, 50));
   const [failed, setFailed] = useState(false);
-  const advance = async (id: string, to: "preparing" | "shipped" | "delivered") => {
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  const act = async (run: (tok: string) => Promise<{ ok: boolean }>) => {
     const tok = await auth.token();
-    const r = tok ? await orderAdvance(CFG!, tok, id, to) : { ok: false as const };
+    const r = tok ? await run(tok) : { ok: false };
     setFailed(!r.ok);
     if (r.ok) l.retry();
   };
@@ -97,6 +102,7 @@ export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
       ) : null}
       {l.items.map((o) => {
         const next = ORDER_NEXT[o.status];
+        const reason = reasons[o.id] ?? "";
         return (
           <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
             <ListRow
@@ -110,7 +116,38 @@ export const ProOrders = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
               <PrimaryButton
                 locale={locale}
                 label={t(locale, `sellerorders.to.${next}` as never)}
-                onPress={() => void advance(o.id, next)}
+                onPress={() => void act((tok) => orderAdvance(CFG!, tok, o.id, next))}
+              />
+            ) : null}
+            {o.status === "shipped" && o.payment_method === "cod" ? (
+              <View style={{ gap: 6 }}>
+                <TextInput
+                  accessibilityLabel={t(locale, "sellerorders.refuse.reason")}
+                  placeholder={t(locale, "sellerorders.refuse.reason")}
+                  placeholderTextColor="#596047"
+                  value={reason}
+                  onChangeText={(v) => setReasons((r) => ({ ...r, [o.id]: v }))}
+                  style={{
+                    minHeight: 44,
+                    borderWidth: 1,
+                    borderColor: "#E4D9C4",
+                    borderRadius: 10,
+                    paddingHorizontal: 12,
+                    textAlign: locale === "ar" ? "right" : "left",
+                  }}
+                />
+                <PrimaryButton
+                  locale={locale}
+                  label={t(locale, "sellerorders.refuse")}
+                  onPress={() => void act((tok) => orderRefuseDelivery(CFG!, tok, o.id, reason))}
+                />
+              </View>
+            ) : null}
+            {CANCELLABLE.includes(o.status) ? (
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, "orders.cancel")}
+                onPress={() => void act((tok) => orderCancel(CFG!, tok, o.id, ""))}
               />
             ) : null}
           </View>
