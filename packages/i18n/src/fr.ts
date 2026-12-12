@@ -505,6 +505,27 @@ export const fr = {
   "accounting.col.ttc": "Total TTC",
   "accounting.col.status": "Statut",
   "accounting.col.due": "Échéance",
+  "backoffice.nav.moderation": "Modération du catalogue",
+  "moderation.title": "Modération du catalogue",
+  "moderation.note":
+    "Produits soumis par les vendeurs : acceptation ou refus avec motif obligatoire, journalisés.",
+  "moderation.error":
+    "Décision refusée : motif obligatoire, droit de modération ou statut invalide.",
+  "moderation.empty": "Aucun produit en attente de modération.",
+  "moderation.reason": "Motif de la décision",
+  "moderation.accept": "Accepter",
+  "moderation.reject": "Refuser",
+  "backoffice.nav.support": "Support client",
+  "support.title": "Support client",
+  "support.note":
+    "Une commande à la fois ; les coordonnées s'affichent uniquement avec un motif (référence de ticket). Chaque consultation est journalisée.",
+  "support.order": "Identifiant de la commande",
+  "support.reason": "Motif (référence du ticket)",
+  "support.submit": "Consulter la commande",
+  "support.error":
+    "Consultation refusée : identifiant ou motif invalide, commande introuvable ou droit manquant.",
+  "support.address": "Coordonnées de livraison",
+  "support.items": "Articles",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

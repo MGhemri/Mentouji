@@ -48,6 +48,8 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           "preuves",
           "facturation",
           "comptabilite",
+          "moderation",
+          "support",
           "reglages",
           "regles-retours",
           "editeur",
