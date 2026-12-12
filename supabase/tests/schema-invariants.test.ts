@@ -64,11 +64,12 @@ describe("invariants du schéma", () => {
         "select table_name, privilege_type from information_schema.role_table_grants where grantee = 'anon' and table_schema = 'public'",
       )
     ).rows;
-    // Lecture publique : boutiques et catalogue publié (politiques RLS), jamais d'écriture.
+    // Lecture publique : boutiques, profil public des boutiques actives (histoire, origine, labels : jamais le téléphone) et catalogue publié, jamais d'écriture.
     expect(rows.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
       "categories:SELECT",
       "products:SELECT",
       "skus:SELECT",
+      "store_profiles:SELECT",
       "stores:SELECT",
     ]);
   });
