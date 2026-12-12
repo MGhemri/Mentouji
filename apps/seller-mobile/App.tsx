@@ -29,6 +29,7 @@ import {
 import { CFG, DEMO } from "./data";
 import { Dashboard } from "./screens/dashboard";
 import { ProDemo, ProFinance, ProOrders, ProProducts } from "./screens/lists";
+import { ShopWizard } from "./screens/shop";
 
 const LOGO = require("./assets/brand/logo-pro.png");
 const ICONS: Record<string, IconName> = {
@@ -49,6 +50,7 @@ export default function App() {
   const [dash, setDash] = useState<ProDashboard | null>(DEMO ? DEMO_PRO : null);
   const [state, setState] = useState<ViewState>(DEMO ? "ready" : "loading");
   const [n, setN] = useState(0);
+  const [shopOpen, setShopOpen] = useState(false);
   const items = navigationFor("pro");
 
   useEffect(() => {
@@ -72,6 +74,8 @@ export default function App() {
   const storeName = DEMO ? "Coopérative Olea Kabylie" : (stores[0]?.name ?? t(locale, "pro.role"));
 
   const body = () => {
+    if (tab === "profile" && shopOpen && auth.session && !DEMO)
+      return <ShopWizard locale={locale} auth={auth} stores={stores} />;
     if (tab === "profile")
       return (
         <View style={{ gap: 12 }}>
@@ -83,6 +87,13 @@ export default function App() {
             label={t(locale, "locale.switch")}
             onPress={() => setLocale(otherLocale(locale))}
           />
+          {auth.session && !DEMO ? (
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "shopm.open")}
+              onPress={() => setShopOpen(true)}
+            />
+          ) : null}
           {auth.session ? (
             <PrimaryButton
               locale={locale}
@@ -147,7 +158,10 @@ export default function App() {
           items={items}
           icons={ICONS}
           activeId={tab}
-          onSelect={setTab}
+          onSelect={(id) => {
+            setShopOpen(false);
+            setTab(id);
+          }}
           locale={locale}
           experience="pro"
         />

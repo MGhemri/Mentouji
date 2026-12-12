@@ -11,6 +11,8 @@ import {
   orderRefuseDelivery,
   ORDER_NEXT,
   WILAYAS,
+  shopStepSave,
+  fetchShopProfile,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -182,5 +184,35 @@ describe("accès données mobiles", () => {
         )
       ).methods,
     ).toEqual(["baridimob"]);
+  });
+
+  it("l'assistant boutique enregistre un volet, borne le délai et relaie le refus de la base", async () => {
+    const calls: string[] = [];
+    const spy = (async (url: string, init?: { body?: string }) => {
+      calls.push(`${url.split("/rpc/")[1]}:${init?.body}`);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await shopStepSave(cfg, "t", "s1", "identite", { tagline_fr: " Huile ", story_fr: "x" }, spy),
+    ).toEqual({ ok: true });
+    expect(calls[0]).toContain('"tagline_fr":"Huile"');
+    expect(await shopStepSave(cfg, "t", "s1", "livraison", { lead_time_days: "abc" }, spy)).toEqual(
+      { ok: false, reason: "refused" },
+    );
+    expect(calls).toHaveLength(1);
+    await shopStepSave(cfg, "t", "s1", "contact", { phone: "0550000000" }, spy);
+    expect(calls.map((c) => c.split(":")[0])).toEqual([
+      "store_profile_save",
+      "store_phone_set",
+      "store_profile_save",
+    ]);
+    expect(await shopStepSave(cfg, "t", "s1", "identite", {}, json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await fetchShopProfile(cfg, "t", "s1", json([{ wilaya: "Tizi Ouzou" }]))).toEqual({
+      wilaya: "Tizi Ouzou",
+    });
+    expect(await fetchShopProfile(cfg, "t", "s1", json({}, 500))).toBeNull();
   });
 });

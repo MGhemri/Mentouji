@@ -822,6 +822,10 @@ export const fr = {
   "sellerq.empty": "Aucune question en attente.",
   "sellerq.answer": "Votre réponse",
   "sellerq.send": "Répondre",
+  "shopm.open": "Ma boutique virtuelle",
+  "shopm.back": "Étape précédente",
+  "shopm.payment.note":
+    "Les modes de paiement se règlent dans l'onglet Produits, pour la boutique ou produit par produit.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

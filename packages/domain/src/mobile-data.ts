@@ -658,3 +658,70 @@ export const productPaymentChoicesSet = (
     },
     fetchImpl,
   );
+
+/** Boutique virtuelle (assistant en volets) : champs par volet, mêmes clés que `store_profile_save` côté base. */
+export const SHOP_STEPS = [
+  { id: "identite", fields: ["tagline_fr", "tagline_ar", "story_fr", "story_ar"] },
+  { id: "origine", fields: ["wilaya", "commune", "place", "know_how_fr", "know_how_ar"] },
+  { id: "contact", fields: ["phone"] },
+  { id: "livraison", fields: ["lead_time_days"] },
+] as const;
+export type ShopStepId = (typeof SHOP_STEPS)[number]["id"];
+export type ShopProfile = Partial<Record<string, string | number | boolean | string[] | null>> & {
+  steps_done?: string[];
+};
+
+export const fetchShopProfile = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ShopProfile | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/store_profiles?store_id=eq.${encodeURIComponent(storeId)}&select=*`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as ShopProfile[];
+    return rows[0] ?? {};
+  } catch {
+    return null;
+  }
+};
+
+/** Enregistre un volet : le téléphone (privé) passe par sa propre fonction, le reste par `store_profile_save`. */
+export const shopStepSave = async (
+  cfg: Cfg,
+  token: string,
+  storeId: string,
+  step: ShopStepId,
+  values: Record<string, string>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  const patch: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(values)) {
+    if (k === "phone") continue;
+    const clean = v.trim();
+    patch[k] = k === "lead_time_days" ? Number(clean) : clean;
+  }
+  if ("lead_time_days" in patch && !Number.isInteger(patch.lead_time_days))
+    return { ok: false, reason: "refused" };
+  if (step === "contact") {
+    const first = await rpc(
+      cfg,
+      token,
+      "store_phone_set",
+      { p_store: storeId, p_phone: (values.phone ?? "").trim() },
+      fetchImpl,
+    );
+    if (!first.ok) return first;
+  }
+  return rpc(
+    cfg,
+    token,
+    "store_profile_save",
+    { p_store: storeId, p_patch: patch, p_step: step },
+    fetchImpl,
+  );
+};
