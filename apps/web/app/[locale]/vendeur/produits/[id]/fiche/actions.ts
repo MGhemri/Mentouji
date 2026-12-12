@@ -58,6 +58,18 @@ export const saveProductStep = async (formData: FormData) => {
       }
     }
   }
+  if (step.id === "famille") {
+    // Une valeur par attribut de la famille ; la base vérifie le type et le droit (valeur vide = effacée).
+    for (const [key, val] of formData.entries()) {
+      if (!key.startsWith("attr_") || !UUID.test(key.slice(5))) continue;
+      const { error } = await client.rpc("product_attribute_set", {
+        p_product: product,
+        p_attribute: key.slice(5),
+        p_value: String(val),
+      });
+      if (error) redirect(`${here}&erreur=1`);
+    }
+  }
   const values = step.fields.length > 0 ? readPStep(step, get) : {};
   if (!values) redirect(`${here}&erreur=1`);
   if (step.id === "publier") {

@@ -40,6 +40,7 @@ export const PSTEPS = [
       { name: "storage_ar", kind: "text", max: 300 },
     ],
   },
+  { id: "famille", fields: [] },
   { id: "formats", fields: [] },
   {
     id: "vente",

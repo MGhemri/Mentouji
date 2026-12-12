@@ -27,7 +27,7 @@ export default async function FicheProduit({
   const sp = await searchParams;
   const { data: product } = await client
     .from("products")
-    .select("id,name_fr,name_ar,status,store_id")
+    .select("id,name_fr,name_ar,status,store_id,category_id")
     .eq("id", id)
     .maybeSingle();
   if (!product) notFound();
@@ -62,6 +62,15 @@ export default async function FicheProduit({
     .order("position");
   const { data: photosOk } = await client.rpc("product_photos_ok", { p_product: id });
   const baseUrl = readPublicEnv()?.url ?? "";
+  const { data: attrs } = await client
+    .from("category_attributes")
+    .select("id,label_fr,label_ar,hint_fr,hint_ar,kind,options")
+    .eq("category_id", product.category_id)
+    .order("position");
+  const { data: attrValues } = await client
+    .from("product_attribute_values")
+    .select("attribute_id,value")
+    .eq("product_id", id);
   const done: string[] = d?.steps_done ?? [];
   const row = d as Record<string, unknown> | null;
   const value = (name: string): string => {
@@ -178,6 +187,9 @@ export default async function FicheProduit({
           ))}
         </>
       )}
+      {step.id === "famille" && (attrs ?? []).length === 0 && (
+        <p>{t(locale, "fiche.family.none")}</p>
+      )}
       {step.id === "formats" && (
         <>
           <ul data-testid="fiche-skus">
@@ -235,6 +247,37 @@ export default async function FicheProduit({
             </label>
           </>
         )}
+        {step.id === "famille" &&
+          (attrs ?? []).map((at) => {
+            const cur = attrValues?.find((v) => v.attribute_id === at.id)?.value ?? "";
+            const label = locale === "ar" ? at.label_ar : at.label_fr;
+            const hint = (locale === "ar" ? at.hint_ar : at.hint_fr) ?? "";
+            return (
+              <label key={at.id}>
+                {label}
+                {at.kind === "choice" || at.kind === "yesno" ? (
+                  <select name={`attr_${at.id}`} defaultValue={cur}>
+                    <option value="">—</option>
+                    {(at.kind === "yesno" ? ["yes", "no"] : at.options).map((o: string) => (
+                      <option key={o} value={o}>
+                        {at.kind === "yesno" ? t(locale, `fiche.family.${o}` as never) : o}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    name={`attr_${at.id}`}
+                    type="text"
+                    inputMode={at.kind === "number" ? "decimal" : undefined}
+                    maxLength={300}
+                    defaultValue={cur}
+                    placeholder={hint}
+                  />
+                )}
+                {hint && <small>{hint}</small>}
+              </label>
+            );
+          })}
         {step.fields.map((f) => {
           const label = t(locale, `fiche.field.${f.name}` as never);
           const hint = t(locale, `fiche.hint.${f.name}` as never);

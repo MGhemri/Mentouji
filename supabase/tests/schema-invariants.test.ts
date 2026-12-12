@@ -67,6 +67,8 @@ describe("invariants du schéma", () => {
     // Lecture publique : boutiques, détails des produits publiés, profil public des boutiques actives (histoire, origine, labels : jamais le téléphone) et catalogue publié, jamais d'écriture.
     expect(rows.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
       "categories:SELECT",
+      "category_attributes:SELECT",
+      "product_attribute_values:SELECT",
       "product_details:SELECT",
       "product_photos:SELECT",
       "products:SELECT",
