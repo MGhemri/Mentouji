@@ -34,6 +34,7 @@ import {
   Txt,
 } from "@mentouji/ui-native";
 import { CFG } from "../data";
+import { ProductSheet } from "./sheet";
 
 const money = (locale: Locale, cents: number) =>
   formatDinar(toCentimes(String(cents)), intlLocale(locale));
@@ -240,6 +241,7 @@ export const ProProducts = ({
   );
   const [pay, setPay] = useState<PaymentSettings | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
   useEffect(() => {
     if (!CFG || !auth.session || stores.length === 0) return;
     void (async () => {
@@ -296,6 +298,16 @@ export const ProProducts = ({
                 trailing={p.priceCents == null ? undefined : money(locale, p.priceCents)}
                 onPress={() => setOpen(open === p.id ? null : p.id)}
               />
+              {open === p.id ? (
+                <PrimaryButton
+                  locale={locale}
+                  label={t(locale, sheet === p.id ? "sheetm.close" : "sheetm.open")}
+                  onPress={() => setSheet(sheet === p.id ? null : p.id)}
+                />
+              ) : null}
+              {open === p.id && sheet === p.id ? (
+                <ProductSheet locale={locale} auth={auth} productId={p.id} />
+              ) : null}
               {open === p.id && pay?.state === "ready" ? (
                 <PayEditor
                   locale={locale}

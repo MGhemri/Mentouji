@@ -826,6 +826,12 @@ export const fr = {
   "shopm.back": "Étape précédente",
   "shopm.payment.note":
     "Les modes de paiement se règlent dans l'onglet Produits, pour la boutique ou produit par produit.",
+  "sheetm.open": "Remplir la fiche du produit",
+  "sheetm.close": "Fermer la fiche",
+  "sheetm.done":
+    "Fiche enregistrée. Les photos, les formats et le stock se gèrent pour l'instant sur le site vendeur ; l'envoi à la modération aussi.",
+  "sheetm.web":
+    "Photos, formats, stock et envoi à la modération : bientôt dans l'application, disponibles sur le site vendeur.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

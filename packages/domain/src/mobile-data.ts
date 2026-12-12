@@ -725,3 +725,79 @@ export const shopStepSave = async (
     fetchImpl,
   );
 };
+
+/** Fiche produit (assistant en volets) : mêmes clés que `product_details_save` ; photos et stock restent sur le site pour l'instant. */
+export const PRODUCT_STEPS = [
+  {
+    id: "identite",
+    fields: ["tagline_fr", "tagline_ar", "variety", "description_fr", "description_ar"],
+  },
+  {
+    id: "terroir",
+    fields: ["origin_place", "know_how_fr", "know_how_ar", "season_fr", "season_ar"],
+  },
+  {
+    id: "composition",
+    fields: ["ingredients_fr", "ingredients_ar", "additives_fr", "storage_fr", "storage_ar"],
+  },
+  { id: "vente", fields: ["moq", "prep_days"] },
+  {
+    id: "livraison",
+    fields: ["pack_weight_g", "pack_length_cm", "pack_width_cm", "pack_height_cm"],
+  },
+] as const;
+export type ProductStepId = (typeof PRODUCT_STEPS)[number]["id"];
+const PRODUCT_INT_FIELDS = new Set([
+  "moq",
+  "prep_days",
+  "pack_weight_g",
+  "pack_length_cm",
+  "pack_width_cm",
+  "pack_height_cm",
+]);
+
+export const fetchProductDetails = async (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ShopProfile | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/product_details?product_id=eq.${encodeURIComponent(productId)}&select=*`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return null;
+    return ((await res.json()) as ShopProfile[])[0] ?? {};
+  } catch {
+    return null;
+  }
+};
+
+/** Enregistre un volet de la fiche ; les champs vides sont laissés tels quels, les nombres invalides refusés avant l'envoi. */
+export const productStepSave = (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  step: ProductStepId,
+  values: Record<string, string>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  const patch: Record<string, string | number> = {};
+  for (const [k, raw] of Object.entries(values)) {
+    const v = raw.trim();
+    if (v === "") continue;
+    if (PRODUCT_INT_FIELDS.has(k)) {
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 0) return Promise.resolve({ ok: false, reason: "refused" });
+      patch[k] = n;
+    } else patch[k] = v;
+  }
+  return rpc(
+    cfg,
+    token,
+    "product_details_save",
+    { p_product: productId, p_patch: patch, p_step: step },
+    fetchImpl,
+  );
+};

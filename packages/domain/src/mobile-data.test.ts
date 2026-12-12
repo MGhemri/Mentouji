@@ -13,6 +13,7 @@ import {
   WILAYAS,
   shopStepSave,
   fetchShopProfile,
+  productStepSave,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -214,5 +215,24 @@ describe("accès données mobiles", () => {
       wilaya: "Tizi Ouzou",
     });
     expect(await fetchShopProfile(cfg, "t", "s1", json({}, 500))).toBeNull();
+  });
+
+  it("la fiche produit n'envoie que les champs remplis et refuse un nombre invalide", async () => {
+    let body = "";
+    const spy = (async (_u: string, init?: { body?: string }) => {
+      body = String(init?.body);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await productStepSave(cfg, "t", "p1", "vente", { moq: "6", prep_days: "" }, spy),
+    ).toEqual({ ok: true });
+    expect(JSON.parse(body).p_patch).toEqual({ moq: 6 });
+    expect(await productStepSave(cfg, "t", "p1", "vente", { moq: "-1" }, spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(
+      await productStepSave(cfg, "t", "p1", "livraison", { pack_weight_g: "1,5" }, spy),
+    ).toEqual({ ok: false, reason: "refused" });
   });
 });
