@@ -13,3 +13,5 @@ Principe : moindre privilège, contrôle côté serveur (RLS, fonctions SECURITY
 | MODERATEUR | MANAGER ou ADMIN | voit les produits soumis ; valide, refuse (motif) ou masque (archive) un produit | boutiques, finances, commandes |
 
 Limites actuelles : pas encore de table de tickets ni d'avis (support et modération d'avis à venir) ; contrats B2B (devis) et contenu des documents d'inscription non exposés au juriste (métadonnées seulement) ; écrans de back-office pour ces rôles à construire ; le texte des CGU reste à rédiger et à faire valider (seule l'empreinte est enregistrée).
+
+Écran : `/comptabilite` du back-office (lecture seule, MFA).

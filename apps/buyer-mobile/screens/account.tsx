@@ -4,6 +4,7 @@ import {
   fetchCart,
   fetchMyOrders,
   formatDinar,
+  orderCancel,
   toCentimes,
   type CartLine,
   type OrderRow,
@@ -79,6 +80,8 @@ export const Cart = ({ locale, auth, demo }: { locale: Locale; auth: Auth; demo:
 export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; demo: boolean }) => {
   const [state, setState] = useState<ViewState>("loading");
   const [rows, setRows] = useState<OrderRow[]>([]);
+  const [n, setN] = useState(0);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!CFG || !auth.session) return;
     void (async () => {
@@ -88,7 +91,14 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
       setRows(r.items);
       setState(r.state);
     })();
-  }, [auth.session]);
+  }, [auth.session, n]);
+  // Annulation d'une commande en attente de preuve de paiement (statuts annulables décidés par la base).
+  const cancel = async (id: string) => {
+    const tok = await auth.token();
+    const r = tok ? await orderCancel(CFG!, tok, id, "") : { ok: false };
+    setFailed(!r.ok);
+    if (r.ok) setN((x) => x + 1);
+  };
   if (demo) return <Txt locale={locale}>{t(locale, "orders.empty")}</Txt>;
   if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
   return (
@@ -96,6 +106,11 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
       <Txt locale={locale} size={22} bold serif>
         {t(locale, "orders.title")}
       </Txt>
+      {failed ? (
+        <Txt locale={locale} color="#A64B25">
+          {t(locale, "sellerorders.error")}
+        </Txt>
+      ) : null}
       {state === "ready" ? (
         <Card>
           {rows.map((o) => (
@@ -107,6 +122,13 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
                 subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
               />
               <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+              {o.status === "awaiting_payment" ? (
+                <PrimaryButton
+                  locale={locale}
+                  label={t(locale, "orders.cancel")}
+                  onPress={() => void cancel(o.id)}
+                />
+              ) : null}
             </View>
           ))}
         </Card>
