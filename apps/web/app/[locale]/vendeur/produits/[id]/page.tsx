@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
@@ -65,6 +66,9 @@ export default async function VendeurProduit({
   return (
     <main style={{ maxInlineSize: "44rem" }}>
       <h1 className="mj-title">{name}</h1>
+      <p>
+        <Link href={`/${locale}/vendeur/produits/${id}/fiche`}>{t(locale, "fiche.title")}</Link>
+      </p>
       <p data-testid="product-status">
         {t(locale, "seller.product.status")} : {product.status}
         {product.moderation_reason ? ` — ${product.moderation_reason}` : ""}
