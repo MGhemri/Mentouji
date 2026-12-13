@@ -1074,7 +1074,8 @@ export const fetchDeliveryQuote = async (
   }
 };
 
-export type GeoItem = { id: string; label: string };
+/** `name` : nom français officiel (valeur conservée dans les profils de boutique). */
+export type GeoItem = { id: string; label: string; name?: string };
 
 /** Référentiel des wilayas (lecture publique) : l'identifiant est le code à deux chiffres. */
 export const fetchWilayas = async (
@@ -1096,6 +1097,7 @@ export const fetchWilayas = async (
       .filter((r) => typeof r.code === "string" && typeof r.name_fr === "string")
       .map((r) => ({
         id: r.code!,
+        name: r.name_fr!,
         label: `${r.code} — ${locale === "ar" && r.name_ar ? r.name_ar : r.name_fr}`,
       }));
   } catch {
@@ -1121,7 +1123,11 @@ export const fetchCommunes = async (
     const rows = (await res.json()) as { id?: string; name_fr?: string; name_ar?: string }[];
     return rows
       .filter((r) => typeof r.id === "string" && typeof r.name_fr === "string")
-      .map((r) => ({ id: r.id!, label: locale === "ar" && r.name_ar ? r.name_ar : r.name_fr! }));
+      .map((r) => ({
+        id: r.id!,
+        name: r.name_fr!,
+        label: locale === "ar" && r.name_ar ? r.name_ar : r.name_fr!,
+      }));
   } catch {
     return null;
   }
