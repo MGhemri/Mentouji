@@ -73,25 +73,37 @@ export const createSessionVault = (
       return null;
     }
   };
+  // Une seule opération à la fois par clé : une déconnexion ne peut pas être dépassée par une écriture plus ancienne encore en cours.
+  const tails = new Map<string, Promise<unknown>>();
+  const serial = <T>(key: string, op: () => Promise<T>): Promise<T> => {
+    const run = (tails.get(key) ?? Promise.resolve()).then(op, op);
+    tails.set(
+      key,
+      run.catch(() => undefined),
+    );
+    return run;
+  };
+  const readOne = async (key: string): Promise<Session | null> => {
+    const fromSecure = await readSecure(key);
+    if (fromSecure) return fromSecure;
+    if (!legacy) return null;
+    const old = parse(await legacy.get(key).catch(() => null));
+    if (!old) return null;
+    try {
+      await writeSecure(key, old);
+      await legacy.remove(key);
+    } catch {
+      // Le coffre refuse l'écriture : la session reste utilisable, la copie héritée est conservée pour un nouvel essai.
+    }
+    return old;
+  };
+  const writeOne = async (key: string, session: Session | null) => {
+    if (session) await writeSecure(key, session);
+    else await clearSecure(key);
+    if (legacy) await legacy.remove(key).catch(() => undefined);
+  };
   return {
-    read: async (key) => {
-      const fromSecure = await readSecure(key);
-      if (fromSecure) return fromSecure;
-      if (!legacy) return null;
-      const old = parse(await legacy.get(key).catch(() => null));
-      if (!old) return null;
-      try {
-        await writeSecure(key, old);
-        await legacy.remove(key);
-      } catch {
-        // Le coffre refuse l'écriture : la session reste utilisable, la copie héritée est conservée pour un nouvel essai.
-      }
-      return old;
-    },
-    write: async (key, session) => {
-      if (session) await writeSecure(key, session);
-      else await clearSecure(key);
-      if (legacy) await legacy.remove(key).catch(() => undefined);
-    },
+    read: (key) => serial(key, () => readOne(key)),
+    write: (key, session) => serial(key, () => writeOne(key, session)),
   };
 };

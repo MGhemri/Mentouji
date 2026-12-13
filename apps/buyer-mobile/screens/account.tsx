@@ -415,6 +415,13 @@ export const Cart = ({
               )}
             </Txt>
           ) : null}
+          {gate === "unknown" ? (
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "action.retry")}
+              onPress={() => setN((x) => x + 1)}
+            />
+          ) : null}
           <PrimaryButton
             locale={locale}
             label={t(locale, "cart.checkout")}

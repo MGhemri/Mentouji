@@ -68,4 +68,28 @@ describe("coffre de session mobile", () => {
     const t = memory({ "k.n": "1", "k.0": JSON.stringify({ accessToken: 1 }) });
     expect(await createSessionVault(t.store, null).read("k")).toBeNull();
   });
+  it("la déconnexion n'est pas dépassée par une écriture plus ancienne encore en cours", async () => {
+    const m = new Map<string, string>();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    let first = true;
+    const store: KeyValueStore = {
+      get: async (k) => m.get(k) ?? null,
+      set: async (k, v) => {
+        if (first) {
+          first = false;
+          await gate; // première écriture suspendue en plein milieu
+        }
+        m.set(k, v);
+      },
+      remove: async (k) => void m.delete(k),
+    };
+    const v = createSessionVault(store, null, 1000);
+    const writing = v.write("k", session);
+    const loggingOut = v.write("k", null);
+    release();
+    await Promise.all([writing, loggingOut]);
+    expect(await v.read("k")).toBeNull();
+    expect([...m.keys()]).toEqual([]);
+  });
 });
