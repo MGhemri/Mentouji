@@ -1,7 +1,10 @@
 // Plugin Expo : signe le bundle Android « release » avec la clé d'envoi fournie PAR VARIABLES D'ENVIRONNEMENT.
 // Sans ces variables (smokes CI, développement), il ne change rien : la signature de débogage du modèle Expo est conservée.
 // Aucune clé ni aucun mot de passe n'est lu, écrit ou stocké ailleurs que dans l'environnement du processus de build.
-const { withAppBuildGradle } = require("expo/config-plugins");
+// `expo` n'est pas une dépendance de la racine (pnpm) : on le résout depuis le dossier de l'application qui construit.
+const { withAppBuildGradle } = require(
+  require.resolve("expo/config-plugins", { paths: [process.cwd()] }),
+);
 
 const VARS = [
   "ANDROID_KEYSTORE_PATH",
