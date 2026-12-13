@@ -413,14 +413,18 @@ describe("frais de livraison mobiles", () => {
 describe("référentiel géographique mobile", () => {
   it("lit les wilayas et les communes en FR ou AR, ignore les lignes invalides, refuse un code invalide", async () => {
     const w = json([{ code: "16", name_fr: "Alger", name_ar: "الجزائر" }, { code: 5 }]);
-    expect(await fetchWilayas(cfg, null, "fr", w)).toEqual([{ id: "16", label: "16 — Alger" }]);
-    expect(await fetchWilayas(cfg, null, "ar", w)).toEqual([{ id: "16", label: "16 — الجزائر" }]);
+    expect(await fetchWilayas(cfg, null, "fr", w)).toEqual([
+      { id: "16", name: "Alger", label: "16 — Alger" },
+    ]);
+    expect(await fetchWilayas(cfg, null, "ar", w)).toEqual([
+      { id: "16", name: "Alger", label: "16 — الجزائر" },
+    ]);
     const c = json([{ id: "c1", name_fr: "Bab El Oued", name_ar: "باب الوادي" }, { name_fr: "X" }]);
     expect(await fetchCommunes(cfg, "t", "16", "fr", c)).toEqual([
-      { id: "c1", label: "Bab El Oued" },
+      { id: "c1", name: "Bab El Oued", label: "Bab El Oued" },
     ]);
     expect(await fetchCommunes(cfg, "t", "16", "ar", c)).toEqual([
-      { id: "c1", label: "باب الوادي" },
+      { id: "c1", name: "Bab El Oued", label: "باب الوادي" },
     ]);
     expect(await fetchCommunes(cfg, "t", "1; drop", "fr", c)).toBeNull();
     expect(await fetchCommunes(cfg, "t", "16", "fr", json({}, 500))).toBeNull();

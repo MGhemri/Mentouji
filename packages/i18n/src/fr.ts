@@ -1038,6 +1038,8 @@ export const fr = {
   "cart.field.choose": "Choisir…",
   "cart.field.loading": "Chargement des communes…",
   "cartm.geo.search": "Rechercher…",
+  "shop.geo.error":
+    "Référentiel géographique indisponible. Vérifiez votre connexion puis réessayez.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",
