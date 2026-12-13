@@ -107,8 +107,16 @@ alter table public.seller_invoices
   add column reminder_event_id uuid references public.outbox_events (id),
   add column reminder_status text not null default 'none' check (reminder_status in ('none', 'queued', 'sent', 'delivered', 'failed')),
   add column reminder_delivered_at timestamptz;
--- Les relances déjà marquées avant cette migration n'ont pas de preuve de livraison : « envoyée » au mieux.
-update public.seller_invoices set reminder_status = 'sent' where reminded_at is not null;
+-- Avant cette migration, `reminded_at` était posé à la MISE EN FILE de la relance : ce n'est pas une preuve d'envoi.
+-- On rattache chaque relance à son événement d'origine ; seule une relance dont l'événement est traité reste « envoyée ».
+-- Les autres (en attente, morte, ou sans événement) perdent `reminded_at`, pour qu'aucune suspension ne s'appuie sur une relance non envoyée.
+update public.seller_invoices i
+   set reminder_event_id = e.id,
+       reminder_status = case e.status when 'done' then 'sent' when 'dead' then 'failed' else 'queued' end,
+       reminded_at = case when e.status = 'done' then i.reminded_at else null end
+  from public.outbox_events e
+ where i.reminded_at is not null and e.dedupe_key = 'billing.reminder:' || i.id;
+update public.seller_invoices set reminded_at = null where reminded_at is not null and reminder_event_id is null;
 
 create table public.notification_log (
   id bigint generated always as identity primary key,
