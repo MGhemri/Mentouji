@@ -153,6 +153,18 @@ describe("notifications : événement, tentative, livraison", () => {
       (await db.admin.query("select status from outbox_events where id=$1", [id])).rows[0].status,
     ).toBe("done");
   });
+  it("un envoi confirmé tardivement (après un échec) ne reste pas dans la file de reprise", async () => {
+    const id = await mkEvent("t-late");
+    await claim();
+    expect(await report(id, "failed", "délai dépassé")).toBe("retry"); // l'événement repasse « pending »
+    expect(await report(id, "accepted")).toBe("recorded");
+    expect(await report(id, "accepted")).toBe("duplicate");
+    expect(
+      (await db.admin.query("select status from outbox_events where id=$1", [id])).rows[0].status,
+    ).toBe("done");
+    await db.admin.query("update outbox_events set next_attempt_at = now() where id=$1", [id]);
+    expect((await claim()).map((r: { id: string }) => r.id)).not.toContain(id);
+  });
   it("résultat invalide ou événement inconnu refusés", async () => {
     const id = await mkEvent("t-bad");
     await expect(report(id, "lu")).rejects.toThrow(/invalide/);

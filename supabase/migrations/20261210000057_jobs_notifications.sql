@@ -107,13 +107,14 @@ alter table public.seller_invoices
   add column reminder_event_id uuid references public.outbox_events (id),
   add column reminder_status text not null default 'none' check (reminder_status in ('none', 'queued', 'sent', 'delivered', 'failed')),
   add column reminder_delivered_at timestamptz;
--- Avant cette migration, `reminded_at` était posé à la MISE EN FILE de la relance : ce n'est pas une preuve d'envoi.
--- On rattache chaque relance à son événement d'origine ; seule une relance dont l'événement est traité reste « envoyée ».
--- Les autres (en attente, morte, ou sans événement) perdent `reminded_at`, pour qu'aucune suspension ne s'appuie sur une relance non envoyée.
+-- Avant cette migration, `reminded_at` était posé à la MISE EN FILE de la relance : ce n'est pas une preuve d'envoi, et un
+-- événement « traité » (done) ne prouve rien non plus sans canal réel (aucune trace dans notification_log avant cette migration).
+-- On rattache donc chaque ancienne relance à son événement, mais AUCUNE n'est reprise comme « envoyée » : `reminded_at` est effacé,
+-- et seule une confirmation enregistrée par notification_report (accepted/delivered) pourra l'autoriser de nouveau à fonder une suspension.
 update public.seller_invoices i
    set reminder_event_id = e.id,
-       reminder_status = case e.status when 'done' then 'sent' when 'dead' then 'failed' else 'queued' end,
-       reminded_at = case when e.status = 'done' then i.reminded_at else null end
+       reminder_status = case e.status when 'dead' then 'failed' else 'queued' end,
+       reminded_at = null
   from public.outbox_events e
  where i.reminded_at is not null and e.dedupe_key = 'billing.reminder:' || i.id;
 update public.seller_invoices set reminded_at = null where reminded_at is not null and reminder_event_id is null;
@@ -171,8 +172,11 @@ begin
   insert into public.notification_log (event_id, channel, outcome, attempt) values (p_event, p_channel, p_outcome, e.attempts)
   on conflict do nothing;
   get diagnostics ins = row_count;
+  -- Un envoi confirmé ne doit jamais rester dans la file de reprise (échec puis confirmation tardive : l'événement est déjà « pending »),
+  -- y compris quand le rapport est un doublon.
+  update public.outbox_events set status = 'done', finished_at = now(), locked_until = null, last_error = null
+    where id = p_event and status in ('pending', 'processing');
   if ins = 0 then return 'duplicate'; end if;
-  if e.status = 'processing' then perform public.outbox_complete(p_event); end if;
   if p_outcome = 'delivered' then
     update public.seller_invoices set reminded_at = coalesce(reminded_at, now()), reminder_delivered_at = now(), reminder_status = 'delivered'
       where reminder_event_id = p_event;
