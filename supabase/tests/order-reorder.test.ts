@@ -113,6 +113,20 @@ describe("réapprovisionnement", () => {
     expect(r.added).toBe(1);
     expect(await cart(w.u.buyer1)).toEqual(["A1:999", "B1:3"]);
   });
+  it("toute écriture du panier d'un acheteur passe par le même verrou que la reprise", async () => {
+    const def = (
+      await db.admin.query(
+        "select pg_get_functiondef('public.cart_set_item(uuid,integer)'::regprocedure) d",
+      )
+    ).rows[0].d as string;
+    const reorder = (
+      await db.admin.query(
+        "select pg_get_functiondef('public.order_reorder(uuid)'::regprocedure) d",
+      )
+    ).rows[0].d as string;
+    for (const d of [def, reorder])
+      expect(d).toContain("pg_advisory_xact_lock(hashtextextended('cart:' || me::text, 0))");
+  });
   it("seul l'acheteur de la commande peut la reprendre ; anonyme refusé", async () => {
     expect(await errorOf(act(w.u.buyer2, "select order_reorder($1)", [order]))).toMatch(
       /introuvable/,
