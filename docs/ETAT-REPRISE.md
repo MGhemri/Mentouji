@@ -93,3 +93,9 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Migration 0049 : drapeau `business.rfq`, tables `rfqs` / `rfq_responses`, RPC `rfq_publish`, `rfq_respond`, `rfq_award`, `rfq_close`. Les appels ouverts sont visibles des boutiques (`quote.respond`) ; les offres ne le sont que de l'organisation acheteuse et de la boutique répondante. Test `rfq.test.ts`. Page web `/appels-offres`.
 - Facture PDF : générateur sans dépendance (`packages/domain/src/invoice-pdf.ts`, testé) et route `/vendeur/factures/[id]/pdf` (accès par RLS). Aucun montant calculé : ceux de la facture émise sont repris tels quels.
 - Reste : CRM, catalogue pro, tests navigateur des nouvelles pages.
+
+## CRM commercial (13/12)
+
+- Migration 0050 : permissions `crm.manage` (COMMERCIAL, MANAGER, ADMIN) et `crm.all` (MANAGER, ADMIN), tables `crm_prospects` / `crm_notes` (immuables), RPC `crm_prospect_add`, `crm_prospect_move`, `crm_note_add`, `crm_prospect_assign` (motif obligatoire, journalisé). Un commercial ne voit que ses prospects. Test `crm.test.ts`. Page back-office `/crm`.
+- Aucune donnée de contact structurée : champ texte libre à usage interne.
+- Reste : catalogue pro B2B, tests navigateur des nouvelles pages.

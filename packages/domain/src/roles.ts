@@ -72,5 +72,7 @@ export const PERMISSIONS = [
   "quote.respond",
   "payment.verify",
   "billing.manage",
+  "crm.manage",
+  "crm.all",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
