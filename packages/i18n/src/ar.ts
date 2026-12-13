@@ -61,6 +61,8 @@ export const ar: Record<keyof typeof fr, string> = {
   "auth.error.rate": "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
   "auth.error.link": "هذا الرابط غير صالح أو انتهت صلاحيته.",
   "auth.error.unavailable": "المصادقة غير مهيأة في هذه البيئة.",
+  "auth.error.logout":
+    "لم يتم تأكيد تسجيل الخروج: تعذّر مسح بيانات الدخول من هذا الجهاز. جارٍ إعادة المحاولة.",
   "auth.reset.link": "نسيت كلمة المرور",
   "auth.reset.submit": "إرسال رابط إعادة التعيين",
   "auth.reset.sent": "إذا وُجد حساب مطابق، فقد أُرسلت رسالة إلكترونية.",

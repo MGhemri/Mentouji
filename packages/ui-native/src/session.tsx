@@ -33,7 +33,7 @@ const read = (key: string): Promise<Session | null> => vault.read(key);
 export type Auth = {
   session: Session | null;
   booting: boolean;
-  error: "invalid" | "offline" | "unavailable" | null;
+  error: "invalid" | "offline" | "unavailable" | "logout" | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Jeton valide (renouvelé une seule fois si expiré) ou null : l'appelant retombe alors sur l'écran de connexion. */
@@ -49,7 +49,20 @@ export const useSession = (cfg: Cfg, storageKey: string): Auth => {
   const save = useCallback(
     async (s: Session | null) => {
       setSession(s);
-      await vault.write(storageKey, s);
+      try {
+        await vault.write(storageKey, s);
+      } catch {
+        // Écriture refusée : la session reste utilisable en mémoire. Une déconnexion NON confirmée est signalée et réessayée,
+        // car des identifiants lisibles resteraient dans le coffre (l'utilisateur serait reconnecté au redémarrage).
+        if (s) return;
+        setError("logout");
+        setTimeout(() => {
+          void vault
+            .write(storageKey, null)
+            .then(() => setError(null))
+            .catch(() => undefined);
+        }, 3000);
+      }
     },
     [storageKey],
   );
@@ -99,7 +112,14 @@ export const LoginForm = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
       </Txt>
       {auth.error ? (
         <Txt locale={locale} color="#A52D32">
-          {t(locale, auth.error === "invalid" ? "auth.error.invalid" : "auth.error.unavailable")}
+          {t(
+            locale,
+            auth.error === "invalid"
+              ? "auth.error.invalid"
+              : auth.error === "logout"
+                ? "auth.error.logout"
+                : "auth.error.unavailable",
+          )}
         </Txt>
       ) : null}
       <TextInput

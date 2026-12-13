@@ -60,6 +60,8 @@ export const fr = {
   "auth.error.rate": "Trop de tentatives. Réessayez dans quelques minutes.",
   "auth.error.link": "Ce lien est invalide ou a expiré.",
   "auth.error.unavailable": "Authentification non configurée sur cet environnement.",
+  "auth.error.logout":
+    "Déconnexion non confirmée : vos identifiants n'ont pas pu être effacés de cet appareil. Nouvel essai en cours.",
   "auth.reset.link": "Mot de passe oublié",
   "auth.reset.submit": "Envoyer le lien de réinitialisation",
   "auth.reset.sent": "Si un compte correspond, un e-mail vient d'être envoyé.",

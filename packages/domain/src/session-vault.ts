@@ -34,6 +34,10 @@ const parse = (raw: string | null): Session | null => {
 
 /**
  * Session mobile dans un coffre chiffré par l'OS. Les valeurs sont découpées en morceaux (les coffres natifs limitent la taille d'une entrée).
+ * Écriture « d'abord la nouvelle, ensuite le remplacement » : les morceaux de la nouvelle session sont écrits sous une nouvelle génération,
+ * puis un pointeur unique (`<clé>.n` = `génération.nombre`) bascule vers elle ; l'ancienne génération n'est effacée qu'après. Une écriture
+ * interrompue laisse donc l'ancienne session intacte, jamais une session à moitié écrite ni absente.
+ * Déconnexion : le pointeur est effacé en premier et un échec est PROPAGÉ (la déconnexion n'est confirmée que si plus rien n'est lisible).
  * Les anciens jetons du stockage non chiffré sont migrés à la première lecture puis effacés ; l'écriture et la déconnexion effacent aussi toute copie héritée.
  * Aucun jeton n'apparaît dans une erreur : une lecture illisible renvoie null (l'utilisateur se reconnecte).
  */
@@ -42,29 +46,48 @@ export const createSessionVault = (
   legacy: KeyValueStore | null,
   chunkSize = 1500,
 ): SessionVault => {
-  const countKey = (k: string) => `${k}.n`;
-  const partKey = (k: string, i: number) => `${k}.${i}`;
+  const pointerKey = (k: string) => `${k}.n`;
+  const partKey = (k: string, gen: string, i: number) => `${k}.${gen}.${i}`;
+  let counter = 0;
+  const newGen = () => `${Date.now().toString(36)}${(counter++).toString(36)}`;
+  const parsePointer = (raw: string | null): { gen: string; n: number } | null => {
+    const m = /^([0-9a-z]{1,20})\.(\d{1,2})$/.exec(raw ?? "");
+    if (!m) return null;
+    const n = Number(m[2]);
+    return n >= 1 && n <= 50 ? { gen: m[1]!, n } : null;
+  };
+  const dropParts = async (key: string, p: { gen: string; n: number }) => {
+    for (let i = 0; i < p.n; i += 1)
+      await secure.remove(partKey(key, p.gen, i)).catch(() => undefined);
+  };
+  /** Efface la session : le pointeur d'abord (échec propagé), les morceaux ensuite (au mieux : sans pointeur ils sont illisibles). */
   const clearSecure = async (key: string) => {
-    const n = Number(await secure.get(countKey(key)).catch(() => null));
-    if (Number.isInteger(n) && n > 0 && n < 50)
-      for (let i = 0; i < n; i += 1) await secure.remove(partKey(key, i)).catch(() => undefined);
-    await secure.remove(countKey(key)).catch(() => undefined);
+    const p = parsePointer(await secure.get(pointerKey(key)));
+    await secure.remove(pointerKey(key));
+    if (p) await dropParts(key, p);
   };
   const writeSecure = async (key: string, session: Session) => {
-    await clearSecure(key);
+    const previous = parsePointer(await secure.get(pointerKey(key)).catch(() => null));
     const raw = JSON.stringify(session);
     const parts: string[] = [];
     for (let i = 0; i < raw.length; i += chunkSize) parts.push(raw.slice(i, i + chunkSize));
-    for (let i = 0; i < parts.length; i += 1) await secure.set(partKey(key, i), parts[i]!);
-    await secure.set(countKey(key), String(parts.length));
+    const gen = newGen();
+    try {
+      for (let i = 0; i < parts.length; i += 1) await secure.set(partKey(key, gen, i), parts[i]!);
+      await secure.set(pointerKey(key), `${gen}.${parts.length}`);
+    } catch (e) {
+      await dropParts(key, { gen, n: parts.length }); // l'ancienne session reste intacte
+      throw e;
+    }
+    if (previous) await dropParts(key, previous);
   };
   const readSecure = async (key: string): Promise<Session | null> => {
     try {
-      const n = Number(await secure.get(countKey(key)));
-      if (!Number.isInteger(n) || n < 1 || n > 50) return null;
+      const p = parsePointer(await secure.get(pointerKey(key)));
+      if (!p) return null;
       let raw = "";
-      for (let i = 0; i < n; i += 1) {
-        const part = await secure.get(partKey(key, i));
+      for (let i = 0; i < p.n; i += 1) {
+        const part = await secure.get(partKey(key, p.gen, i));
         if (part === null) return null;
         raw += part;
       }
@@ -98,9 +121,13 @@ export const createSessionVault = (
     return old;
   };
   const writeOne = async (key: string, session: Session | null) => {
-    if (session) await writeSecure(key, session);
-    else await clearSecure(key);
-    if (legacy) await legacy.remove(key).catch(() => undefined);
+    if (session) {
+      await writeSecure(key, session);
+      if (legacy) await legacy.remove(key).catch(() => undefined);
+    } else {
+      await clearSecure(key);
+      if (legacy) await legacy.remove(key); // échec propagé : une copie héritée lisible = déconnexion non confirmée
+    }
   };
   return {
     read: (key) => serial(key, () => readOne(key)),
