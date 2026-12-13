@@ -129,3 +129,11 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 ## Comparatif des offres d'un appel d'offres (13/12)
 
 `packages/domain/src/rfq-compare.ts` (`compareOffers`, testé dans `rfq-compare.test.ts`) : tri par prix puis délai, total à la quantité demandée sans perte de précision, repères « moins cher » et « plus rapide ». Aucune pondération inventée. Affiché sur `/appels-offres` pour l'acheteur propriétaire lorsqu'il y a au moins deux offres (les offres des boutiques concurrentes restent invisibles les unes des autres : règle de la base inchangée). Non fait : comparatif dans l'app mobile ; test navigateur connecté.
+
+## Issue #13, PR 2 : référentiel géographique (13/12)
+
+- Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
+- Intégrité vérifiée par test (`address-geo.test.ts`) : 69 wilayas, 1 541 communes, aucune wilaya sans commune, aucun nom arabe vide, aucun doublon. Provenance : `docs/DONNEES-TIERCES.md` (dépôt `MGhemri/DZ_cities_69_wilayas`, MIT, adapté de `islam-re/Algeria-wilayas`, MIT). Les communes ne portent pas de code officiel à quatre chiffres.
+- `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
+- Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
+- Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.
