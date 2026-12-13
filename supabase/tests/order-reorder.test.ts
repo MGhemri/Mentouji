@@ -101,6 +101,18 @@ describe("réapprovisionnement", () => {
     expect(r.skipped[0]!.reason).toMatch(/indisponible/);
     expect(await cart(w.u.buyer1)).toEqual(["A1:2"]);
   });
+  it("un total au panier au-delà de 999 est signalé, jamais tronqué en silence", async () => {
+    await db.admin.query("delete from cart_items");
+    await db.admin.query("update products set status='active' where id=$1", [product2]);
+    await act(w.u.buyer1, "select cart_set_item($1,999)", [sku]);
+    const r = (await act(w.u.buyer1, "select order_reorder($1) r", [order]))[0]!.r as {
+      added: number;
+      skipped: { sku: string }[];
+    };
+    expect(r.skipped.map((x) => x.sku)).toEqual(["A1"]);
+    expect(r.added).toBe(1);
+    expect(await cart(w.u.buyer1)).toEqual(["A1:999", "B1:3"]);
+  });
   it("seul l'acheteur de la commande peut la reprendre ; anonyme refusé", async () => {
     expect(await errorOf(act(w.u.buyer2, "select order_reorder($1)", [order]))).toMatch(
       /introuvable/,

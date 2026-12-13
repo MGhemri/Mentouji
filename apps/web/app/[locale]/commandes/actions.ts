@@ -79,6 +79,13 @@ export const reorderOrder = async (formData: FormData) => {
     p_order: String(formData.get("order")),
   });
   if (error) redirect(`/${locale}/commandes?erreur=reprise`);
-  const r = data as { added?: number; skipped?: unknown[] } | null;
-  redirect(`/${locale}/panier?repris=${r?.added ?? 0}&ignores=${r?.skipped?.length ?? 0}`);
+  const r = data as { added?: number; skipped?: { sku?: unknown; reason?: unknown }[] } | null;
+  const lines = (r?.skipped ?? [])
+    .filter((x) => typeof x.sku === "string" && typeof x.reason === "string")
+    .slice(0, 10)
+    .map((x) => ({ sku: String(x.sku).slice(0, 40), reason: String(x.reason).slice(0, 120) }));
+  const detail = lines.length
+    ? `&lignes=${Buffer.from(JSON.stringify(lines)).toString("base64url")}`
+    : "";
+  redirect(`/${locale}/panier?repris=${r?.added ?? 0}&ignores=${r?.skipped?.length ?? 0}${detail}`);
 };
