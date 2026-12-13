@@ -1073,3 +1073,85 @@ export const fetchDeliveryQuote = async (
     return null;
   }
 };
+
+export type GeoItem = { id: string; label: string };
+
+/** Référentiel des wilayas (lecture publique) : l'identifiant est le code à deux chiffres. */
+export const fetchWilayas = async (
+  cfg: Cfg,
+  token: string | null,
+  locale: "fr" | "ar",
+  fetchImpl: typeof fetch = fetch,
+): Promise<GeoItem[] | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/wilayas?select=code,name_fr,name_ar&order=code`,
+      {
+        headers: headers(cfg, token ?? undefined),
+      },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { code?: string; name_fr?: string; name_ar?: string }[];
+    return rows
+      .filter((r) => typeof r.code === "string" && typeof r.name_fr === "string")
+      .map((r) => ({
+        id: r.code!,
+        label: `${r.code} — ${locale === "ar" && r.name_ar ? r.name_ar : r.name_fr}`,
+      }));
+  } catch {
+    return null;
+  }
+};
+
+/** Communes d'une wilaya (chargées à la demande). */
+export const fetchCommunes = async (
+  cfg: Cfg,
+  token: string | null,
+  wilayaCode: string,
+  locale: "fr" | "ar",
+  fetchImpl: typeof fetch = fetch,
+): Promise<GeoItem[] | null> => {
+  if (!/^\d{2}$/.test(wilayaCode)) return null;
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/communes?select=id,name_fr,name_ar&wilaya_code=eq.${wilayaCode}&order=name_fr`,
+      { headers: headers(cfg, token ?? undefined) },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { id?: string; name_fr?: string; name_ar?: string }[];
+    return rows
+      .filter((r) => typeof r.id === "string" && typeof r.name_fr === "string")
+      .map((r) => ({ id: r.id!, label: locale === "ar" && r.name_ar ? r.name_ar : r.name_fr! }));
+  } catch {
+    return null;
+  }
+};
+
+/** Enregistre une adresse avec wilaya (code) et commune du référentiel ; la base valide l'appartenance de la commune à la wilaya. */
+export const addressSave = (
+  cfg: Cfg,
+  token: string,
+  a: { label: string; recipient: string; line1: string; wilaya: string; commune: string },
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "address_save",
+    {
+      p_label: a.label.trim(),
+      p_recipient: a.recipient.trim(),
+      p_line1: a.line1.trim(),
+      p_wilaya: a.wilaya,
+      p_commune: a.commune,
+    },
+    fetchImpl,
+  );
+
+/** Filtre insensible à la casse et aux accents pour les listes de choix (wilayas, communes). */
+export const filterGeo = (items: GeoItem[], term: string, max = 6): GeoItem[] => {
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const q = norm(term.trim());
+  if (!q) return items.slice(0, max);
+  return items.filter((i) => norm(i.label).includes(q)).slice(0, max);
+};
