@@ -1167,25 +1167,17 @@ export const fetchOrderProducts = async (
   fetchImpl: typeof fetch = fetch,
 ): Promise<OrderProduct[] | null> => {
   try {
-    const res = await fetchImpl(
-      `${base(cfg.url)}/rest/v1/order_items?select=product_name,skus(product_id)&order_id=eq.${encodeURIComponent(orderId)}`,
-      { headers: headers(cfg, token) },
-    );
+    // Opération serveur contrôlant la propriété : indépendante de la visibilité actuelle du catalogue.
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/order_review_products`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({ p_order: orderId }),
+    });
     if (!res.ok) return null;
-    const rows = (await res.json()) as {
-      product_name: string;
-      skus: { product_id: string } | null;
-    }[];
-    const seen = new Set<string>();
-    const out: OrderProduct[] = [];
-    for (const r of rows) {
-      const id = r.skus?.product_id;
-      if (id && !seen.has(id)) {
-        seen.add(id);
-        out.push({ productId: id, name: r.product_name });
-      }
-    }
-    return out;
+    const rows = (await res.json()) as { product_id?: unknown; name?: unknown }[];
+    return rows
+      .filter((r) => typeof r.product_id === "string" && typeof r.name === "string")
+      .map((r) => ({ productId: r.product_id as string, name: r.name as string }));
   } catch {
     return null;
   }

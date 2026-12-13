@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import {
   fetchMyTickets,
@@ -39,6 +39,8 @@ export const OrderReview = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [products, setProducts] = useState<OrderProduct[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [rating, setRating] = useState<Record<string, number>>({});
   const [body, setBody] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Record<string, string>>({});
@@ -46,9 +48,15 @@ export const OrderReview = ({
     if (!open || products || !CFG) return;
     void (async () => {
       const tok = await auth.token();
-      setProducts(tok ? ((await fetchOrderProducts(CFG!, tok, orderId)) ?? []) : []);
+      const r = tok ? await fetchOrderProducts(CFG!, tok, orderId) : null;
+      // un échec n'est pas un résultat vide : il reste réessayable
+      if (r === null) setFailed(true);
+      else {
+        setFailed(false);
+        setProducts(r);
+      }
     })();
-  }, [open, products, orderId]);
+  }, [open, products, orderId, tries]);
   const send = async (p: OrderProduct) => {
     const bad = validateReview(rating[p.productId] ?? 0, body[p.productId] ?? "");
     if (bad) return setMsg({ ...msg, [p.productId]: `mrev.invalid.${bad}` });
@@ -73,6 +81,21 @@ export const OrderReview = ({
         label={t(locale, "mrev.leave")}
         onPress={() => setOpen((v) => !v)}
       />
+      {open && failed ? (
+        <>
+          <Txt locale={locale} color="#A52D32">
+            {t(locale, "mrev.offline")}
+          </Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "action.retry")}
+            onPress={() => {
+              setFailed(false);
+              setTries((x) => x + 1);
+            }}
+          />
+        </>
+      ) : null}
       {open && products?.length === 0 ? <Txt locale={locale}>{t(locale, "mrev.none")}</Txt> : null}
       {open
         ? (products ?? []).map((p) => (
@@ -143,13 +166,15 @@ const STATUS = { open: "mtik.open", pending: "mtik.pending", closed: "mtik.close
 
 /** Demandes d'aide de l'acheteur connecté : ouverture, fil de messages, réponse, clôture. Droits et bornes appliqués par la base. */
 export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
-  const [rows, setRows] = useState<TicketRow[] | null>(null);
+  // undefined = chargement, null = échec (réessayable), tableau = résultat
+  const [rows, setRows] = useState<TicketRow[] | null | undefined>(undefined);
   const [n, setN] = useState(0);
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [thread, setThread] = useState<TicketMessage[]>([]);
+  const [thread, setThread] = useState<{ id: string; rows: TicketMessage[] } | null>(null);
+  const threadReq = useRef(0);
   const [reply, setReply] = useState("");
   useEffect(() => {
     if (!CFG || !auth.session) return;
@@ -159,10 +184,13 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
     })();
   }, [auth.session, n]);
   useEffect(() => {
-    if (!CFG || !openId) return setThread([]);
+    const req = ++threadReq.current;
+    if (!CFG || !openId) return setThread(null);
     void (async () => {
       const tok = await auth.token();
-      setThread(tok ? ((await fetchTicketMessages(CFG!, tok, openId)) ?? []) : []);
+      const rows = tok ? ((await fetchTicketMessages(CFG!, tok, openId)) ?? []) : [];
+      // une réponse arrivée après un changement de demande ne remplace jamais le fil affiché
+      if (req === threadReq.current) setThread({ id: openId, rows });
     })();
   }, [openId, n]);
   const create = async () => {
@@ -231,6 +259,18 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
           {t(locale, msg as never)}
         </Txt>
       ) : null}
+      {rows === null ? (
+        <>
+          <Txt locale={locale} color="#A52D32">
+            {t(locale, "mrev.offline")}
+          </Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "action.retry")}
+            onPress={() => setN((x) => x + 1)}
+          />
+        </>
+      ) : null}
       {rows?.length === 0 ? <Txt locale={locale}>{t(locale, "mtik.empty")}</Txt> : null}
       {(rows ?? []).map((r) => (
         <Card key={r.id} style={{ gap: 6 }}>
@@ -247,7 +287,7 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
           />
           {openId === r.id ? (
             <View style={{ gap: 6 }}>
-              {thread.map((m) => (
+              {(thread?.id === r.id ? thread.rows : []).map((m) => (
                 <Txt key={m.id} locale={locale}>
                   {`${t(locale, m.staff ? "mtik.staff" : "mtik.you")} : ${m.body}`}
                 </Txt>

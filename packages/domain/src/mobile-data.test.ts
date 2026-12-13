@@ -454,12 +454,11 @@ describe("avis et tickets mobiles", () => {
     expect(validateTicket("Colis", "   ")).toBe("body");
     expect(validateTicket("Colis", "x".repeat(3001))).toBe("body");
   });
-  it("produits d'une commande : un seul par produit, null si refus ou réseau", async () => {
+  it("produits d'une commande : lecture par l'opération serveur, null si refus ou réseau", async () => {
     const rows = [
-      { product_name: "Miel", skus: { product_id: "p1" } },
-      { product_name: "Miel 500 g", skus: { product_id: "p1" } },
-      { product_name: "Huile", skus: { product_id: "p2" } },
-      { product_name: "Orphelin", skus: null },
+      { product_id: "p1", name: "Miel" },
+      { product_id: "p2", name: "Huile" },
+      { product_id: 3, name: "Mal formé" },
     ];
     expect(await fetchOrderProducts(cfg, "t", "o1", json(rows))).toEqual([
       { productId: "p1", name: "Miel" },
