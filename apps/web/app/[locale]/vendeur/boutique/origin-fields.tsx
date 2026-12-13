@@ -23,6 +23,7 @@ export function OriginFields({
   labels: { wilaya: string; commune: string; choose: string; loading: string };
 }) {
   const [wilaya, setWilaya] = useState(initialWilaya);
+  const [commune, setCommune] = useState(initialCommune);
   const [communes, setCommunes] = useState<Commune[] | null>(null);
   const [failed, setFailed] = useState(false);
   const code = wilayas.find((w) => w.name_fr === wilaya)?.code ?? "";
@@ -39,12 +40,21 @@ export function OriginFields({
       live = false;
     };
   }, [code]);
+  const loading = !!code && !communes;
   const legacyWilaya = initialWilaya && !wilayas.some((w) => w.name_fr === initialWilaya);
   return (
     <>
       <label>
         {labels.wilaya}
-        <select name="wilaya" value={wilaya} onChange={(e) => setWilaya(e.target.value)}>
+        <select
+          name="wilaya"
+          value={wilaya}
+          onChange={(e) => {
+            setWilaya(e.target.value);
+            // la commune enregistrée ne vaut que pour la wilaya d'origine
+            setCommune(e.target.value === initialWilaya ? initialCommune : "");
+          }}
+        >
           <option value="">{labels.choose}</option>
           {legacyWilaya ? <option value={initialWilaya}>{initialWilaya}</option> : null}
           {wilayas.map((w) => (
@@ -62,17 +72,17 @@ export function OriginFields({
       ) : (
         <label>
           {labels.commune}
+          {/* un champ désactivé n'est pas envoyé : pendant le chargement, la valeur courante est conservée */}
+          {loading ? <input type="hidden" name="commune" value={commune} /> : null}
           <select
-            name="commune"
-            defaultValue={initialCommune}
-            key={code}
-            disabled={!!code && !communes}
+            name={loading ? undefined : "commune"}
+            value={commune}
+            onChange={(e) => setCommune(e.target.value)}
+            disabled={loading}
           >
-            <option value="">{code && !communes ? labels.loading : labels.choose}</option>
-            {initialCommune &&
-            wilaya === initialWilaya &&
-            !(communes ?? []).some((c) => c.name_fr === initialCommune) ? (
-              <option value={initialCommune}>{initialCommune}</option>
+            <option value="">{loading ? labels.loading : labels.choose}</option>
+            {commune && !(communes ?? []).some((c) => c.name_fr === commune) ? (
+              <option value={commune}>{commune}</option>
             ) : null}
             {(communes ?? []).map((c) => (
               <option key={c.id} value={c.name_fr}>
