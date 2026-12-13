@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 // Politique de contenu : tout est servi par le site lui-même (polices et logos auto-hébergés, aucun CDN).
@@ -18,6 +19,10 @@ const csp = [
 ].join("; ");
 
 const config: NextConfig = {
+  // Déploiement autonome (workflow deploy-staging) : activé uniquement sur demande, le développement et la CI gardent `next start`.
+  ...(process.env.NEXT_OUTPUT === "standalone"
+    ? { output: "standalone" as const, outputFileTracingRoot: path.join(__dirname, "../..") }
+    : {}),
   transpilePackages: [
     "@mentouji/auth-ssr",
     "@mentouji/brand",
