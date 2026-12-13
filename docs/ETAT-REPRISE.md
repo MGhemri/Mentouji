@@ -143,3 +143,7 @@ Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glis
 - `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
 - Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
 - Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.
+
+## Issue #13, PR 6 (origine de la boutique, empilée sur la PR 2)
+
+Branche `claude/issue-13-pr6-origin-geo` (base : PR #20). Web `/vendeur/boutique`, volet Origine : wilaya puis commune du référentiel (`origin-fields.tsx`) ; le profil garde le nom français officiel en texte. Migration 0058 : un déclencheur refuse une wilaya ou une commune hors référentiel, seulement quand ces champs changent (un profil ancien n'est pas bloqué). Test : `supabase/tests/address-geo.test.ts`. App Pro mobile : même sélecteur (`apps/seller-mobile/screens/origin.tsx`, valeur enregistrée = nom français officiel). **Non exécuté** : écrans connectés ; parcours navigateur connecté du volet.

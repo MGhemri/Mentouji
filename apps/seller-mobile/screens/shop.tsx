@@ -9,6 +9,7 @@ import {
 } from "@mentouji/domain";
 import { type Locale, t } from "@mentouji/i18n";
 import { type Auth, Card, PrimaryButton, Txt } from "@mentouji/ui-native";
+import { OriginPicker } from "./origin";
 import { CFG } from "../data";
 
 const MULTILINE = new Set(["story_fr", "story_ar", "know_how_fr", "know_how_ar"]);
@@ -89,34 +90,45 @@ export function ShopWizard({
           {t(locale, `shop.step.${step.id}` as never)}
         </Txt>
         <Txt locale={locale}>{t(locale, `shop.help.${step.id}` as never)}</Txt>
-        {step.fields.map((f) => (
-          <View key={f} style={{ gap: 4 }}>
-            <Txt locale={locale} bold>
-              {t(locale, `shop.field.${f}` as never)}
-            </Txt>
-            <TextInput
-              accessibilityLabel={t(locale, `shop.field.${f}` as never)}
-              placeholder={t(locale, `shop.hint.${f}` as never)}
-              placeholderTextColor="#596047"
-              value={current(f)}
-              onChangeText={(v) => setValues((s) => ({ ...s, [f]: v }))}
-              multiline={MULTILINE.has(f)}
-              keyboardType={
-                f === "lead_time_days" ? "number-pad" : f === "phone" ? "phone-pad" : "default"
-              }
-              style={{
-                minHeight: MULTILINE.has(f) ? 96 : 44,
-                borderWidth: 1,
-                borderColor: "#E4D9C4",
-                borderRadius: 10,
-                paddingHorizontal: 12,
-                textAlign: locale === "ar" || f.endsWith("_ar") ? "right" : "left",
-                writingDirection: locale === "ar" || f.endsWith("_ar") ? "rtl" : "ltr",
-                color: "#1F2A14",
-              }}
-            />
-          </View>
-        ))}
+        {step.id === "origine" ? (
+          <OriginPicker
+            locale={locale}
+            auth={auth}
+            wilaya={current("wilaya")}
+            commune={current("commune")}
+            onChange={(n) => setValues((s) => ({ ...s, wilaya: n.wilaya, commune: n.commune }))}
+          />
+        ) : null}
+        {step.fields
+          .filter((f) => !(step.id === "origine" && (f === "wilaya" || f === "commune")))
+          .map((f) => (
+            <View key={f} style={{ gap: 4 }}>
+              <Txt locale={locale} bold>
+                {t(locale, `shop.field.${f}` as never)}
+              </Txt>
+              <TextInput
+                accessibilityLabel={t(locale, `shop.field.${f}` as never)}
+                placeholder={t(locale, `shop.hint.${f}` as never)}
+                placeholderTextColor="#596047"
+                value={current(f)}
+                onChangeText={(v) => setValues((s) => ({ ...s, [f]: v }))}
+                multiline={MULTILINE.has(f)}
+                keyboardType={
+                  f === "lead_time_days" ? "number-pad" : f === "phone" ? "phone-pad" : "default"
+                }
+                style={{
+                  minHeight: MULTILINE.has(f) ? 96 : 44,
+                  borderWidth: 1,
+                  borderColor: "#E4D9C4",
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  textAlign: locale === "ar" || f.endsWith("_ar") ? "right" : "left",
+                  writingDirection: locale === "ar" || f.endsWith("_ar") ? "rtl" : "ltr",
+                  color: "#1F2A14",
+                }}
+              />
+            </View>
+          ))}
         {status === "error" ? (
           <Txt locale={locale} bold>
             {t(locale, "shop.error")}

@@ -101,4 +101,37 @@ describe("adresses et référentiel", () => {
   it("les adresses des autres comptes restent invisibles", async () => {
     expect(await act(w.u.buyer2, "select id from buyer_addresses")).toHaveLength(0);
   });
+
+  it("origine de la boutique : wilaya et commune du référentiel, profils anciens non bloqués", async () => {
+    const save = (patch: object) =>
+      act(w.u.sellerA, "select store_profile_save($1,$2::jsonb,'origine')", [
+        w.s.a1,
+        JSON.stringify(patch),
+      ]);
+    const c = await commune("15");
+    const wilaya = (await db.admin.query("select name_fr from wilayas where code='15'")).rows[0]
+      .name_fr as string;
+    await save({ wilaya, commune: c.name_fr });
+    expect(
+      (await db.admin.query("select commune from store_profiles where store_id=$1", [w.s.a1]))
+        .rows[0].commune,
+    ).toBe(c.name_fr);
+    expect(await errorOf(save({ wilaya: "Atlantide" }))).toMatch(/Wilaya inconnue/);
+    expect(await errorOf(save({ wilaya, commune: "Commune imaginaire" }))).toMatch(
+      /Commune inconnue/,
+    );
+    const other = await commune("16");
+    expect(await errorOf(save({ wilaya, commune: other.name_fr }))).toMatch(/Commune inconnue/);
+    // Profil ancien hors référentiel : une autre modification n'est pas bloquée.
+    await db.admin.query("alter table store_profiles disable trigger store_profiles_origin_check");
+    await db.admin.query(
+      "update store_profiles set wilaya='Ancien libellé', commune=null where store_id=$1",
+      [w.s.a1],
+    );
+    await db.admin.query("alter table store_profiles enable trigger store_profiles_origin_check");
+    await act(w.u.sellerA, "select store_profile_save($1,$2::jsonb,'identite')", [
+      w.s.a1,
+      JSON.stringify({ tagline_fr: "Autre champ" }),
+    ]);
+  });
 });
