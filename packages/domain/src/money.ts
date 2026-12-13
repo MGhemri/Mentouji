@@ -25,9 +25,19 @@ export const formatDinar = (amount: Centimes, locale: string): string => {
   // Aucun BigInt n'est transmis à Intl (non pris en charge partout, ex. Hermes) ni converti en flottant :
   // la partie entière est découpée en tranches de 3 chiffres, chacune formatée comme un petit nombre exact.
   const nf = (min: number) => new Intl.NumberFormat(locale, { minimumIntegerDigits: min });
-  const parts = new Intl.NumberFormat(locale).formatToParts(1000000.1);
-  const group = parts.find((p) => p.type === "group")?.value ?? " ";
-  const decimal = parts.find((p) => p.type === "decimal")?.value ?? ",";
+  // Séparateurs lus sur un échantillon formaté (aucune API facultative : formatToParts n'existe pas partout).
+  const digitSet = new Set(Array.from({ length: 10 }, (_, d) => nf(1).format(d)));
+  const sample = Array.from(new Intl.NumberFormat(locale).format(1000000.1));
+  const seps: string[] = [];
+  let run = "";
+  for (const ch of sample) {
+    if (digitSet.has(ch)) {
+      if (run) seps.push(run);
+      run = "";
+    } else run += ch;
+  }
+  const group = seps[0] ?? " ";
+  const decimal = seps[seps.length - 1] ?? ",";
   const digits = (abs / 100n).toString();
   const chunks: string[] = [];
   for (let end = digits.length; end > 0; end -= 3) {
