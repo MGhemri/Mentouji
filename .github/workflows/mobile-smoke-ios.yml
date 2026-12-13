@@ -48,7 +48,7 @@ jobs:
       - run: node scripts/sync-brand.mjs
       - name: Compiler, installer et démarrer sur simulateur
         run: bash scripts/ios-smoke.sh apps/${{ matrix.app }} ${{ matrix.bundle }} "$GITHUB_WORKSPACE/smoke-out/${{ matrix.app }}" ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ios-smoke-${{ matrix.app }}-${{ github.event.pull_request.head.sha || github.sha }}
