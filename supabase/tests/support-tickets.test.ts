@@ -21,14 +21,21 @@ afterAll(async () => db.drop());
 
 describe("tickets de support", () => {
   it("tout compte ouvre un ticket ; une commande étrangère est refusée", async () => {
-    ticket = (await act(w.u.buyer1, "select ticket_open('Colis non reçu','Bonjour, ma commande n''est pas arrivée.',null) id"))[0]!.id!;
+    ticket = (
+      await act(
+        w.u.buyer1,
+        "select ticket_open('Colis non reçu','Bonjour, ma commande n''est pas arrivée.',null) id",
+      )
+    )[0]!.id!;
     const foreign = (
       await db.admin.query(
         "insert into orders (buyer_id, store_id, status, total_cents, address) values ($1,$2,'preparing',1000,'{}') returning id",
         [w.u.buyer2, w.s.a1],
       )
     ).rows[0].id as string;
-    expect(await errorOf(act(w.u.buyer1, "select ticket_open('Sujet valide','Message',$1)", [foreign]))).toMatch(/Commande inconnue/);
+    expect(
+      await errorOf(act(w.u.buyer1, "select ticket_open('Sujet valide','Message',$1)", [foreign])),
+    ).toMatch(/Commande inconnue/);
     expect(await errorOf(act(w.u.buyer1, "select ticket_open('ab','Message',null)"))).not.toBe("");
   });
   it("isolation : le demandeur et le support voient le ticket, pas un autre compte", async () => {
@@ -37,16 +44,36 @@ describe("tickets de support", () => {
     expect(await seen(support)).toBe(1);
     expect(await seen(w.u.buyer2)).toBe(0);
     expect(await seen(w.u.sellerA)).toBe(0);
-    expect(await errorOf(act(w.u.buyer2, "select ticket_reply($1,'intrus')", [ticket]))).toMatch(/Droit requis/);
+    expect(await errorOf(act(w.u.buyer2, "select ticket_reply($1,'intrus')", [ticket]))).toMatch(
+      /Droit requis/,
+    );
   });
   it("le support répond (statut en attente), le demandeur relance, messages immuables, clôture", async () => {
-    await act(support, "select ticket_reply($1,'Nous vérifions auprès du transporteur.')", [ticket]);
-    expect((await db.admin.query("select status from support_tickets where id=$1", [ticket])).rows[0].status).toBe("pending");
+    await act(support, "select ticket_reply($1,'Nous vérifions auprès du transporteur.')", [
+      ticket,
+    ]);
+    expect(
+      (await db.admin.query("select status from support_tickets where id=$1", [ticket])).rows[0]
+        .status,
+    ).toBe("pending");
     await act(w.u.buyer1, "select ticket_reply($1,'Merci, j''attends.')", [ticket]);
-    expect((await db.admin.query("select status from support_tickets where id=$1", [ticket])).rows[0].status).toBe("open");
-    const msgs = (await db.admin.query("select staff from ticket_messages where ticket_id=$1 order by id", [ticket])).rows.map((r) => r.staff);
+    expect(
+      (await db.admin.query("select status from support_tickets where id=$1", [ticket])).rows[0]
+        .status,
+    ).toBe("open");
+    const msgs = (
+      await db.admin.query("select staff from ticket_messages where ticket_id=$1 order by id", [
+        ticket,
+      ])
+    ).rows.map((r) => r.staff);
     expect(msgs).toEqual([false, true, false]);
-    expect(await errorOf(db.admin.query("update ticket_messages set body='x' where ticket_id=$1", [ticket]).then(() => ""))).not.toBe("");
+    expect(
+      await errorOf(
+        db.admin
+          .query("update ticket_messages set body='x' where ticket_id=$1", [ticket])
+          .then(() => ""),
+      ),
+    ).not.toBe("");
     await act(w.u.buyer1, "select ticket_close($1)", [ticket]);
     expect(await errorOf(act(support, "select ticket_reply($1,'tard')", [ticket]))).toMatch(/clos/);
   });
