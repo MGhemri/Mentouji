@@ -132,6 +132,10 @@ Migration 0059 `order_reorder` : remet au panier les lignes d'une commande pass�
 
 Réassort mobile (13/12) : bouton « Recommander » sur chaque commande de l'app acheteur (`orderReorder`, test dans `packages/domain/src/mobile-data.test.ts`) ; le résultat indique les lignes remises au panier et le nombre de lignes non reprises. **Non exécuté** : écran connecté.
 
+## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
+
+Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.
+
 ## Issue #13, PR 2 : référentiel géographique (13/12)
 
 - Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
