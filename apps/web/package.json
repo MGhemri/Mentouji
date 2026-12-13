@@ -16,7 +16,7 @@
     "@mentouji/i18n": "workspace:*",
     "@mentouji/ui": "workspace:*",
     "next": "^16.5.1",
-    "react": "^19.0.0",
+    "react": "^19.3.1",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
