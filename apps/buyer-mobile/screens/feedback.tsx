@@ -48,7 +48,7 @@ export const OrderReview = ({
       const tok = await auth.token();
       setProducts(tok ? ((await fetchOrderProducts(CFG!, tok, orderId)) ?? []) : []);
     })();
-  }, [open, products, auth, orderId]);
+  }, [open, products, orderId]);
   const send = async (p: OrderProduct) => {
     const bad = validateReview(rating[p.productId] ?? 0, body[p.productId] ?? "");
     if (bad) return setMsg({ ...msg, [p.productId]: `mrev.invalid.${bad}` });
