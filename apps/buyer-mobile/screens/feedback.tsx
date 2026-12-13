@@ -178,11 +178,15 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   const threadReq = useRef(0);
   // brouillons de réponse PAR demande : un brouillon ne suit jamais un changement de demande
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const listReq = useRef(0);
   useEffect(() => {
     if (!CFG || !auth.session) return;
+    const req = ++listReq.current;
     void (async () => {
       const tok = await auth.token();
-      setRows(tok ? await fetchMyTickets(CFG!, tok, auth.session!.userId) : null);
+      const next = tok ? await fetchMyTickets(CFG!, tok, auth.session!.userId) : null;
+      // seule la dernière requête de liste met à jour l'écran : une réponse plus ancienne ne l'écrase jamais
+      if (req === listReq.current) setRows(next);
     })();
   }, [auth.session, n]);
   useEffect(() => {
