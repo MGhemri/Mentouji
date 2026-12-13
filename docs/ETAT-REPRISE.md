@@ -131,3 +131,11 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
 
 Réassort mobile (13/12) : bouton « Recommander » sur chaque commande de l'app acheteur (`orderReorder`, test dans `packages/domain/src/mobile-data.test.ts`) ; le résultat indique les lignes remises au panier et le nombre de lignes non reprises. **Non exécuté** : écran connecté.
+
+## Issue #13, PR 2 : référentiel géographique (13/12)
+
+- Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
+- Intégrité vérifiée par test (`address-geo.test.ts`) : 69 wilayas, 1 541 communes, aucune wilaya sans commune, aucun nom arabe vide, aucun doublon. Provenance : `docs/DONNEES-TIERCES.md` (dépôt `MGhemri/DZ_cities_69_wilayas`, MIT, adapté de `islam-re/Algeria-wilayas`, MIT). Les communes ne portent pas de code officiel à quatre chiffres.
+- `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
+- Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
+- Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.

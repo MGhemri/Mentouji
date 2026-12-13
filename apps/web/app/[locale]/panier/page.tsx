@@ -4,6 +4,7 @@ import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
+import { AddressFields } from "./address-fields";
 import { addAddress, checkout, setItem } from "./actions";
 
 // Panier : lu sous RLS (le sien uniquement). Le paiement est SIMULÉ : aucun encaissement réel.
@@ -145,22 +146,23 @@ export default async function Panier({
       <h2>{t(locale, "cart.newAddress")}</h2>
       <form action={addAddress} style={{ display: "grid", gap: "var(--space-3)" }}>
         {hidden}
-        {(["label", "recipient", "line1", "city", "wilaya"] as const).map((f) => (
+        {(["label", "recipient", "line1"] as const).map((f) => (
           <label key={f}>
             {t(locale, `cart.field.${f}`)}
-            {f === "wilaya" && (wilayas ?? []).length > 0 ? (
-              <select name={f} required>
-                {(wilayas ?? []).map((w) => (
-                  <option key={w.code} value={w.name_fr}>
-                    {w.code} — {locale === "ar" ? w.name_ar : w.name_fr}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input name={f} required maxLength={200} />
-            )}
+            <input name={f} required maxLength={200} />
           </label>
         ))}
+        <AddressFields
+          locale={locale}
+          wilayas={wilayas ?? []}
+          labels={{
+            wilaya: t(locale, "cart.field.wilaya"),
+            commune: t(locale, "cart.field.city"),
+            city: t(locale, "cart.field.city"),
+            choose: t(locale, "cart.field.choose"),
+            loading: t(locale, "cart.field.loading"),
+          }}
+        />
         <button type="submit">{t(locale, "cart.addAddress")}</button>
       </form>
     </main>

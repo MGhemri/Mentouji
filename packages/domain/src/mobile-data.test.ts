@@ -19,12 +19,16 @@ import {
   productPhotoAdd,
   fetchProductPhotos,
   fetchAddresses,
+  fetchWilayas,
+  fetchCommunes,
+  addressSave,
+  filterGeo,
   fetchDeliveryQuote,
+  orderReorder,
   addressAdd,
   cartPaymentMethods,
   checkoutPlace,
   newCheckoutKey,
-  orderReorder,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -395,6 +399,37 @@ describe("frais de livraison mobiles", () => {
       feeCents: 0,
     });
     expect(await fetchDeliveryQuote(cfg, "t", "a1", json({}, 500))).toBeNull();
+  });
+});
+
+describe("référentiel géographique mobile", () => {
+  it("lit les wilayas et les communes en FR ou AR, ignore les lignes invalides, refuse un code invalide", async () => {
+    const w = json([{ code: "16", name_fr: "Alger", name_ar: "الجزائر" }, { code: 5 }]);
+    expect(await fetchWilayas(cfg, null, "fr", w)).toEqual([{ id: "16", label: "16 — Alger" }]);
+    expect(await fetchWilayas(cfg, null, "ar", w)).toEqual([{ id: "16", label: "16 — الجزائر" }]);
+    const c = json([{ id: "c1", name_fr: "Bab El Oued", name_ar: "باب الوادي" }, { name_fr: "X" }]);
+    expect(await fetchCommunes(cfg, "t", "16", "fr", c)).toEqual([
+      { id: "c1", label: "Bab El Oued" },
+    ]);
+    expect(await fetchCommunes(cfg, "t", "16", "ar", c)).toEqual([
+      { id: "c1", label: "باب الوادي" },
+    ]);
+    expect(await fetchCommunes(cfg, "t", "1; drop", "fr", c)).toBeNull();
+    expect(await fetchCommunes(cfg, "t", "16", "fr", json({}, 500))).toBeNull();
+  });
+  it("enregistre l'adresse via la RPC validée par la base et relaye un refus", async () => {
+    const a = { label: "M", recipient: "Ali", line1: "1 rue", wilaya: "16", commune: "c1" };
+    expect(await addressSave(cfg, "t", a, json(null))).toEqual({ ok: true });
+    expect(await addressSave(cfg, "t", a, json({}, 400))).toEqual({ ok: false, reason: "refused" });
+  });
+  it("filtre sans tenir compte de la casse ni des accents", () => {
+    const items = [
+      { id: "1", label: "Béjaïa" },
+      { id: "2", label: "Batna" },
+    ];
+    expect(filterGeo(items, "bejaia")).toEqual([items[0]]);
+    expect(filterGeo(items, "")).toHaveLength(2);
+    expect(filterGeo(items, "zzz")).toEqual([]);
   });
 });
 
