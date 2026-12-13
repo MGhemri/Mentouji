@@ -29,7 +29,10 @@ export default async function VendeurFactures({ params }: { params: Promise<{ lo
             {i.number} — {formatDinar(toCentimes(String(i.total_cents)), intlLocale(locale))} —{" "}
             {t(locale, `sellerinvoices.status.${i.status}` as never)} —{" "}
             {t(locale, "sellerinvoices.due")}{" "}
-            {new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(i.due_at))}
+            {new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(i.due_at))} —{" "}
+            <a href={`/${locale}/vendeur/factures/${i.id}/pdf`}>
+              {t(locale, "sellerinvoices.pdf")}
+            </a>
           </li>
         ))}
       </ul>

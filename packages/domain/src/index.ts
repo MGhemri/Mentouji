@@ -9,3 +9,4 @@ export * from "./api";
 export * from "./catalogue-client";
 export * from "./auth-client";
 export * from "./mobile-data";
+export * from "./invoice-pdf";
