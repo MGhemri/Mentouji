@@ -126,6 +126,10 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
 
+## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
+
+Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.
+
 ## Issue #13, PR 2 : référentiel géographique (13/12)
 
 - Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
