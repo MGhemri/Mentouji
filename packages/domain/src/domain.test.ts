@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import {
   EXPERIENCES_BY_ROLE,
   parseDinarToCentimes,
+  parseFeeInput,
+  deliveryPriceRows,
   INTERNAL_ROLES,
   NAVIGATION,
   ROLES,
@@ -88,5 +90,32 @@ describe("parseDinarToCentimes", () => {
   it("refuse les valeurs invalides ou nulles", () => {
     for (const v of ["", "0", "0,00", "-1", "1e3", "1,234", "abc", "1 000"])
       expect(parseDinarToCentimes(v)).toBeNull();
+  });
+});
+
+describe("parseFeeInput", () => {
+  it("vide = non livré, zéro = offert, dinars → centimes, invalide signalé", () => {
+    expect(parseFeeInput("")).toBeNull();
+    expect(parseFeeInput("0")).toBe(0n);
+    expect(parseFeeInput("350")).toBe(35000n);
+    expect(parseFeeInput("12,5")).toBe(1250n);
+    expect(parseFeeInput("abc")).toBe("invalid");
+    expect(parseFeeInput("-3")).toBe("invalid");
+  });
+});
+
+describe("deliveryPriceRows", () => {
+  it("construit la liste par wilaya et audience, compte les saisies invalides", () => {
+    const f: Record<string, string> = {
+      fee_16_public: "350",
+      fee_16_business: "",
+      fee_31_public: "x",
+      fee_31_business: "0",
+    };
+    const r = deliveryPriceRows((n) => f[n] ?? "", ["16", "31"]);
+    expect(r.invalid).toBe(1);
+    expect(r.rows).toContainEqual({ wilaya: "16", audience: "public", fee_cents: 35000 });
+    expect(r.rows).toContainEqual({ wilaya: "16", audience: "business", fee_cents: null });
+    expect(r.rows).toContainEqual({ wilaya: "31", audience: "business", fee_cents: 0 });
   });
 });

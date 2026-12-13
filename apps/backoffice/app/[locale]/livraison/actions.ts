@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { deliveryPriceRows } from "@mentouji/domain";
 import { isLocale } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
@@ -13,34 +14,43 @@ const open = async (formData: FormData) => {
   const get = (k: string) => String(formData.get(k) ?? "").trim();
   return { client, get, back: `/${locale}/livraison` };
 };
+const done = (back: string, error: unknown) => redirect(error ? `${back}?erreur=1` : back);
 
-/** Zone de livraison (liste de wilayas) : config.manage, motif et journal appliqués par la base. */
-export const saveZone = async (formData: FormData) => {
+/** Qui fixe les prix : société de livraison partenaire ou chaque boutique. config.manage, motif et journal par la base. */
+export const setSource = async (formData: FormData) => {
   const { client, get, back } = await open(formData);
-  const wilayas = get("wilayas")
-    .split(",")
-    .map((w) => w.trim())
-    .filter(Boolean);
-  const { error } = await client.rpc("delivery_zone_upsert", {
-    p_name: get("name"),
-    p_wilayas: wilayas,
-    p_active: formData.get("active") === "on",
+  const source = get("source");
+  const { error } = await client.rpc("delivery_config_set", {
+    p_source: source,
+    p_provider: source === "provider" ? get("provider") || null : null,
     p_reason: get("reason"),
   });
-  redirect(error ? `${back}?erreur=1` : back);
+  done(back, error);
 };
 
-/** Tranche de poids d'une zone : le montant est saisi par le propriétaire, jamais fixé par défaut. */
-export const saveBand = async (formData: FormData) => {
+/** Active ou coupe l'ajout des frais de livraison aux commandes (impossible sans prix saisi). */
+export const setMode = async (formData: FormData) => {
   const { client, get, back } = await open(formData);
-  const fee = get("fee_da").replace(",", ".");
-  if (!/^\d+(\.\d{1,2})?$/.test(fee)) redirect(`${back}?erreur=1`);
-  const { error } = await client.rpc("delivery_band_upsert", {
-    p_zone: get("zone"),
-    p_from: Number(get("from")),
-    p_to: Number(get("to")),
-    p_fee_cents: String(Math.round(Number(fee) * 100)),
+  const { error } = await client.rpc("delivery_fee_mode_set", {
+    p_on: get("on") === "1",
     p_reason: get("reason"),
   });
-  redirect(error ? `${back}?erreur=1` : back);
+  done(back, error);
+};
+
+/** Prix par wilaya de la société de livraison partenaire (public et business), saisis en dinars. */
+export const saveProviderPrices = async (formData: FormData) => {
+  const { client, get, back } = await open(formData);
+  const { data: wilayas } = await client.from("wilayas").select("code");
+  const { rows, invalid } = deliveryPriceRows(
+    (n) => String(formData.get(n) ?? ""),
+    (wilayas ?? []).map((w) => w.code),
+  );
+  if (invalid > 0) redirect(`${back}?erreur=1`);
+  const { error } = await client.rpc("delivery_prices_save", {
+    p_kind: "provider",
+    p_owner: get("provider"),
+    p_prices: rows,
+  });
+  done(back, error);
 };

@@ -104,6 +104,11 @@ export default async function Boutique({
           <Link href={`/${locale}/vendeur/paiement`}>{t(locale, "shop.payment.link")}</Link>
         </p>
       ) : null}
+      {step.id === "livraison" ? (
+        <p>
+          <Link href={`/${locale}/vendeur/livraison`}>{t(locale, "sellerdelivery.link")}</Link>
+        </p>
+      ) : null}
       <form action={saveStep} style={{ display: "grid", gap: "var(--space-3)" }}>
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="store" value={store.id} />

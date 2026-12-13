@@ -41,6 +41,23 @@ export default async function Panier({
     };
   };
   const rows = (items ?? []) as unknown as Row[];
+  // Frais de livraison (à la charge de l'acheteur) par adresse, calculés par la base ; null = wilaya non livrée.
+  const quotes: { id: string; label: string; fee: bigint | null }[] = [];
+  let feesOn = false;
+  if (rows.length > 0)
+    for (const a of addresses ?? []) {
+      const { data: q } = await client.rpc("cart_delivery_quote", { p_address: a.id });
+      const r = q as unknown as { enabled: boolean; stores: { fee_cents: number | null }[] } | null;
+      if (!r) continue;
+      feesOn = r.enabled;
+      quotes.push({
+        id: a.id,
+        label: `${a.label} — ${a.city}`,
+        fee: r.stores.some((x) => x.fee_cents === null)
+          ? null
+          : r.stores.reduce((n, x) => n + BigInt(x.fee_cents ?? 0), 0n),
+      });
+    }
   const total = rows.reduce((n, r) => n + BigInt(r.skus.price_cents) * BigInt(r.quantity), 0n);
   const hidden = <input type="hidden" name="locale" value={locale} />;
   return (
@@ -76,6 +93,18 @@ export default async function Panier({
               {t(locale, "cart.total")} : {formatDinar(toCentimes(total), intlLocale(locale))}
             </strong>
           </p>
+          {feesOn && quotes.length > 0 && (
+            <ul data-testid="delivery-quotes">
+              {quotes.map((q) => (
+                <li key={q.id}>
+                  {q.label} : {t(locale, "cart.delivery")}{" "}
+                  {q.fee === null
+                    ? t(locale, "cart.delivery.none")
+                    : `${formatDinar(toCentimes(q.fee), intlLocale(locale))} — ${t(locale, "cart.payable")} ${formatDinar(toCentimes(total + q.fee), intlLocale(locale))}`}
+                </li>
+              ))}
+            </ul>
+          )}
           <p>{t(locale, "cart.simulated")}</p>
           {(addresses ?? []).length > 0 && (
             <form action={checkout}>

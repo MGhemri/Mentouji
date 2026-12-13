@@ -1045,3 +1045,31 @@ export const checkoutPlace = (
     { p_address: addressId, p_key: key, p_method: method },
     fetchImpl,
   );
+
+export type DeliveryQuote = { enabled: boolean; feeCents: number | null };
+
+/** Frais de livraison (à la charge de l'acheteur) pour l'adresse choisie, tous vendeurs du panier confondus ; feeCents null = wilaya non livrée. Calculé par la base. */
+export const fetchDeliveryQuote = async (
+  cfg: Cfg,
+  token: string,
+  addressId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<DeliveryQuote | null> => {
+  try {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/cart_delivery_quote`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({ p_address: addressId }),
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { enabled?: boolean; stores?: { fee_cents: number | null }[] };
+    const stores = Array.isArray(j.stores) ? j.stores : [];
+    const missing = stores.some((s) => s.fee_cents === null || s.fee_cents === undefined);
+    return {
+      enabled: j.enabled === true,
+      feeCents: missing ? null : stores.reduce((n, s) => n + Number(s.fee_cents ?? 0), 0),
+    };
+  } catch {
+    return null;
+  }
+};

@@ -19,6 +19,7 @@ import {
   productPhotoAdd,
   fetchProductPhotos,
   fetchAddresses,
+  fetchDeliveryQuote,
   addressAdd,
   cartPaymentMethods,
   checkoutPlace,
@@ -373,5 +374,25 @@ describe("accès données mobiles", () => {
     expect(await checkoutPlace(cfg, "t", "a1", "cod", "m-abc12345", json({}))).toEqual({
       ok: true,
     });
+  });
+});
+
+describe("frais de livraison mobiles", () => {
+  it("additionne les frais des boutiques ; une wilaya non livrée donne null ; erreur réseau donne null", async () => {
+    const two = { enabled: true, stores: [{ fee_cents: 300 }, { fee_cents: 200 }] };
+    expect(await fetchDeliveryQuote(cfg, "t", "a1", json(two))).toEqual({
+      enabled: true,
+      feeCents: 500,
+    });
+    const none = { enabled: true, stores: [{ fee_cents: 300 }, { fee_cents: null }] };
+    expect(await fetchDeliveryQuote(cfg, "t", "a1", json(none))).toEqual({
+      enabled: true,
+      feeCents: null,
+    });
+    expect(await fetchDeliveryQuote(cfg, "t", "a1", json({ enabled: false, stores: [] }))).toEqual({
+      enabled: false,
+      feeCents: 0,
+    });
+    expect(await fetchDeliveryQuote(cfg, "t", "a1", json({}, 500))).toBeNull();
   });
 });

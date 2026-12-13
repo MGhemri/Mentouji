@@ -7,6 +7,8 @@ import {
   checkoutPlace,
   fetchAddresses,
   fetchCart,
+  fetchDeliveryQuote,
+  type DeliveryQuote,
   newCheckoutKey,
   type Address,
   fetchMyOrders,
@@ -54,6 +56,14 @@ export const Cart = ({
   const [form, setForm] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<"" | "error" | "ordered" | "orderedProof">("");
   const [key, setKey] = useState(newCheckoutKey());
+  const [quote, setQuote] = useState<DeliveryQuote | null>(null);
+  useEffect(() => {
+    if (!CFG || !auth.session || !addressId || lines.length === 0) return setQuote(null);
+    void (async () => {
+      const tok = await auth.token();
+      setQuote(tok ? await fetchDeliveryQuote(CFG!, tok, addressId) : null);
+    })();
+  }, [auth.session, addressId, lines.length, n]);
   useEffect(() => {
     if (!CFG || !auth.session) return;
     void (async () => {
@@ -175,9 +185,17 @@ export const Cart = ({
           <Txt locale={locale} bold>
             {`${t(locale, "cart.total")} : ${money(locale, total)}`}
           </Txt>
-          <Txt locale={locale} size={12} color="#596047">
-            {t(locale, "product.delivery.unknown")}
-          </Txt>
+          {quote?.enabled ? (
+            <Txt locale={locale} bold>
+              {quote.feeCents === null
+                ? `${t(locale, "cart.delivery")} ${t(locale, "cart.delivery.none")}`
+                : `${t(locale, "cart.delivery")} ${money(locale, quote.feeCents)} — ${t(locale, "cart.payable")} ${money(locale, total + quote.feeCents)}`}
+            </Txt>
+          ) : (
+            <Txt locale={locale} size={12} color="#596047">
+              {t(locale, "product.delivery.unknown")}
+            </Txt>
+          )}
         </Card>
       ) : state === "empty" ? (
         <Txt locale={locale}>{t(locale, "cart.empty")}</Txt>

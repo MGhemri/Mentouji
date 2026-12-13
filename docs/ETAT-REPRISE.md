@@ -103,3 +103,12 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 ## Catalogue professionnel (13/12)
 
 - Page web `/catalogue-pro` : offres B2B (audience b2b/both) visibles du compte, filtrées par la base (RLS), lien vers `/devis`. Tarifs dégressifs et quantités minimales : « bientôt » (paramètres commerciaux à définir par Neo).
+
+## Livraison payée par l'acheteur (13/12, décisions de Neo)
+
+- Migration 0051 : frais de livraison à la charge de l'acheteur (public ou Business), **par wilaya**, avec un tarif public et un tarif business. Si Mentouji travaille avec une société de livraison, c'est elle qui fixe les prix ; sinon chaque boutique fixe les siens (`delivery_config`, `delivery_prices`, RPC `delivery_prices_save`, `delivery_config_set`, `delivery_fee_mode_set`).
+- Moment d'ajout (non précisé par Neo, choix par défaut du coordinateur) : calculé au checkout une fois l'adresse connue, affiché avant confirmation (`cart_delivery_quote`, web et appli acheteur), stocké dans `orders.delivery_fee_cents`, hors total des articles et hors commission. Réglable : `delivery_fee_mode` (0 par défaut, ne s'active que si au moins un prix existe).
+- Wilaya sans prix pour l'audience de l'acheteur = non livrée, commande refusée. Aucun montant par défaut.
+- Écrans : web `/vendeur/livraison` (prix de la boutique), back-office `/livraison` (source, activation, prix de la société de livraison). Saisie des prix par la société elle-même : RPC prête, écran « bientôt » (pas d'appli logistique).
+- L'ancien barème par zones et poids (0045) n'est plus utilisé au checkout ; ses tables restent. `checkout_with_payment` applique désormais aussi les règles B2B de quantité minimale et de prix dégressifs (omises depuis la migration 0025).
+- Tests : `delivery-checkout.test.ts`.

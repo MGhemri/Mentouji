@@ -38,3 +38,11 @@ export const parseDinarToCentimes = (raw: string): Centimes | null => {
   const cents = BigInt(m[1] as string) * 100n + BigInt((m[2] ?? "").padEnd(2, "0") || "0");
   return cents > 0n ? cents : null;
 };
+
+/** Prix de livraison saisi en dinars : vide = non livré (null) ; « 0 » = livraison offerte ; sinon centimes ; "invalid" si illisible. */
+export const parseFeeInput = (raw: string): Centimes | null | "invalid" => {
+  const v = raw.trim();
+  if (v === "") return null;
+  if (/^0+(?:[.,]0{1,2})?$/.test(v)) return 0n;
+  return parseDinarToCentimes(v) ?? "invalid";
+};
