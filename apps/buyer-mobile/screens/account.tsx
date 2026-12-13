@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { Linking, TextInput, View } from "react-native";
 import {
-  addressAdd,
+  addressSave,
+  fetchWilayas,
+  fetchCommunes,
+  filterGeo,
+  type GeoItem,
   cartPaymentMethods,
   cartSetItem,
   checkoutPlace,
@@ -35,6 +39,112 @@ import { MyTickets, OrderReview } from "./feedback";
 
 const money = (locale: Locale, cents: number) =>
   formatDinar(toCentimes(String(cents)), intlLocale(locale));
+
+/** Wilaya puis commune dépendante : filtre de saisie + quelques propositions ; la commune se charge à la demande. */
+const GeoPicker = ({
+  locale,
+  auth,
+  wilaya,
+  commune,
+  onWilaya,
+  onCommune,
+}: {
+  locale: Locale;
+  auth: Auth;
+  wilaya: string | null;
+  commune: string | null;
+  onWilaya: (id: string) => void;
+  onCommune: (id: string) => void;
+}) => {
+  const [wilayas, setWilayas] = useState<GeoItem[]>([]);
+  const [communes, setCommunes] = useState<GeoItem[] | null>(null);
+  const [wTerm, setWTerm] = useState("");
+  const [cTerm, setCTerm] = useState("");
+  useEffect(() => {
+    if (!CFG) return;
+    void (async () => {
+      const tok = await auth.token();
+      setWilayas((await fetchWilayas(CFG!, tok, locale)) ?? []);
+    })();
+  }, [locale, auth.session]);
+  useEffect(() => {
+    setCommunes(null);
+    setCTerm("");
+    if (!CFG || !wilaya) return;
+    let live = true; // une réponse d'une wilaya précédente ne doit pas remplacer la liste courante
+    void (async () => {
+      const tok = await auth.token();
+      const r = await fetchCommunes(CFG!, tok, wilaya, locale);
+      if (live) setCommunes(r ?? []);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [wilaya, locale]);
+  const input = {
+    minHeight: 44,
+    borderWidth: 1,
+    borderColor: "#E4D9C4",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    textAlign: locale === "ar" ? ("right" as const) : ("left" as const),
+    color: "#1F2A14",
+  };
+  const chosenW = wilayas.find((w) => w.id === wilaya);
+  const chosenC = communes?.find((c) => c.id === commune);
+  return (
+    <View style={{ gap: 6 }}>
+      <Txt locale={locale} bold>
+        {`${t(locale, "cart.field.wilaya")} : ${chosenW?.label ?? "—"}`}
+      </Txt>
+      <TextInput
+        accessibilityLabel={t(locale, "cart.field.wilaya")}
+        placeholder={t(locale, "cartm.geo.search")}
+        placeholderTextColor="#596047"
+        value={wTerm}
+        onChangeText={setWTerm}
+        style={input}
+      />
+      {filterGeo(wilayas, wTerm).map((w) => (
+        <PrimaryButton
+          key={w.id}
+          locale={locale}
+          label={`${wilaya === w.id ? "● " : "○ "}${w.label}`}
+          onPress={() => onWilaya(w.id)}
+        />
+      ))}
+      {wilaya ? (
+        <>
+          <Txt locale={locale} bold>
+            {`${t(locale, "cart.field.city")} : ${chosenC?.label ?? "—"}`}
+          </Txt>
+          {communes === null ? (
+            <Txt locale={locale}>{t(locale, "cart.field.loading")}</Txt>
+          ) : (
+            <>
+              <TextInput
+                accessibilityLabel={t(locale, "cart.field.city")}
+                placeholder={t(locale, "cartm.geo.search")}
+                placeholderTextColor="#596047"
+                value={cTerm}
+                onChangeText={setCTerm}
+                style={input}
+              />
+              {filterGeo(communes, cTerm).map((c) => (
+                <PrimaryButton
+                  key={c.id}
+                  locale={locale}
+                  label={`${commune === c.id ? "● " : "○ "}${c.label}`}
+                  onPress={() => onCommune(c.id)}
+                />
+              ))}
+            </>
+          )}
+        </>
+      ) : null}
+    </View>
+  );
+};
 
 export const Cart = ({
   locale,
@@ -97,13 +207,14 @@ export const Cart = ({
   };
   const setQty = (l: CartLine, q: number) => run((tok) => cartSetItem(CFG!, tok, l.skuId, q));
   const saveAddress = async () => {
+    if (!form.wilaya || !form.commune) return setMsg("error");
     const ok = await run((tok) =>
-      addressAdd(CFG!, tok, {
+      addressSave(CFG!, tok, {
         label: form.label ?? "",
         recipient: form.recipient ?? "",
         line1: form.line1 ?? "",
-        city: form.city ?? "",
-        wilaya: form.wilaya ?? "",
+        wilaya: form.wilaya!,
+        commune: form.commune!,
       }),
     );
     if (ok) setForm({});
@@ -220,7 +331,15 @@ export const Cart = ({
             <Txt locale={locale} bold>
               {t(locale, "cart.newAddress")}
             </Txt>
-            {["label", "recipient", "line1", "city", "wilaya"].map(field)}
+            {["label", "recipient", "line1"].map(field)}
+            <GeoPicker
+              locale={locale}
+              auth={auth}
+              wilaya={form.wilaya ?? null}
+              commune={form.commune ?? null}
+              onWilaya={(id) => setForm((x) => ({ ...x, wilaya: id, commune: "" }))}
+              onCommune={(id) => setForm((x) => ({ ...x, commune: id }))}
+            />
             <PrimaryButton
               locale={locale}
               label={t(locale, "cart.addAddress")}

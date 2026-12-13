@@ -28,13 +28,22 @@ export const setItem = async (formData: FormData) => {
 export const addAddress = async (formData: FormData) => {
   const { client, back } = await open(formData);
   const f = (k: string) => String(formData.get(k) ?? "").trim();
-  const { error } = await client.rpc("address_upsert", {
-    p_label: f("label"),
-    p_recipient: f("recipient"),
-    p_line1: f("line1"),
-    p_city: f("city"),
-    p_wilaya: f("wilaya"),
-  });
+  // Wilaya (code) + commune choisies dans le référentiel, validées par la base ; saisie libre de la ville seulement si les communes sont indisponibles.
+  const { error } = f("commune")
+    ? await client.rpc("address_save", {
+        p_label: f("label"),
+        p_recipient: f("recipient"),
+        p_line1: f("line1"),
+        p_wilaya: f("wilaya"),
+        p_commune: f("commune"),
+      })
+    : await client.rpc("address_upsert", {
+        p_label: f("label"),
+        p_recipient: f("recipient"),
+        p_line1: f("line1"),
+        p_city: f("city"),
+        p_wilaya: f("wilaya"),
+      });
   redirect(error ? `${back}?erreur=1` : back);
 };
 

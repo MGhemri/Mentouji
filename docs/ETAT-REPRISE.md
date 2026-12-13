@@ -129,3 +129,11 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 ## Issue #13, PR 5 (mobile : avis et tickets)
 
 Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.
+
+## Issue #13, PR 2 : référentiel géographique (13/12)
+
+- Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
+- Intégrité vérifiée par test (`address-geo.test.ts`) : 69 wilayas, 1 541 communes, aucune wilaya sans commune, aucun nom arabe vide, aucun doublon. Provenance : `docs/DONNEES-TIERCES.md` (dépôt `MGhemri/DZ_cities_69_wilayas`, MIT, adapté de `islam-re/Algeria-wilayas`, MIT). Les communes ne portent pas de code officiel à quatre chiffres.
+- `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
+- Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
+- Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.
