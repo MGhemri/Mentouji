@@ -30,7 +30,7 @@ Conserver le fichier et ses mots de passe en lieu sûr (une copie hors ligne) : 
 | `ANDROID_KEY_ALIAS` | alias (par exemple `mentouji-upload`) |
 | `ANDROID_KEY_PASSWORD` | mot de passe de la clé |
 
-Si on utilise une clé par application, il faudra séparer les secrets par application ; à décider avant le premier envoi (le workflow actuel lit un seul jeu).
+**Décision du propriétaire (13/12) : une seule clé d'envoi pour les deux applications.** Le workflow lit donc un seul jeu de secrets.
 
 ## Construire l'AAB signé
 
