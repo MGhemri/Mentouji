@@ -31,7 +31,7 @@ jobs:
           for v in KS KP KA KK; do
             [ -n "${!v}" ] || { echo "Secret manquant (voir docs/PUBLICATION-ANDROID.md)"; exit 1; }
           done
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
