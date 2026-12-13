@@ -125,3 +125,7 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Commerciaux : seulement leurs dossiers affectés, jamais sous la marge minimale que le manager bloque (`b2b_floors`, permission `b2b.terms.floor`, MANAGER et ADMIN). Tant que le plancher n'est pas fixé, un commercial ne règle rien. Motif obligatoire, journal.
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
+
+## Issue #13, PR 5 (mobile : avis et tickets)
+
+Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.

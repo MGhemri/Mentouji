@@ -24,6 +24,15 @@ import {
   cartPaymentMethods,
   checkoutPlace,
   newCheckoutKey,
+  fetchOrderProducts,
+  validateReview,
+  validateTicket,
+  reviewSubmit,
+  ticketOpen,
+  ticketReply,
+  ticketClose,
+  fetchMyTickets,
+  fetchTicketMessages,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -394,5 +403,101 @@ describe("frais de livraison mobiles", () => {
       feeCents: 0,
     });
     expect(await fetchDeliveryQuote(cfg, "t", "a1", json({}, 500))).toBeNull();
+  });
+});
+
+describe("avis et tickets mobiles", () => {
+  it("validation : mêmes bornes que la base", () => {
+    expect(validateReview(5, "Très bon")).toBeNull();
+    expect(validateReview(0, "Très bon")).toBe("rating");
+    expect(validateReview(6, "Très bon")).toBe("rating");
+    expect(validateReview(2.5, "Très bon")).toBe("rating");
+    expect(validateReview(4, "  a ")).toBe("body");
+    expect(validateReview(4, "x".repeat(1501))).toBe("body");
+    expect(validateTicket("Colis", "Bonjour")).toBeNull();
+    expect(validateTicket("ab", "Bonjour")).toBe("subject");
+    expect(validateTicket("Colis", "   ")).toBe("body");
+    expect(validateTicket("Colis", "x".repeat(3001))).toBe("body");
+  });
+  it("produits d'une commande : un seul par produit, null si refus ou réseau", async () => {
+    const rows = [
+      { product_name: "Miel", skus: { product_id: "p1" } },
+      { product_name: "Miel 500 g", skus: { product_id: "p1" } },
+      { product_name: "Huile", skus: { product_id: "p2" } },
+      { product_name: "Orphelin", skus: null },
+    ];
+    expect(await fetchOrderProducts(cfg, "t", "o1", json(rows))).toEqual([
+      { productId: "p1", name: "Miel" },
+      { productId: "p2", name: "Huile" },
+    ]);
+    expect(await fetchOrderProducts(cfg, "t", "o1", json({}, 401))).toBeNull();
+    const off = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect(await fetchOrderProducts(cfg, "t", "o1", off)).toBeNull();
+  });
+  it("RPC : paramètres envoyés, refus et hors ligne distingués", async () => {
+    const calls: { url: string; body: string }[] = [];
+    const spy = (async (url: string, init: { body: string }) => {
+      calls.push({ url, body: init.body });
+      return new Response("null", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await reviewSubmit(
+        cfg,
+        "t",
+        { productId: "p", orderId: "o", rating: 4, body: " bien " },
+        spy,
+      ),
+    ).toEqual({ ok: true });
+    expect(JSON.parse(calls[0]!.body)).toEqual({
+      p_product: "p",
+      p_order: "o",
+      p_rating: 4,
+      p_body: "bien",
+    });
+    expect(await ticketOpen(cfg, "t", { subject: " Colis ", body: " Bonjour " }, spy)).toEqual({
+      ok: true,
+    });
+    expect(JSON.parse(calls[1]!.body)).toEqual({
+      p_subject: "Colis",
+      p_body: "Bonjour",
+      p_order: null,
+    });
+    await ticketReply(cfg, "t", "t1", " Merci ", spy);
+    expect(JSON.parse(calls[2]!.body)).toEqual({ p_ticket: "t1", p_body: "Merci" });
+    await ticketClose(cfg, "t", "t1", spy);
+    expect(calls[3]!.url).toContain("/rpc/ticket_close");
+    expect(
+      await reviewSubmit(
+        cfg,
+        "t",
+        { productId: "p", orderId: "o", rating: 4, body: "bien" },
+        json({}, 403),
+      ),
+    ).toEqual({ ok: false, reason: "auth" });
+    expect(await ticketOpen(cfg, "t", { subject: "Colis", body: "x" }, json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+  it("lecture des tickets et messages : null en cas d'erreur", async () => {
+    expect(
+      await fetchMyTickets(
+        cfg,
+        "t",
+        json([{ id: "t1", subject: "S", status: "open", updated_at: "x" }]),
+      ),
+    ).toHaveLength(1);
+    expect(await fetchMyTickets(cfg, "t", json({}, 500))).toBeNull();
+    expect(
+      await fetchTicketMessages(
+        cfg,
+        "t",
+        "t1",
+        json([{ id: 1, staff: false, body: "b", created_at: "x" }]),
+      ),
+    ).toHaveLength(1);
+    expect(await fetchTicketMessages(cfg, "t", "t1", json({}, 403))).toBeNull();
   });
 });

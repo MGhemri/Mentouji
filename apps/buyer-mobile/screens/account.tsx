@@ -31,6 +31,7 @@ import {
   Txt,
 } from "@mentouji/ui-native";
 import { CFG, WEB_URL } from "../data";
+import { MyTickets, OrderReview } from "./feedback";
 
 const money = (locale: Locale, cents: number) =>
   formatDinar(toCentimes(String(cents)), intlLocale(locale));
@@ -304,6 +305,9 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
                 subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
               />
               <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+              {o.status === "delivered" ? (
+                <OrderReview locale={locale} auth={auth} orderId={o.id} />
+              ) : null}
               {o.status === "awaiting_payment" ? (
                 <PrimaryButton
                   locale={locale}
@@ -369,6 +373,7 @@ export const Profile = ({
       </Card>
     )}
     {!demo && !auth.session ? <LoginForm locale={locale} auth={auth} /> : null}
+    {!demo && auth.session ? <MyTickets locale={locale} auth={auth} /> : null}
     {auth.session ? (
       <PrimaryButton
         locale={locale}
