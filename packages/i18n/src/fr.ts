@@ -951,6 +951,12 @@ export const fr = {
   "crm.move": "Changer l'étape",
   "crm.notefield": "Ajouter une note",
   "crm.noteadd": "Enregistrer la note",
+  "procat.title": "Catalogue professionnel",
+  "procat.note":
+    "Les offres réservées aux entreprises validées. Pour acheter, demandez un devis à la boutique.",
+  "procat.empty": "Aucune offre professionnelle disponible pour ce compte.",
+  "procat.quote": "Demander un devis",
+  "procat.soon": "Tarifs dégressifs et quantités minimales : bientôt.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

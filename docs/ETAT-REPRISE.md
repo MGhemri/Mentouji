@@ -99,3 +99,7 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Migration 0050 : permissions `crm.manage` (COMMERCIAL, MANAGER, ADMIN) et `crm.all` (MANAGER, ADMIN), tables `crm_prospects` / `crm_notes` (immuables), RPC `crm_prospect_add`, `crm_prospect_move`, `crm_note_add`, `crm_prospect_assign` (motif obligatoire, journalisé). Un commercial ne voit que ses prospects. Test `crm.test.ts`. Page back-office `/crm`.
 - Aucune donnée de contact structurée : champ texte libre à usage interne.
 - Reste : catalogue pro B2B, tests navigateur des nouvelles pages.
+
+## Catalogue professionnel (13/12)
+
+- Page web `/catalogue-pro` : offres B2B (audience b2b/both) visibles du compte, filtrées par la base (RLS), lien vers `/devis`. Tarifs dégressifs et quantités minimales : « bientôt » (paramètres commerciaux à définir par Neo).
