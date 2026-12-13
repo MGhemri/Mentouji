@@ -70,18 +70,18 @@ T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts 
 
 ## Issue #13 : état des 11 points (synchronisation documentaire, point 10)
 
-Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait.
+Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. **Les changements des PR #19 et #21 ne sont PAS dans `main` tant que ces PR ne sont pas fusionnées** : la colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : seule la PR #20 est fusionnée, commit `dac685f`).
 
-| Point | État | Preuve / limite |
-| --- | --- | --- |
-| 01 session mobile chiffrée | Partiel | tests de la logique de migration et d'effacement (PR #19) ; **SecureStore natif non exécuté** sur appareil |
-| 02 « Réessayer » | Testé (logique) | relance l'effet ; écran non exercé en connecté (smokes en mode démo) |
-| 03 course du devis de livraison | Testé | tests de garde asynchrone (PR #19) et `supabase/tests/delivery-checkout.test.ts` |
-| 04 photos | Partiel | `supabase/tests/label-verification.test.ts` (étendu en PR #21) ; activation préprod non faite |
-| 05 géo | Testé | tests d'adresse géographique (PR #20), `supabase/tests/geo-referential.test.ts` ; sélecteurs web et mobile |
-| 06 recette mobile métier | Absent (protocole) | voir `docs/RECETTE-MOBILE.md` ; non exécutée sur appareil |
-| 07 débit glissant | Testé | `supabase/tests/rate-limit.test.ts` (étendu en PR #21) |
-| 08 tâches planifiées | Partiel | tests des tâches et notifications (PR #21) ; `pg_cron` réel non exécuté |
-| 09 notifications | Partiel | tests des tâches et notifications (PR #21) ; aucun canal réel |
-| 10 documentation | Cette mise à jour | historique des décisions conservé |
-| 11 organisation des PR | Fait | PR #19, #20, #21, #22, brouillons, « Refs #13 » |
+| Point | État (sur la PR) | Dans main | Preuve / limite |
+| --- | --- | --- | --- |
+| 01 session mobile chiffrée | Partiel | non (PR #19) | tests de la logique de migration et d'effacement (PR #19) ; **SecureStore natif non exécuté** sur appareil |
+| 02 « Réessayer » | Testé (logique) | non (PR #19) | relance l'effet ; écran non exercé en connecté (smokes en mode démo) |
+| 03 course du devis de livraison | Testé | non (PR #19) | tests de garde asynchrone (PR #19) et `supabase/tests/delivery-checkout.test.ts` |
+| 04 photos | Partiel | non (PR #21) | `supabase/tests/label-verification.test.ts` (étendu en PR #21) ; activation préprod non faite |
+| 05 géo | Testé | oui (PR #20, `dac685f`) | tests d'adresse géographique (PR #20), `supabase/tests/geo-referential.test.ts` ; sélecteurs web et mobile |
+| 06 recette mobile métier | Absent (protocole) | non (PR #22) | voir `docs/RECETTE-MOBILE.md` ; non exécutée sur appareil |
+| 07 débit glissant | Testé | non (PR #21) | `supabase/tests/rate-limit.test.ts` (étendu en PR #21) |
+| 08 tâches planifiées | Partiel | non (PR #21) | tests des tâches et notifications (PR #21) ; `pg_cron` réel non exécuté |
+| 09 notifications | Partiel | non (PR #21) | tests des tâches et notifications (PR #21) ; aucun canal réel |
+| 10 documentation | Cette mise à jour | non (PR #22) | historique des décisions conservé |
+| 11 organisation des PR | Fait | partiel (seule la #20 est fusionnée) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |
