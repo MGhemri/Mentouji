@@ -16,6 +16,8 @@ import {
   productStepSave,
   productFormatAdd,
   productSubmit,
+  productPhotoAdd,
+  fetchProductPhotos,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -275,5 +277,38 @@ describe("accès données mobiles", () => {
       ok: false,
       reason: "refused",
     });
+  });
+
+  it("une photo est enregistrée puis envoyée ; l'enregistrement est retiré si l'envoi échoue", async () => {
+    const calls: string[] = [];
+    const make = (uploadOk: boolean) =>
+      (async (url: string) => {
+        calls.push(url.split("/v1/")[1]!);
+        if (url.includes("product_photo_register"))
+          return new Response(JSON.stringify("ph-1"), { status: 200 });
+        if (url.includes("/storage/")) return new Response("{}", { status: uploadOk ? 200 : 400 });
+        return new Response("{}", { status: 200 });
+      }) as unknown as typeof fetch;
+    const file = { body: new Uint8Array([1, 2]), mime: "image/jpeg", size: 2 };
+    expect(await productPhotoAdd(cfg, "t", "p1", "label", file, make(true))).toEqual({ ok: true });
+    expect(calls).toEqual(["rpc/product_photo_register", "object/produits/p1/ph-1"]);
+    calls.length = 0;
+    expect(await productPhotoAdd(cfg, "t", "p1", "main", file, make(false))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(calls.at(-1)).toBe("rpc/product_photo_remove");
+    expect(
+      await productPhotoAdd(cfg, "t", "p1", "main", { ...file, mime: "image/gif" }, make(true)),
+    ).toEqual({ ok: false, reason: "refused" });
+    const rows = [
+      { id: "a", kind: "main", storage_path: "p1/a" },
+      { id: "b", kind: "extra", storage_path: "p1/b" },
+      { id: "c", kind: "label", storage_path: "p1/c" },
+    ];
+    const r = await fetchProductPhotos(cfg, "t", "p1", json(rows));
+    expect(r?.ok).toBe(true);
+    expect(r?.photos[0]!.url).toBe("https://example.test/storage/v1/object/public/produits/p1/a");
+    expect((await fetchProductPhotos(cfg, "t", "p1", json(rows.slice(0, 2))))?.ok).toBe(false);
   });
 });

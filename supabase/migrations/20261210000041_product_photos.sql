@@ -24,7 +24,7 @@ grant select on public.product_photos to anon, authenticated;
 
 create or replace function public.product_photo_register(p_product uuid, p_id uuid, p_kind public.photo_kind, p_mime text, p_size bigint)
 returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
-declare st uuid; max_bytes integer; pos integer;
+declare st uuid; max_bytes integer; pos integer; pid uuid := coalesce(p_id, gen_random_uuid());
 begin
   if auth.uid() is null then raise exception 'Authentification requise' using errcode = '42501'; end if;
   select store_id into st from public.products where id = p_product;
@@ -37,8 +37,8 @@ begin
   if p_kind in ('main', 'label') then delete from public.product_photos where product_id = p_product and kind = p_kind; end if;
   select coalesce(max(position), 0) + 1 into pos from public.product_photos where product_id = p_product;
   insert into public.product_photos (id, product_id, kind, storage_path, mime_type, size_bytes, position, created_by)
-  values (p_id, p_product, p_kind, p_product::text || '/' || p_id::text, p_mime, p_size, pos, auth.uid());
-  return p_id;
+  values (pid, p_product, p_kind, p_product::text || '/' || pid::text, p_mime, p_size, pos, auth.uid());
+  return pid;
 end $$;
 
 create or replace function public.product_photo_remove(p_photo uuid)

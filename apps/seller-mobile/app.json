@@ -25,6 +25,16 @@
     },
     "extra": {
       "note": "Identifiants validés par le propriétaire (2026-12-10). Rien n'est enregistré dans les stores."
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mentouji Pro accède à vos photos pour illustrer vos produits.",
+          "cameraPermission": "Mentouji Pro utilise l'appareil photo pour photographier vos produits et leurs étiquettes.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

@@ -27,6 +27,11 @@ beforeAll(async () => {
 afterAll(async () => db.drop());
 
 describe("photos produit", () => {
+  it("l'identifiant peut être attribué par le serveur (clients mobiles)", async () => {
+    const r = await act<{ id: string }>(w.u.sellerA, "select product_photo_register($1,null,'extra'::photo_kind,'image/jpeg',500) id", [product]);
+    expect(r[0]!.id).toMatch(/^[0-9a-f-]{36}$/);
+    await act(w.u.sellerA, "select product_photo_remove($1)", [r[0]!.id]);
+  });
   it("le minimum exige trois photos dont l'étiquette", async () => {
     expect(await ok()).toBe(false);
     await reg(w.u.sellerA, "main");

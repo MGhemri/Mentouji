@@ -802,10 +802,10 @@ export const ar: Record<keyof typeof fr, string> = {
   "sheetm.open": "ملء بطاقة المنتج",
   "sheetm.close": "إغلاق البطاقة",
   "sheetm.done": "حُفظت البطاقة. تُدار الصور والصيغ والمخزون والإرسال للمراجعة حاليًا من موقع البائع.",
-  "sheetm.web":
-    "الصور: قريبًا في التطبيق، وتُضاف حاليًا من موقع البائع (ثلاث على الأقل بينها الملصق، وهي لازمة للإرسال).",
+  "sheetm.web": "تُلتقط الصور بالهاتف في مرحلة الصور (ثلاث على الأقل بينها الملصق).",
   "sheetm.formats.added": "الصيغ المضافة",
   "sheetm.format.add": "إضافة هذه الصيغة ومخزونها",
+  "sheetm.photo.gallery": "اختيار من المعرض",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",

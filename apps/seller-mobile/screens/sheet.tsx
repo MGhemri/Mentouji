@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Image, TextInput, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import {
   PRODUCT_STEPS,
+  fetchProductPhotos,
+  productPhotoAdd,
+  type PhotoKind,
+  type ProductPhoto,
   productFormatAdd,
   productSubmit,
   fetchProductDetails,
@@ -44,7 +49,12 @@ export function ProductSheet({
   const [values, setValues] = useState<Record<string, string>>({});
   const [details, setDetails] = useState<ShopProfile>({});
   const [status, setStatus] = useState<"idle" | "error" | "done">("idle");
-  const extra = idx === PRODUCT_STEPS.length;
+  const extra = idx >= PRODUCT_STEPS.length;
+  const photoStep = idx === PRODUCT_STEPS.length;
+  const [photos, setPhotos] = useState<{ photos: ProductPhoto[]; ok: boolean }>({
+    photos: [],
+    ok: false,
+  });
   const [fmt, setFmt] = useState<Record<string, string>>({ unit: "unité", lot: "L1" });
   const [added, setAdded] = useState(0);
   const step = PRODUCT_STEPS[Math.min(idx, PRODUCT_STEPS.length - 1)]!;
@@ -92,6 +102,43 @@ export function ProductSheet({
     setFmt({ unit: "unité", lot: "L1" });
     setStatus("idle");
   };
+  const loadPhotos = async () => {
+    if (!CFG) return;
+    const tok = await auth.token();
+    const r = tok ? await fetchProductPhotos(CFG, tok, productId) : null;
+    if (r) setPhotos(r);
+  };
+  useEffect(() => {
+    if (photoStep || idx > PRODUCT_STEPS.length) void loadPhotos();
+  }, [idx]);
+  const pick = async (kind: PhotoKind, camera: boolean) => {
+    if (!CFG) return;
+    const perm = camera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) return setStatus("error");
+    const res = await (
+      camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync
+    )({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsEditing: false,
+    });
+    const asset = res.canceled ? null : res.assets[0];
+    if (!asset) return;
+    const tok = await auth.token();
+    if (!tok) return setStatus("error");
+    const blob = await (await fetch(asset.uri)).blob();
+    const mime = asset.mimeType ?? blob.type ?? "image/jpeg";
+    const r = await productPhotoAdd(CFG, tok, productId, kind, {
+      body: blob,
+      mime,
+      size: blob.size,
+    });
+    if (!r.ok) return setStatus("error");
+    setStatus("idle");
+    await loadPhotos();
+  };
   const submit = async () => {
     if (!CFG) return;
     const tok = await auth.token();
@@ -118,13 +165,62 @@ export function ProductSheet({
         />
       </View>
       <Txt locale={locale}>
-        {t(locale, "shop.step")} {idx + 1} / {PRODUCT_STEPS.length + 1} —{" "}
-        {t(locale, (extra ? "fiche.step.formats" : `fiche.step.${step.id}`) as never)}
+        {t(locale, "shop.step")} {idx + 1} / {PRODUCT_STEPS.length + 2} —{" "}
+        {t(
+          locale,
+          (photoStep
+            ? "fiche.step.photos"
+            : extra
+              ? "fiche.step.formats"
+              : `fiche.step.${step.id}`) as never,
+        )}
       </Txt>
       <Txt locale={locale}>
-        {t(locale, (extra ? "fiche.help.formats" : `fiche.help.${step.id}`) as never)}
+        {t(
+          locale,
+          (photoStep
+            ? "fiche.help.photos"
+            : extra
+              ? "fiche.help.formats"
+              : `fiche.help.${step.id}`) as never,
+        )}
       </Txt>
-      {extra
+      {photoStep ? (
+        <>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {photos.photos.map((ph) => (
+              <Image
+                key={ph.id}
+                source={{ uri: ph.url }}
+                accessibilityLabel={t(locale, `fiche.photo.${ph.kind}` as never)}
+                style={{ width: 88, height: 88, borderRadius: 8 }}
+              />
+            ))}
+          </View>
+          <Txt locale={locale}>{t(locale, photos.ok ? "fiche.photo.ok" : "fiche.photo.rule")}</Txt>
+          {(["main", "label", "extra"] as const).map((k) => (
+            <View key={k} style={{ gap: 6 }}>
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, `fiche.photo.add.${k}` as never)}
+                onPress={() => void pick(k, true)}
+              />
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, "sheetm.photo.gallery")}
+                onPress={() => void pick(k, false)}
+              />
+              <Txt locale={locale}>{t(locale, `fiche.photo.hint.${k}` as never)}</Txt>
+            </View>
+          ))}
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "shop.next")}
+            onPress={() => setIdx(idx + 1)}
+          />
+        </>
+      ) : null}
+      {extra && !photoStep
         ? (["code", "unit", "weight", "price", "qty", "lot", "best_before"] as const).map((f) => (
             <View key={f} style={{ gap: 4 }}>
               <Txt locale={locale} bold>
@@ -156,7 +252,7 @@ export function ProductSheet({
             </View>
           ))
         : null}
-      {extra ? (
+      {extra && !photoStep ? (
         <>
           <Txt locale={locale}>{`${t(locale, "sheetm.formats.added")} : ${added}`}</Txt>
           <PrimaryButton

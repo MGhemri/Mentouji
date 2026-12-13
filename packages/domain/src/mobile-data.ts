@@ -883,3 +883,71 @@ export const productSubmit = (
     { p_product: productId, p_to: "submitted", p_reason: null },
     fetchImpl,
   );
+
+export type PhotoKind = "main" | "label" | "extra";
+export const PHOTO_MIMES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Ajoute une photo : enregistrement d'abord (le serveur attribue l'identifiant), puis envoi dans le bucket public `produits` ; si l'envoi échoue, l'enregistrement est retiré. */
+export const productPhotoAdd = async (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  kind: PhotoKind,
+  file: { body: Blob | Uint8Array; mime: string; size: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  if (!PHOTO_MIMES.includes(file.mime) || file.size <= 0) return { ok: false, reason: "refused" };
+  try {
+    const reg = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/product_photo_register`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({
+        p_product: productId,
+        p_id: null,
+        p_kind: kind,
+        p_mime: file.mime,
+        p_size: file.size,
+      }),
+    });
+    if (!reg.ok)
+      return { ok: false, reason: reg.status === 401 || reg.status === 403 ? "auth" : "refused" };
+    const id = (await reg.json()) as unknown;
+    if (typeof id !== "string") return { ok: false, reason: "refused" };
+    const up = await fetchImpl(`${base(cfg.url)}/storage/v1/object/produits/${productId}/${id}`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": file.mime },
+      body: file.body as unknown as string,
+    });
+    if (up.ok) return { ok: true };
+    await rpc(cfg, token, "product_photo_remove", { p_photo: id }, fetchImpl);
+    return { ok: false, reason: "refused" };
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+};
+
+export type ProductPhoto = { id: string; kind: PhotoKind; url: string };
+
+export const fetchProductPhotos = async (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ photos: ProductPhoto[]; ok: boolean } | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/product_photos?product_id=eq.${encodeURIComponent(productId)}&select=id,kind,storage_path&order=position`,
+      { headers: headers(cfg, token) },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { id: string; kind: PhotoKind; storage_path: string }[];
+    const photos = rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      url: `${base(cfg.url)}/storage/v1/object/public/produits/${r.storage_path}`,
+    }));
+    return { photos, ok: photos.length >= 3 && photos.some((p) => p.kind === "label") };
+  } catch {
+    return null;
+  }
+};

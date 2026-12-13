@@ -831,9 +831,10 @@ export const fr = {
   "sheetm.done":
     "Fiche enregistrée. Les photos, les formats et le stock se gèrent pour l'instant sur le site vendeur ; l'envoi à la modération aussi.",
   "sheetm.web":
-    "Photos : bientôt dans l'application, à ajouter pour l'instant sur le site vendeur (trois minimum dont l'étiquette, requises pour l'envoi).",
+    "Les photos se prennent avec le téléphone dans l'étape Photos (trois au minimum dont l'étiquette).",
   "sheetm.formats.added": "Formats ajoutés",
   "sheetm.format.add": "Ajouter ce format et son stock",
+  "sheetm.photo.gallery": "Choisir dans la galerie",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",
