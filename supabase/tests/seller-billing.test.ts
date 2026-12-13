@@ -71,6 +71,18 @@ describe("facturation vendeur", () => {
     expect(await orgStatus(w.orgA)).toBe("validated");
     expect((await act(w.u.admin, "select billing_enforce() n", [], adm))[0]!.n).toBe(0);
     await db.admin.query("update seller_invoices set due_at = now() - interval '6 days'");
+    // Relance seulement mise en file : tant qu'elle n'est pas envoyée, aucune suspension (issue #13, point 09).
+    expect((await act(w.u.admin, "select billing_enforce() n", [], adm))[0]!.n).toBe(0);
+    expect(await orgStatus(w.orgA)).toBe("validated");
+    const st = await db.admin.query("select reminder_status, reminded_at from seller_invoices");
+    expect(st.rows[0]).toMatchObject({ reminder_status: "queued", reminded_at: null });
+    await db.admin.query(
+      "update iam_settings set int_value=1 where key='notifications_test_channel'",
+    );
+    expect((await db.admin.query("select notification_dispatch_test(10) n")).rows[0].n).toBe(1);
+    expect(
+      (await db.admin.query("select reminder_status from seller_invoices")).rows[0].reminder_status,
+    ).toBe("sent");
     expect((await act(w.u.admin, "select billing_enforce() n", [], adm))[0]!.n).toBe(1);
     expect(await orgStatus(w.orgA)).toBe("suspended");
     const out = await db.admin.query(
