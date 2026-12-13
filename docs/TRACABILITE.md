@@ -70,13 +70,13 @@ T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts 
 
 ## Issue #13 : état des 11 points (synchronisation documentaire, point 10)
 
-Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. **Les changements de la PR #19 ne sont PAS dans `main` tant qu'elle n'est pas fusionnée** : la colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #20 (`dac685f`) et #21 (`c4b23a5`) sont fusionnées).
+Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. la colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`) et #21 (`c4b23a5`) sont fusionnées ; #22 et les suivantes ne le sont pas encore).
 
 | Point | État (sur la PR) | Dans main | Preuve / limite |
 | --- | --- | --- | --- |
-| 01 session mobile chiffrée | Partiel | non (PR #19) | tests de la logique de migration et d'effacement (PR #19) ; **SecureStore natif non exécuté** sur appareil |
-| 02 « Réessayer » | Testé (logique) | non (PR #19) | relance l'effet ; écran non exercé en connecté (smokes en mode démo) |
-| 03 course du devis de livraison | Testé | non (PR #19) | tests de garde asynchrone (PR #19) et `supabase/tests/delivery-checkout.test.ts` |
+| 01 session mobile chiffrée | Partiel | oui (PR #19, `94705ca`) | tests de la logique de migration et d'effacement (PR #19) ; **SecureStore natif non exécuté** sur appareil |
+| 02 « Réessayer » | Testé (logique) | oui (PR #19, `94705ca`) | relance l'effet ; écran non exercé en connecté (smokes en mode démo) |
+| 03 course du devis de livraison | Testé | oui (PR #19, `94705ca`) | tests de garde asynchrone (PR #19) et `supabase/tests/delivery-checkout.test.ts` |
 | 04 photos | Partiel | oui (PR #21, `c4b23a5`) | `supabase/tests/label-verification.test.ts` (étendu en PR #21) ; activation préprod non faite |
 | 05 géo | Testé | oui (PR #20, `dac685f`) | tests d'adresse géographique (PR #20), `supabase/tests/geo-referential.test.ts` ; sélecteurs web et mobile |
 | 06 recette mobile métier | Absent (protocole) | non (PR #22) | voir `docs/RECETTE-MOBILE.md` ; non exécutée sur appareil |
@@ -84,4 +84,4 @@ Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (pr
 | 08 tâches planifiées | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; `pg_cron` réel non exécuté |
 | 09 notifications | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; aucun canal réel |
 | 10 documentation | Cette mise à jour | non (PR #22) | historique des décisions conservé |
-| 11 organisation des PR | Fait | partiel (#20 et #21 fusionnées) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |
+| 11 organisation des PR | Fait | partiel (#19, #20 et #21 fusionnées) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |
