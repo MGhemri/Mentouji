@@ -74,5 +74,7 @@ export const PERMISSIONS = [
   "billing.manage",
   "crm.manage",
   "crm.all",
+  "b2b.terms.set",
+  "b2b.terms.floor",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

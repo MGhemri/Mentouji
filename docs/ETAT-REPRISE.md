@@ -112,3 +112,16 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Écrans : web `/vendeur/livraison` (prix de la boutique), back-office `/livraison` (source, activation, prix de la société de livraison). Saisie des prix par la société elle-même : RPC prête, écran « bientôt » (pas d'appli logistique).
 - L'ancien barème par zones et poids (0045) n'est plus utilisé au checkout ; ses tables restent. `checkout_with_payment` applique désormais aussi les règles B2B de quantité minimale et de prix dégressifs (omises depuis la migration 0025).
 - Tests : `delivery-checkout.test.ts`.
+
+## Référentiel géographique 2026 (13/12, décision de Neo)
+
+- Migration 0052 : ajout des wilayas 59 à 69 et chargement des 1 541 communes depuis `MGhemri/DZ_cities_69_wilayas` (MIT, attribution dans `docs/DONNEES-TIERCES.md`). Rapprochement avec les 58 wilayas déjà présentes : codes et libellés 01–58 conservés (adresses et prix de livraison s'y réfèrent).
+- **À trancher par Neo** : trois libellés divergent entre les deux sources — 34 « Bordj Bou Arréridj » (nous) / « Bordj Bou Arreridj » (source) ; 38 arabe « تيسمسيلت » / « تسمسيلت » ; 58 « El Menia » / « El Meniaa ». Nous gardons les nôtres tant que Neo ne dit pas le contraire.
+- Pas encore fait : sélecteur de commune dans les formulaires d'adresse (le champ ville reste libre).
+
+## Taux B2B par client (13/12, décision de Neo)
+
+- Les trois valeurs B2B (coût de service, commission B2B réduite, prix de mise en avant) restent réglables dans `/reglages` par l'administrateur et le manager. Migration 0053 : en plus, un taux **par client** (`b2b_client_terms`) remplace le taux général dans la facture mensuelle (coût de service pour une entreprise acheteuse, commission B2B pour un producteur).
+- Commerciaux : seulement leurs dossiers affectés, jamais sous la marge minimale que le manager bloque (`b2b_floors`, permission `b2b.terms.floor`, MANAGER et ADMIN). Tant que le plancher n'est pas fixé, un commercial ne règle rien. Motif obligatoire, journal.
+- Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
+- Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.

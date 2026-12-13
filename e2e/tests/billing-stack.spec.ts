@@ -92,19 +92,23 @@ test("contrat, émission des factures, vue du vendeur, paiement enregistré", as
         ).rows[0].n,
     )
     .toBe(1);
-  await adminPage.fill('input[name="month"]', month);
-  await adminPage.getByRole("button", { name: "Émettre les factures du mois" }).click();
-  await expect
-    .poll(
-      async () =>
-        (
-          await db.query("select count(*)::int n from seller_invoices where organization_id=$1", [
-            orgId,
-          ])
-        ).rows[0].n,
-      { message: `émission non effectuée (URL ${adminPage.url()})`, timeout: 15000 },
-    )
-    .toBe(1);
+  // L'action du contrat redirige la page après l'écriture en base : un remplissage trop tôt peut être effacé par ce rechargement.
+  // On rejoue donc saisie + clic jusqu'à voir la facture en base ; l'émission est idempotente (une facture par organisation et par mois).
+  await expect(async () => {
+    await adminPage.fill('input[name="month"]', month);
+    await adminPage.getByRole("button", { name: "Émettre les factures du mois" }).click();
+    await expect
+      .poll(
+        async () =>
+          (
+            await db.query("select count(*)::int n from seller_invoices where organization_id=$1", [
+              orgId,
+            ])
+          ).rows[0].n,
+        { message: `émission non effectuée (URL ${adminPage.url()})`, timeout: 4000 },
+      )
+      .toBe(1);
+  }).toPass({ timeout: 30000 });
   await adminPage.reload();
   await expect(adminPage.getByTestId("invoices")).toContainText(ORG);
   const inv = (
