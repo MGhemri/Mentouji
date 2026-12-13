@@ -195,16 +195,24 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
       if (req === threadReq.current) setThread({ id: openId, rows });
     })();
   }, [openId, n]);
+  // un second appui pendant l'envoi ne crée jamais une deuxième demande
+  const creating = useRef(false);
   const create = async () => {
+    if (creating.current) return;
     const bad = validateTicket(subject, text);
     if (bad) return setMsg(bad === "subject" ? "mtik.invalid.subject" : "mtik.invalid.body");
-    const tok = await auth.token();
-    const r = tok ? await ticketOpen(CFG!, tok, { subject, body: text }) : { ok: false };
-    setMsg(r.ok ? "mtik.sent" : "mtik.error");
-    if (r.ok) {
-      setSubject("");
-      setText("");
-      setN((x) => x + 1);
+    creating.current = true;
+    try {
+      const tok = await auth.token();
+      const r = tok ? await ticketOpen(CFG!, tok, { subject, body: text }) : { ok: false };
+      setMsg(r.ok ? "mtik.sent" : "mtik.error");
+      if (r.ok) {
+        setSubject("");
+        setText("");
+        setN((x) => x + 1);
+      }
+    } finally {
+      creating.current = false;
     }
   };
   const answer = async (id: string) => {
