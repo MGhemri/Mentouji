@@ -202,29 +202,42 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
     const bad = validateTicket(subject, text);
     if (bad) return setMsg(bad === "subject" ? "mtik.invalid.subject" : "mtik.invalid.body");
     creating.current = true;
+    const sentSubject = subject;
+    const sentText = text;
     try {
       const tok = await auth.token();
-      const r = tok ? await ticketOpen(CFG!, tok, { subject, body: text }) : { ok: false };
+      const r = tok
+        ? await ticketOpen(CFG!, tok, { subject: sentSubject, body: sentText })
+        : { ok: false };
       setMsg(r.ok ? "mtik.sent" : "mtik.error");
       if (r.ok) {
-        setSubject("");
-        setText("");
+        // seuls les champs encore identiques au message envoyé sont vidés : une modification en cours d'envoi est conservée
+        setSubject((v) => (v === sentSubject ? "" : v));
+        setText((v) => (v === sentText ? "" : v));
         setN((x) => x + 1);
       }
     } finally {
       creating.current = false;
     }
   };
+  // une réponse en cours d'envoi pour une demande n'est jamais renvoyée par un second appui
+  const replying = useRef(new Set<string>());
   const answer = async (id: string) => {
+    if (replying.current.has(id)) return;
     const draft = drafts[id] ?? "";
     if (draft.trim().length < 1 || draft.length > 3000) return setMsg("mtik.invalid.body");
-    const tok = await auth.token();
-    const r = tok ? await ticketReply(CFG!, tok, id, draft) : { ok: false };
-    setMsg(r.ok ? "" : "mtik.error");
-    if (r.ok) {
-      // seul le brouillon de la demande envoyée est effacé, jamais celui d'une autre demande
-      setDrafts((d) => ({ ...d, [id]: "" }));
-      setN((x) => x + 1);
+    replying.current.add(id);
+    try {
+      const tok = await auth.token();
+      const r = tok ? await ticketReply(CFG!, tok, id, draft) : { ok: false };
+      setMsg(r.ok ? "" : "mtik.error");
+      if (r.ok) {
+        // seul le brouillon de la demande envoyée est effacé, et seulement s'il n'a pas été modifié depuis
+        setDrafts((d) => (d[id] === draft ? { ...d, [id]: "" } : d));
+        setN((x) => x + 1);
+      }
+    } finally {
+      replying.current.delete(id);
     }
   };
   const close = async (id: string) => {
