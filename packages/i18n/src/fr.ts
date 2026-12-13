@@ -1000,6 +1000,11 @@ export const fr = {
   "cartm.quote.unserved": "Nous ne livrons pas cette adresse : choisissez une autre adresse.",
   "cartm.quote.error":
     "Frais de livraison indisponibles : vérifiez votre connexion puis changez d'adresse ou réessayez.",
+  "billing.reminder.none": "relance : aucune",
+  "billing.reminder.queued": "relance : en file, non envoyée",
+  "billing.reminder.sent": "relance : envoyée (livraison non confirmée)",
+  "billing.reminder.delivered": "relance : livrée",
+  "billing.reminder.failed": "relance : échec d'envoi",
   "cart.field.choose": "Choisir…",
   "cart.field.loading": "Chargement des communes…",
   "cartm.geo.search": "Rechercher…",
