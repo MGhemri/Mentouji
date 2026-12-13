@@ -107,18 +107,6 @@ alter table public.seller_invoices
   add column reminder_event_id uuid references public.outbox_events (id),
   add column reminder_status text not null default 'none' check (reminder_status in ('none', 'queued', 'sent', 'delivered', 'failed')),
   add column reminder_delivered_at timestamptz;
--- Avant cette migration, `reminded_at` était posé à la MISE EN FILE de la relance : ce n'est pas une preuve d'envoi, et un
--- événement « traité » (done) ne prouve rien non plus sans canal réel (aucune trace dans notification_log avant cette migration).
--- On rattache donc chaque ancienne relance à son événement, mais AUCUNE n'est reprise comme « envoyée » : `reminded_at` est effacé,
--- et seule une confirmation enregistrée par notification_report (accepted/delivered) pourra l'autoriser de nouveau à fonder une suspension.
-update public.seller_invoices i
-   set reminder_event_id = e.id,
-       reminder_status = case e.status when 'dead' then 'failed' else 'queued' end,
-       reminded_at = null
-  from public.outbox_events e
- where i.reminded_at is not null and e.dedupe_key = 'billing.reminder:' || i.id;
-update public.seller_invoices set reminded_at = null where reminded_at is not null and reminder_event_id is null;
-
 create table public.notification_log (
   id bigint generated always as identity primary key,
   event_id uuid not null references public.outbox_events (id),
@@ -132,6 +120,25 @@ create unique index notification_log_once on public.notification_log (event_id, 
 create index notification_log_event_idx on public.notification_log (event_id);
 alter table public.notification_log enable row level security;
 revoke all on public.notification_log from public, anon, authenticated;
+
+-- Avant cette migration, `reminded_at` était posé à la MISE EN FILE de la relance : ce n'est pas une preuve d'envoi, et un
+-- événement « traité » (done) ne prouve rien non plus sans canal réel (aucune trace dans notification_log avant cette migration).
+-- On rattache donc chaque ancienne relance à son événement, mais AUCUNE n'est reprise comme « envoyée » : `reminded_at` est effacé,
+-- et seule une confirmation enregistrée par notification_report (accepted/delivered) pourra l'autoriser de nouveau à fonder une suspension.
+update public.seller_invoices i
+   set reminder_event_id = e.id,
+       reminder_status = case e.status when 'dead' then 'failed' else 'queued' end,
+       reminded_at = null
+  from public.outbox_events e
+ where i.reminded_at is not null and e.dedupe_key = 'billing.reminder:' || i.id;
+update public.seller_invoices set reminded_at = null where reminded_at is not null and reminder_event_id is null;
+-- Un événement « traité » sans aucune confirmation enregistrée est remis dans la file : sinon il ne pourrait plus être claimé,
+-- et la relance resterait « en file » indéfiniment (billing_remind ignore les factures déjà rattachées à un événement).
+update public.outbox_events e
+   set status = 'pending', attempts = 0, next_attempt_at = now(), locked_until = null, finished_at = null
+  from public.seller_invoices i
+ where i.reminder_event_id = e.id and e.status = 'done' and i.reminder_status = 'queued'
+   and not exists (select 1 from public.notification_log l where l.event_id = e.id and l.outcome in ('accepted', 'delivered'));
 
 -- La relance est MISE EN FILE ici ; `reminded_at` n'est posé que lorsque l'envoi est constaté (voir notification_report).
 create or replace function iam.billing_remind() returns integer
