@@ -132,4 +132,22 @@ describe("coffre de session mobile", () => {
     await v.write("k", null);
     expect(await v.read("k")).toBeNull();
   });
+  it("migration : une copie héritée non supprimée est retentée à la lecture suivante", async () => {
+    const sec = memory();
+    const old = memory({ k: JSON.stringify(session) });
+    let failRemove = true;
+    const legacy: KeyValueStore = {
+      ...old.store,
+      remove: async (k) => {
+        if (failRemove) throw new Error("suppression refusée");
+        old.m.delete(k);
+      },
+    };
+    const v = createSessionVault(sec.store, legacy);
+    expect(await v.read("k")).toEqual(session);
+    expect(old.m.has("k")).toBe(true); // échec de suppression : copie en clair encore présente
+    failRemove = false;
+    expect(await v.read("k")).toEqual(session);
+    expect(old.m.has("k")).toBe(false);
+  });
 });

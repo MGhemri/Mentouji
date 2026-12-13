@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
@@ -45,9 +45,11 @@ export const useSession = (cfg: Cfg, storageKey: string): Auth => {
   const [session, setSession] = useState<Session | null>(null);
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState<Auth["error"]>(null);
+  const wipe = useRef(0);
   const stable = useMemo(() => cfg, [cfg?.url, cfg?.anonKey]);
   const save = useCallback(
     async (s: Session | null) => {
+      if (s) wipe.current += 1; // une nouvelle session annule tout nettoyage de déconnexion en attente
       setSession(s);
       try {
         await vault.write(storageKey, s);
@@ -56,10 +58,13 @@ export const useSession = (cfg: Cfg, storageKey: string): Auth => {
         // car des identifiants lisibles resteraient dans le coffre (l'utilisateur serait reconnecté au redémarrage).
         if (s) return;
         setError("logout");
+        const attempt = ++wipe.current;
         setTimeout(() => {
+          // un nouveau login ou une autre déconnexion entre-temps annule ce nettoyage : il n'efface jamais une session plus récente
+          if (attempt !== wipe.current) return;
           void vault
             .write(storageKey, null)
-            .then(() => setError(null))
+            .then(() => attempt === wipe.current && setError(null))
             .catch(() => undefined);
         }, 3000);
       }

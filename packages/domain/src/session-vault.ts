@@ -108,7 +108,11 @@ export const createSessionVault = (
   };
   const readOne = async (key: string): Promise<Session | null> => {
     const fromSecure = await readSecure(key);
-    if (fromSecure) return fromSecure;
+    if (fromSecure) {
+      // Une copie héritée en clair qui subsiste (suppression refusée lors de la migration) est retentée à chaque lecture.
+      if (legacy) await legacy.remove(key).catch(() => undefined);
+      return fromSecure;
+    }
     if (!legacy) return null;
     const old = parse(await legacy.get(key).catch(() => null));
     if (!old) return null;
