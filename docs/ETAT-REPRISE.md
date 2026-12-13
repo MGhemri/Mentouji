@@ -130,6 +130,10 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 
 Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
 
+## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
+
+Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.
+
 ## Issue #13, PR 2 : référentiel géographique (13/12)
 
 - Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
