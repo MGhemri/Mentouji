@@ -131,7 +131,10 @@ test("appel d'offres : publication -> deux offres -> comparatif -> offre retenue
 
   // 3. un vendeur ne voit pas l'offre de son concurrent, ni de comparatif
   await bPage.goto(`${BASE}/fr/appels-offres`);
-  await expect(rfqCard(bPage)).not.toContainText(STORE_A);
+  // (le nom de la boutique A figure dans la liste déroulante du formulaire : on vérifie la liste des offres)
+  const offersB = rfqCard(bPage).locator("ul");
+  await expect(offersB).toContainText(STORE_B);
+  await expect(offersB).not.toContainText(STORE_A);
   await expect(bPage.getByTestId("rfq-compare")).toHaveCount(0);
 
   // 4. l'acheteur voit le comparatif : moins cher / plus rapide, totaux calculés
