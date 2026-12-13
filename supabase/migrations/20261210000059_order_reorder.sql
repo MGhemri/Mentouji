@@ -7,6 +7,9 @@ returns jsonb language plpgsql security definer set search_path = public, pg_tem
 declare me uuid := auth.uid(); it record; added integer := 0; skipped jsonb := '[]'::jsonb;
 begin
   if me is null then raise exception 'Authentification requise' using errcode = '42501'; end if;
+  -- Deux reprises simultanées du même acheteur s'exécutent l'une après l'autre : sans cela, chacune lirait la même quantité
+  -- au panier et la seconde écriture écraserait la première (cart_set_item écrit une quantité absolue).
+  perform pg_advisory_xact_lock(hashtextextended('order_reorder:' || me::text, 0));
   if not exists (select 1 from public.orders where id = p_order and buyer_id = me) then
     raise exception 'Commande introuvable' using errcode = 'P0002'; end if;
   for it in select sku_id, sku_code, quantity from public.order_items where order_id = p_order order by sku_code loop
