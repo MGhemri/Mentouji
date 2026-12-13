@@ -182,7 +182,7 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
     if (!CFG || !auth.session) return;
     void (async () => {
       const tok = await auth.token();
-      setRows(tok ? await fetchMyTickets(CFG!, tok) : null);
+      setRows(tok ? await fetchMyTickets(CFG!, tok, auth.session!.userId) : null);
     })();
   }, [auth.session, n]);
   useEffect(() => {

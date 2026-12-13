@@ -520,10 +520,18 @@ describe("avis et tickets mobiles", () => {
       await fetchMyTickets(
         cfg,
         "t",
+        "u1",
         json([{ id: "t1", subject: "S", status: "open", updated_at: "x" }]),
       ),
     ).toHaveLength(1);
-    expect(await fetchMyTickets(cfg, "t", json({}, 500))).toBeNull();
+    expect(await fetchMyTickets(cfg, "t", "u1", json({}, 500))).toBeNull();
+    // la liste personnelle est filtrée sur le demandeur, pas seulement par la RLS
+    const calls: string[] = [];
+    await fetchMyTickets(cfg, "t", "u 1", (async (u: string) => {
+      calls.push(u);
+      return new Response("[]");
+    }) as unknown as typeof fetch);
+    expect(calls[0]).toContain("requester_id=eq.u%201");
     expect(
       await fetchTicketMessages(
         cfg,

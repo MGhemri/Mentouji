@@ -1220,14 +1220,16 @@ export type TicketRow = {
 };
 export type TicketMessage = { id: number; staff: boolean; body: string; created_at: string };
 
+// Filtre explicite sur le demandeur : un compte du support lit toutes les demandes par RLS, mais « mes demandes » ne sont que les siennes.
 export const fetchMyTickets = async (
   cfg: Cfg,
   token: string,
+  userId: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<TicketRow[] | null> => {
   try {
     const res = await fetchImpl(
-      `${base(cfg.url)}/rest/v1/support_tickets?select=id,subject,status,updated_at&order=updated_at.desc&limit=50`,
+      `${base(cfg.url)}/rest/v1/support_tickets?select=id,subject,status,updated_at&requester_id=eq.${encodeURIComponent(userId)}&order=updated_at.desc&limit=50`,
       { headers: headers(cfg, token) },
     );
     return res.ok ? ((await res.json()) as TicketRow[]) : null;
