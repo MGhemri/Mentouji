@@ -130,6 +130,10 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 
 Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.
 
+## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
+
+Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.
+
 ## Issue #13, PR 2 : référentiel géographique (13/12)
 
 - Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
