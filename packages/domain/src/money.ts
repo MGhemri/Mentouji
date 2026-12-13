@@ -22,13 +22,15 @@ export const addMoney = (a: Centimes, b: Centimes): Centimes => a + b;
 export const formatDinar = (amount: Centimes, locale: string): string => {
   const negative = amount < 0n;
   const abs = negative ? -amount : amount;
-  const units = abs / 100n;
-  const cents = abs % 100n;
-  const number = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(units) + Number(cents) / 100);
-  return `${negative ? "-" : ""}${number} ${locale.startsWith("ar") ? "دج" : "DA"}`;
+  // Partie entière et centimes formatés séparément : aucun passage par un flottant, donc exact même au-delà de 2^53.
+  const units = new Intl.NumberFormat(locale).format(abs / 100n);
+  const decimal =
+    new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === "decimal")?.value ??
+    ",";
+  const cents = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }).format(
+    Number(abs % 100n),
+  );
+  return `${negative ? "-" : ""}${units}${decimal}${cents} ${locale.startsWith("ar") ? "دج" : "DA"}`;
 };
 
 /** Saisie en dinars (« 12,50 » ou « 12.5 ») → centimes entiers, sans flottant ; null si invalide ou nulle. */

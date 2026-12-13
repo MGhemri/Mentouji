@@ -83,7 +83,7 @@ export default async function AppelsOffres({
                           {money(c.unitPriceCents)}
                           {c.cheapest ? ` — ${t(locale, "rfq.cheapest")}` : ""}
                         </td>
-                        <td>{money(Number(c.totalCents))}</td>
+                        <td>{formatDinar(BigInt(c.totalCents), intlLocale(locale))}</td>
                         <td>
                           {c.leadTimeDays} {t(locale, "rfq.days")}
                           {c.fastest ? ` — ${t(locale, "rfq.fastest")}` : ""}
