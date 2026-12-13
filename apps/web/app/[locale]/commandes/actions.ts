@@ -67,3 +67,18 @@ export const uploadProof = async (formData: FormData) => {
   }
   redirect(back);
 };
+
+/** Réapprovisionnement : la base remet les lignes au panier selon les règles actuelles et signale celles qu'elle refuse. */
+export const reorderOrder = async (formData: FormData) => {
+  const locale = String(formData.get("locale"));
+  if (!isLocale(locale)) redirect("/fr/connexion");
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  const { data, error } = await client.rpc("order_reorder", {
+    p_order: String(formData.get("order")),
+  });
+  if (error) redirect(`/${locale}/commandes?erreur=reprise`);
+  const r = data as { added?: number; skipped?: unknown[] } | null;
+  redirect(`/${locale}/panier?repris=${r?.added ?? 0}&ignores=${r?.skipped?.length ?? 0}`);
+};

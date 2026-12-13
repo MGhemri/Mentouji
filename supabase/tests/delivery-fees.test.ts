@@ -9,7 +9,12 @@ const o = { commit: true, aal: "aal2" } as const;
 const act = <T = Record<string, unknown>>(user: string, sql: string, params: unknown[] = []) =>
   as(db, user, (q) => q<T>(sql, params), o);
 const quote = async (wilaya: string, g: number) =>
-  (await act<{ f: string | null }>(w.u.buyer1, "select delivery_fee_quote($1,$2)::text f", [wilaya, g]))[0]!.f;
+  (
+    await act<{ f: string | null }>(w.u.buyer1, "select delivery_fee_quote($1,$2)::text f", [
+      wilaya,
+      g,
+    ])
+  )[0]!.f;
 
 beforeAll(async () => {
   db = await createDb();
@@ -23,12 +28,20 @@ describe("frais de livraison", () => {
     expect(await quote("Alger", 1000)).toBeNull();
   });
   it("seul le back-office configure, avec motif ; tranches sans chevauchement", async () => {
-    expect(await errorOf(act(w.u.sellerA, "select delivery_zone_upsert('Z1','{Alger}',true,'m')"))).toMatch(/config\.manage/);
-    expect(await errorOf(act(w.u.admin, "select delivery_zone_upsert('Z1','{Alger}',true,null)"))).toMatch(/Motif/);
-    const z = (await act(w.u.admin, "select delivery_zone_upsert('Z1','{Alger,Blida}',true,'test') id"))[0]!.id as string;
+    expect(
+      await errorOf(act(w.u.sellerA, "select delivery_zone_upsert('Z1','{Alger}',true,'m')")),
+    ).toMatch(/config\.manage/);
+    expect(
+      await errorOf(act(w.u.admin, "select delivery_zone_upsert('Z1','{Alger}',true,null)")),
+    ).toMatch(/Motif/);
+    const z = (
+      await act(w.u.admin, "select delivery_zone_upsert('Z1','{Alger,Blida}',true,'test') id")
+    )[0]!.id as string;
     await act(w.u.admin, "select delivery_band_upsert($1,0,1000,100,'test')", [z]);
     await act(w.u.admin, "select delivery_band_upsert($1,1000,5000,250,'test')", [z]);
-    expect(await errorOf(act(w.u.admin, "select delivery_band_upsert($1,500,2000,300,'test')", [z]))).toMatch(/chevauchent/);
+    expect(
+      await errorOf(act(w.u.admin, "select delivery_band_upsert($1,500,2000,300,'test')", [z])),
+    ).toMatch(/chevauchent/);
     expect(await quote("Blida", 500)).toBe("100");
     expect(await quote("Alger", 1000)).toBe("250");
     expect(await quote("Alger", 9000)).toBeNull();

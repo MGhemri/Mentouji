@@ -40,8 +40,8 @@ describe("valeurs de facturation par défaut", () => {
     });
     await act(w.u.admin, "select config_set_status('billing.seller',1,'validated','t')", [], adm);
     await act(w.u.admin2, "select config_set_status('billing.seller',1,'active','t')", [], adm);
-    expect(
-      await errorOf(act(w.u.admin, "select billing_generate('2026-11-01')", [], adm)),
-    ).toBe("");
+    expect(await errorOf(act(w.u.admin, "select billing_generate('2026-11-01')", [], adm))).toBe(
+      "",
+    );
   });
 });
