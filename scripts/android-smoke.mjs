@@ -271,12 +271,14 @@ try {
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.VIBRATE",
+    // L'app Pro photographie produits et étiquettes : caméra autorisée pour elle seule (pas de micro, pas de stockage).
+    ...(pkg === "dz.mentouji.pro" ? ["android.permission.CAMERA"] : []),
   ]);
   const extra = [...new Set(requested)].filter(
     (p) => !allowed.has(p) && !p.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"),
   );
   check(
-    "permissions Android déclarées : réseau seulement",
+    "permissions Android déclarées : réseau (et caméra pour l'app Pro)",
     extra.length === 0,
     `demandées=${[...new Set(requested)].join(",")} ; hors liste=${extra.join(",") || "aucune"}`,
   );
