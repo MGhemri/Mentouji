@@ -11,9 +11,10 @@ begin
     raise exception 'Commande introuvable' using errcode = 'P0002'; end if;
   for it in select sku_id, sku_code, quantity from public.order_items where order_id = p_order order by sku_code loop
     begin
-      -- Ajoute à la quantité déjà au panier sans dépasser la borne de 999 de cart_set_item.
-      perform public.cart_set_item(it.sku_id, least(999, it.quantity + coalesce(
-        (select c.quantity from public.cart_items c where c.buyer_id = me and c.sku_id = it.sku_id), 0)));
+      -- Ajoute à la quantité déjà au panier. Un total au-delà de la borne de cart_set_item (999) est SIGNALÉ comme ligne non reprise,
+      -- jamais tronqué : l'acheteur ne croit pas avoir réapprovisionné une quantité qu'il n'a pas.
+      perform public.cart_set_item(it.sku_id, it.quantity + coalesce(
+        (select c.quantity from public.cart_items c where c.buyer_id = me and c.sku_id = it.sku_id), 0));
       added := added + 1;
     exception when others then
       skipped := skipped || jsonb_build_array(jsonb_build_object('sku', it.sku_code, 'reason', sqlerrm));
