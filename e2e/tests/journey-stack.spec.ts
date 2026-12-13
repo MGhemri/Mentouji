@@ -102,8 +102,12 @@ test("acheteur : catalogue -> panier -> adresse -> commande simulée -> suivi, s
   await page.fill('input[name="label"]', "Maison");
   await page.fill('input[name="recipient"]', "Acheteur Fictif");
   await page.fill('input[name="line1"]', "1 rue Fictive");
-  await page.fill('input[name="city"]', "Alger");
-  await page.selectOption('select[name="wilaya"]', "Alger");
+  await page.selectOption('select[name="wilaya"]', "16");
+  // La commune dépend de la wilaya : la liste se charge à la demande (référentiel de 1 541 communes).
+  await expect(page.locator('select[name="commune"] option').nth(1)).toBeAttached({
+    timeout: 15000,
+  });
+  await page.selectOption('select[name="commune"]', { index: 1 });
   await page.getByRole("button", { name: "Enregistrer l'adresse" }).click();
   await expect(page.getByText("Paiement simulé")).toBeVisible();
   await page.getByRole("button", { name: /Valider la commande/ }).click();

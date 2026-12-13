@@ -1,0 +1,83 @@
+name: Android AAB signé (test fermé Google Play)
+
+# Déclenchement MANUEL uniquement. Produit un AAB signé avec la clé d'envoi du propriétaire (secrets du dépôt) et le publie
+# comme artefact de workflow. Ne publie rien sur Google Play et n'enregistre rien dans un store.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Application à construire"
+        required: true
+        type: choice
+        options: [buyer-mobile, seller-mobile]
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: AAB signé (${{ inputs.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier la présence des secrets de signature
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KK: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in KS KP KA KK; do
+            [ -n "${!v}" ] || { echo "Secret manquant (voir docs/PUBLICATION-ANDROID.md)"; exit 1; }
+          done
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/sync-brand.mjs
+      - run: node scripts/check-mobile-versions.mjs
+      - name: Écrire la clé dans un fichier temporaire du runner
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      - name: Générer le projet natif (expo prebuild, non versionné)
+        working-directory: apps/${{ inputs.app }}
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Construire l'AAB release
+        working-directory: apps/${{ inputs.app }}/android
+        run: |
+          for i in 1 2 3; do
+            ./gradlew bundleRelease --no-daemon -x lint && exit 0
+            echo "Tentative $i échouée"; sleep 60
+          done
+          exit 1
+        env:
+          NODE_ENV: production
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Vérifier que l'AAB n'est pas signé en débogage
+        run: |
+          AAB=$(ls apps/${{ inputs.app }}/android/app/build/outputs/bundle/release/*.aab)
+          OUT=$(keytool -printcert -jarfile "$AAB")
+          echo "$OUT" | grep -E "Owner|SHA256" || true
+          if echo "$OUT" | grep -qi "Android Debug"; then echo "AAB signé en débogage : refusé"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aab-${{ inputs.app }}-${{ github.sha }}
+          path: apps/${{ inputs.app }}/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 14
