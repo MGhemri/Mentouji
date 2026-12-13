@@ -182,7 +182,7 @@ begin
   -- Un envoi confirmé ne doit jamais rester dans la file de reprise (échec puis confirmation tardive : l'événement est déjà « pending »),
   -- y compris quand le rapport est un doublon.
   update public.outbox_events set status = 'done', finished_at = now(), locked_until = null, last_error = null
-    where id = p_event and status in ('pending', 'processing');
+    where id = p_event and status in ('pending', 'processing', 'dead');
   if ins = 0 then return 'duplicate'; end if;
   if p_outcome = 'delivered' then
     update public.seller_invoices set reminded_at = coalesce(reminded_at, now()), reminder_delivered_at = now(), reminder_status = 'delivered'

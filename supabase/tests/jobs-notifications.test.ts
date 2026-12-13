@@ -165,6 +165,19 @@ describe("notifications : événement, tentative, livraison", () => {
     await db.admin.query("update outbox_events set next_attempt_at = now() where id=$1", [id]);
     expect((await claim()).map((r: { id: string }) => r.id)).not.toContain(id);
   });
+  it("un envoi confirmé après la mort de l'événement ne peut plus être remis en file (pas de second envoi)", async () => {
+    const id = await mkEvent("t-dead-late");
+    await db.admin.query("update outbox_events set max_attempts = 1 where id=$1", [id]);
+    await claim();
+    expect(await report(id, "failed", "délai dépassé")).toBe("dead");
+    expect(await report(id, "delivered")).toBe("recorded");
+    expect(
+      (await db.admin.query("select status from outbox_events where id=$1", [id])).rows[0].status,
+    ).toBe("done");
+    expect((await db.admin.query("select notification_requeue($1) ok", [id])).rows[0].ok).toBe(
+      false,
+    );
+  });
   it("mise à niveau : une ancienne relance « traitée » sans confirmation redevient claimable et ne fonde aucune suspension", async () => {
     const { readFileSync } = await import("node:fs");
     const sql = readFileSync(
