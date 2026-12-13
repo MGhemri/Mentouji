@@ -185,6 +185,7 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   }, [auth.session, n]);
   useEffect(() => {
     const req = ++threadReq.current;
+    setReply(""); // le brouillon appartient à la demande ouverte : il ne suit jamais un changement de demande
     if (!CFG || !openId) return setThread(null);
     void (async () => {
       const tok = await auth.token();
@@ -206,6 +207,7 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
     }
   };
   const answer = async (id: string) => {
+    if (id !== openId) return;
     if (reply.trim().length < 1 || reply.length > 3000) return setMsg("mtik.invalid.body");
     const tok = await auth.token();
     const r = tok ? await ticketReply(CFG!, tok, id, reply) : { ok: false };
