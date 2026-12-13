@@ -17,7 +17,7 @@
     "@mentouji/i18n": "workspace:*",
     "@mentouji/ui-native": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~58.1.2",
+    "expo": "~59.0.0",
     "expo-font": "~58.0.12",
     "expo-image-picker": "~58.0.10",
     "expo-linear-gradient": "~58.0.4",
