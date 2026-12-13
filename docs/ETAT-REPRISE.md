@@ -125,3 +125,7 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Commerciaux : seulement leurs dossiers affectés, jamais sous la marge minimale que le manager bloque (`b2b_floors`, permission `b2b.terms.floor`, MANAGER et ADMIN). Tant que le plancher n'est pas fixé, un commercial ne règle rien. Motif obligatoire, journal.
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
+
+## Réassort B2B (13/12)
+
+Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
