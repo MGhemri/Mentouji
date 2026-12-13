@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, TextInput, View } from "react-native";
 import {
   addressSave,
@@ -385,6 +385,7 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
   const [n, setN] = useState(0);
   const [failed, setFailed] = useState(false);
   const [reorderMsg, setReorderMsg] = useState("");
+  const reorderBusy = useRef(false);
   useEffect(() => {
     if (!CFG || !auth.session) return;
     void (async () => {
@@ -403,6 +404,16 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
     if (r.ok) setN((x) => x + 1);
   };
   const reorder = async (id: string) => {
+    // une reprise additionne les quantités : un second appui pendant la requête est ignoré
+    if (reorderBusy.current) return;
+    reorderBusy.current = true;
+    try {
+      await runReorder(id);
+    } finally {
+      reorderBusy.current = false;
+    }
+  };
+  const runReorder = async (id: string) => {
     const tok = await auth.token();
     const r = tok ? await orderReorder(CFG!, tok, id) : null;
     setReorderMsg(
