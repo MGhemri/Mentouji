@@ -22,14 +22,20 @@ export const addMoney = (a: Centimes, b: Centimes): Centimes => a + b;
 export const formatDinar = (amount: Centimes, locale: string): string => {
   const negative = amount < 0n;
   const abs = negative ? -amount : amount;
-  // Partie entière et centimes formatés séparément : aucun passage par un flottant, donc exact même au-delà de 2^53.
-  const units = new Intl.NumberFormat(locale).format(abs / 100n);
-  const decimal =
-    new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === "decimal")?.value ??
-    ",";
-  const cents = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }).format(
-    Number(abs % 100n),
-  );
+  // Aucun BigInt n'est transmis à Intl (non pris en charge partout, ex. Hermes) ni converti en flottant :
+  // la partie entière est découpée en tranches de 3 chiffres, chacune formatée comme un petit nombre exact.
+  const nf = (min: number) => new Intl.NumberFormat(locale, { minimumIntegerDigits: min });
+  const parts = new Intl.NumberFormat(locale).formatToParts(1000000.1);
+  const group = parts.find((p) => p.type === "group")?.value ?? " ";
+  const decimal = parts.find((p) => p.type === "decimal")?.value ?? ",";
+  const digits = (abs / 100n).toString();
+  const chunks: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    const chunk = digits.slice(Math.max(0, end - 3), end);
+    chunks.unshift(nf(chunk.length).format(Number(chunk)));
+  }
+  const units = chunks.join(group);
+  const cents = nf(2).format(Number(abs % 100n));
   return `${negative ? "-" : ""}${units}${decimal}${cents} ${locale.startsWith("ar") ? "دج" : "DA"}`;
 };
 
