@@ -835,6 +835,12 @@ export const fr = {
   "sheetm.formats.added": "Formats ajoutés",
   "sheetm.format.add": "Ajouter ce format et son stock",
   "sheetm.photo.gallery": "Choisir dans la galerie",
+  "cartm.ordered": "Commande enregistrée. Suivez-la dans l'onglet Commandes.",
+  "cartm.proof":
+    "Pour BaridiMob, envoyez la preuve de paiement depuis votre commande sur le site Mentouji (dans l'application : bientôt).",
+  "cartm.remove": "Retirer",
+  "cartm.nomethod":
+    "Aucun mode de paiement commun à ces produits : retirez un article ou contactez la boutique.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

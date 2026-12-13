@@ -18,6 +18,11 @@ import {
   productSubmit,
   productPhotoAdd,
   fetchProductPhotos,
+  fetchAddresses,
+  addressAdd,
+  cartPaymentMethods,
+  checkoutPlace,
+  newCheckoutKey,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -310,5 +315,63 @@ describe("accès données mobiles", () => {
     expect(r?.ok).toBe(true);
     expect(r?.photos[0]!.url).toBe("https://example.test/storage/v1/object/public/produits/p1/a");
     expect((await fetchProductPhotos(cfg, "t", "p1", json(rows.slice(0, 2))))?.ok).toBe(false);
+  });
+
+  it("commande mobile : clé unique, adresse, modes communs au panier, refus relayé", async () => {
+    expect(newCheckoutKey()).not.toBe(newCheckoutKey());
+    expect(newCheckoutKey().length).toBeGreaterThanOrEqual(8);
+    expect(await fetchAddresses(cfg, "t", json([{ id: "a1", label: "Maison" }]))).toEqual([
+      { id: "a1", label: "Maison" },
+    ]);
+    expect(await fetchAddresses(cfg, "t", json({}, 500))).toBeNull();
+    expect(
+      await addressAdd(
+        cfg,
+        "t",
+        { label: "M", recipient: "Ali", line1: "1 rue", city: "Azazga", wilaya: "Tizi Ouzou" },
+        json("a2"),
+      ),
+    ).toEqual({ ok: true });
+    const lines = [
+      {
+        skuId: "s1",
+        quantity: 1,
+        name: "A",
+        priceCents: 100,
+        productId: "11111111-1111-1111-1111-111111111111",
+        storeId: "22222222-2222-2222-2222-222222222222",
+      },
+      {
+        skuId: "s2",
+        quantity: 1,
+        name: "B",
+        priceCents: 100,
+        productId: "33333333-3333-3333-3333-333333333333",
+        storeId: "22222222-2222-2222-2222-222222222222",
+      },
+    ];
+    const per = (async (url: string) =>
+      new Response(
+        JSON.stringify(
+          url.includes("product_payment_methods=") || url.includes("33333333")
+            ? [{ method: "cod", enabled: true }]
+            : url.includes("product_payment_methods")
+              ? []
+              : [
+                  { method: "cod", enabled: true },
+                  { method: "card_cib", enabled: true },
+                ],
+        ),
+        { status: 200 },
+      )) as unknown as typeof fetch;
+    expect(await cartPaymentMethods(cfg, "t", lines, per)).toEqual(["cod"]);
+    expect(await cartPaymentMethods(cfg, "t", lines, json({}, 500))).toBeNull();
+    expect(await checkoutPlace(cfg, "t", "a1", "cod", "m-abc12345", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(await checkoutPlace(cfg, "t", "a1", "cod", "m-abc12345", json({}))).toEqual({
+      ok: true,
+    });
   });
 });

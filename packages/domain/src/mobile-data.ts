@@ -118,13 +118,23 @@ export const cartSetItem = async (
   return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
 };
 
-export type CartLine = { skuId: string; quantity: number; name: string; priceCents: number };
+export type CartLine = {
+  skuId: string;
+  quantity: number;
+  name: string;
+  priceCents: number;
+  productId: string;
+  storeId: string;
+};
 export type CartLinesResult =
   | { state: "ready"; items: CartLine[] }
   | { state: "empty" | "error" | "offline" | "forbidden"; items: [] };
 
 type Row = Record<string, unknown> & {
-  skus?: { price_cents?: number; products?: { name_fr?: string; perishable?: boolean } };
+  skus?: {
+    price_cents?: number;
+    products?: { id?: string; store_id?: string; name_fr?: string; perishable?: boolean };
+  };
 };
 
 export const fetchCart = async (
@@ -135,7 +145,7 @@ export const fetchCart = async (
   let res: Response;
   try {
     res = await fetchImpl(
-      `${base(cfg.url)}/rest/v1/cart_items?select=sku_id,quantity,skus(price_cents,products(name_fr))`,
+      `${base(cfg.url)}/rest/v1/cart_items?select=sku_id,quantity,skus(price_cents,products(id,store_id,name_fr))`,
       { headers: headers(cfg, token) },
     );
   } catch {
@@ -155,6 +165,8 @@ export const fetchCart = async (
     quantity: Number(r.quantity),
     name: String(r.skus?.products?.name_fr ?? ""),
     priceCents: Number(r.skus?.price_cents ?? 0),
+    productId: String(r.skus?.products?.id ?? ""),
+    storeId: String(r.skus?.products?.store_id ?? ""),
   }));
   return items.length === 0 ? { state: "empty", items: [] } : { state: "ready", items };
 };
@@ -951,3 +963,85 @@ export const fetchProductPhotos = async (
     return null;
   }
 };
+
+export type Address = {
+  id: string;
+  label: string;
+  recipient: string;
+  line1: string;
+  city: string;
+  wilaya: string;
+};
+
+export const fetchAddresses = async (
+  cfg: Cfg,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Address[] | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/buyer_addresses?select=id,label,recipient,line1,city,wilaya&order=created_at.desc`,
+      { headers: headers(cfg, token) },
+    );
+    return res.ok ? ((await res.json()) as Address[]) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const addressAdd = (
+  cfg: Cfg,
+  token: string,
+  a: Omit<Address, "id">,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "address_upsert",
+    {
+      p_label: a.label.trim(),
+      p_recipient: a.recipient.trim(),
+      p_line1: a.line1.trim(),
+      p_city: a.city.trim(),
+      p_wilaya: a.wilaya.trim(),
+    },
+    fetchImpl,
+  );
+
+/** Clé d'idempotence d'une commande : un double appui ou une reprise réseau ne crée qu'une commande. */
+export const newCheckoutKey = () =>
+  `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/** Modes de paiement acceptés pour tout le panier : intersection des choix de chaque produit (la base revérifie à la commande). */
+export const cartPaymentMethods = async (
+  cfg: Cfg,
+  token: string,
+  lines: CartLine[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<string[] | null> => {
+  let common: string[] | null = null;
+  for (const l of lines) {
+    const r = await fetchStorePayments(cfg, token, l.storeId, fetchImpl, l.productId);
+    if (r.state !== "ready") return null;
+    common = common === null ? r.methods : common.filter((m) => r.methods.includes(m));
+  }
+  return common ?? [];
+};
+
+/** Passe la commande : adresse, mode de paiement (cod, card_cib simulé, baridimob) et clé d'idempotence ; tout est revérifié par la base. */
+export const checkoutPlace = (
+  cfg: Cfg,
+  token: string,
+  addressId: string,
+  method: string,
+  key: string,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "checkout_with_payment",
+    { p_address: addressId, p_key: key, p_method: method },
+    fetchImpl,
+  );

@@ -806,6 +806,11 @@ export const ar: Record<keyof typeof fr, string> = {
   "sheetm.formats.added": "الصيغ المضافة",
   "sheetm.format.add": "إضافة هذه الصيغة ومخزونها",
   "sheetm.photo.gallery": "اختيار من المعرض",
+  "cartm.ordered": "سُجّل الطلب. تابعه في تبويب الطلبات.",
+  "cartm.proof":
+    "بالنسبة لبريدي موب، أرسل إثبات الدفع من طلبك على موقع منتوجي (في التطبيق: قريبًا).",
+  "cartm.remove": "إزالة",
+  "cartm.nomethod": "لا توجد طريقة دفع مشتركة بين هذه المنتجات: أزل منتجًا أو اتصل بالمتجر.",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",

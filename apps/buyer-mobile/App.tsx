@@ -131,7 +131,8 @@ export default function App() {
             onOpen={setDetail}
           />
         );
-      if (tab === "cart") return <Cart locale={locale} auth={auth} demo={DEMO} />;
+      if (tab === "cart")
+        return <Cart locale={locale} auth={auth} demo={DEMO} />;
       if (tab === "orders") return <Orders locale={locale} auth={auth} demo={DEMO} />;
     } else {
       if (tab === "home") return <BusinessHome locale={locale} onSearch={openSearch} onTab={go} />;
