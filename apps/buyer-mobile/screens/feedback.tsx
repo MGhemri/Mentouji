@@ -173,9 +173,11 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   const [text, setText] = useState("");
   const [msg, setMsg] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [thread, setThread] = useState<{ id: string; rows: TicketMessage[] } | null>(null);
+  // rows === null : lecture du fil échouée (réessayable), distincte d'un fil vide
+  const [thread, setThread] = useState<{ id: string; rows: TicketMessage[] | null } | null>(null);
   const threadReq = useRef(0);
-  const [reply, setReply] = useState("");
+  // brouillons de réponse PAR demande : un brouillon ne suit jamais un changement de demande
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!CFG || !auth.session) return;
     void (async () => {
@@ -185,11 +187,10 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
   }, [auth.session, n]);
   useEffect(() => {
     const req = ++threadReq.current;
-    setReply(""); // le brouillon appartient à la demande ouverte : il ne suit jamais un changement de demande
     if (!CFG || !openId) return setThread(null);
     void (async () => {
       const tok = await auth.token();
-      const rows = tok ? ((await fetchTicketMessages(CFG!, tok, openId)) ?? []) : [];
+      const rows = tok ? await fetchTicketMessages(CFG!, tok, openId) : null;
       // une réponse arrivée après un changement de demande ne remplace jamais le fil affiché
       if (req === threadReq.current) setThread({ id: openId, rows });
     })();
@@ -207,13 +208,14 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
     }
   };
   const answer = async (id: string) => {
-    if (id !== openId) return;
-    if (reply.trim().length < 1 || reply.length > 3000) return setMsg("mtik.invalid.body");
+    const draft = drafts[id] ?? "";
+    if (draft.trim().length < 1 || draft.length > 3000) return setMsg("mtik.invalid.body");
     const tok = await auth.token();
-    const r = tok ? await ticketReply(CFG!, tok, id, reply) : { ok: false };
+    const r = tok ? await ticketReply(CFG!, tok, id, draft) : { ok: false };
     setMsg(r.ok ? "" : "mtik.error");
     if (r.ok) {
-      setReply("");
+      // seul le brouillon de la demande envoyée est effacé, jamais celui d'une autre demande
+      setDrafts((d) => ({ ...d, [id]: "" }));
       setN((x) => x + 1);
     }
   };
@@ -289,20 +291,32 @@ export const MyTickets = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
           />
           {openId === r.id ? (
             <View style={{ gap: 6 }}>
-              {(thread?.id === r.id ? thread.rows : []).map((m) => (
+              {thread?.id === r.id && thread.rows === null ? (
+                <>
+                  <Txt locale={locale} color="#A52D32">
+                    {t(locale, "mrev.offline")}
+                  </Txt>
+                  <PrimaryButton
+                    locale={locale}
+                    label={t(locale, "action.retry")}
+                    onPress={() => setN((x) => x + 1)}
+                  />
+                </>
+              ) : null}
+              {(thread?.id === r.id ? (thread.rows ?? []) : []).map((m) => (
                 <Txt key={m.id} locale={locale}>
                   {`${t(locale, m.staff ? "mtik.staff" : "mtik.you")} : ${m.body}`}
                 </Txt>
               ))}
-              {r.status !== "closed" ? (
+              {r.status !== "closed" && thread?.id === r.id && thread.rows !== null ? (
                 <>
                   <TextInput
                     accessibilityLabel={t(locale, "mtik.reply")}
                     placeholder={t(locale, "mtik.reply")}
                     multiline
                     maxLength={3000}
-                    value={reply}
-                    onChangeText={setReply}
+                    value={drafts[r.id] ?? ""}
+                    onChangeText={(v) => setDrafts((d) => ({ ...d, [r.id]: v }))}
                     style={{ ...input(locale), minHeight: 64 }}
                   />
                   <PrimaryButton
