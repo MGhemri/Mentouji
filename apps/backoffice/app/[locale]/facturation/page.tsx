@@ -31,7 +31,7 @@ export default async function Facturation({
   const { erreur } = await searchParams;
   const { data: invoices } = await client
     .from("seller_invoices")
-    .select("id,number,organization_id,total_cents,status,due_at,reminded_at")
+    .select("id,number,organization_id,total_cents,status,due_at,reminder_status")
     .order("issued_at", { ascending: false })
     .limit(100);
   const { data: orgs } = await client.from("organizations").select("id,name").eq("type", "SELLER");
@@ -87,6 +87,24 @@ export default async function Facturation({
             {i.number} — {name.get(i.organization_id) ?? ""} —{" "}
             {formatDinar(toCentimes(String(i.total_cents)), intlLocale(locale))} — {i.status} —{" "}
             {new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(i.due_at))}
+            {i.status === "issued" && (
+              <span data-testid="reminder-status">
+                {" "}
+                —{" "}
+                {t(
+                  locale,
+                  (
+                    {
+                      queued: "billing.reminder.queued",
+                      sent: "billing.reminder.sent",
+                      delivered: "billing.reminder.delivered",
+                      failed: "billing.reminder.failed",
+                    } as const
+                  )[i.reminder_status as "queued" | "sent" | "delivered" | "failed"] ??
+                    "billing.reminder.none",
+                )}
+              </span>
+            )}
             {i.status === "issued" && (
               <form action={markPaid} style={{ display: "inline", marginInlineStart: "0.5rem" }}>
                 {hidden}

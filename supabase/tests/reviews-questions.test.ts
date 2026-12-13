@@ -16,9 +16,17 @@ const act = <T = Record<string, unknown>>(user: string, sql: string, params: unk
 beforeAll(async () => {
   db = await createDb();
   w = await buildWorld(db);
-  const cat = (await act(w.u.admin, "select category_upsert('cat',null,'C','ف',true,'t') id"))[0]!.id as string;
-  product = (await act(w.u.sellerA, "select product_create($1,$2,'Miel',null,null,null,null) id", [w.s.a1, cat]))[0]!.id as string;
-  sku = (await act(w.u.sellerA, "select sku_upsert($1,'M1','pot',500,'100000','b2c') id", [product]))[0]!.id as string;
+  const cat = (await act(w.u.admin, "select category_upsert('cat',null,'C','ف',true,'t') id"))[0]!
+    .id as string;
+  product = (
+    await act(w.u.sellerA, "select product_create($1,$2,'Miel',null,null,null,null) id", [
+      w.s.a1,
+      cat,
+    ])
+  )[0]!.id as string;
+  sku = (
+    await act(w.u.sellerA, "select sku_upsert($1,'M1','pot',500,'100000','b2c') id", [product])
+  )[0]!.id as string;
   await db.admin.query("update products set status='active' where id=$1", [product]);
   const mk = async (status: string) => {
     const id = (
@@ -47,11 +55,19 @@ describe("avis vérifiés", () => {
     expect(await errorOf(rate(w.u.buyer1, delivered))).not.toBe("");
   });
   it("lecture publique sans identité ; masqué par le back-office avec motif", async () => {
-    const pub = await as(db, null, (q) => q("select id, rating from product_reviews where product_id=$1", [product]));
+    const pub = await as(db, null, (q) =>
+      q("select id, rating from product_reviews where product_id=$1", [product]),
+    );
     expect(pub).toHaveLength(1);
-    expect(await errorOf(as(db, null, (q) => q("select buyer_id from product_reviews")))).not.toBe("");
-    expect(await errorOf(act(w.u.sellerA, "select feedback_hide('review',$1,true,'x')", [review]))).toMatch(/catalog\.moderate/);
-    expect(await errorOf(act(w.u.admin, "select feedback_hide('review',$1,true,null)", [review]))).toMatch(/Motif/);
+    expect(await errorOf(as(db, null, (q) => q("select buyer_id from product_reviews")))).not.toBe(
+      "",
+    );
+    expect(
+      await errorOf(act(w.u.sellerA, "select feedback_hide('review',$1,true,'x')", [review])),
+    ).toMatch(/catalog\.moderate/);
+    expect(
+      await errorOf(act(w.u.admin, "select feedback_hide('review',$1,true,null)", [review])),
+    ).toMatch(/Motif/);
     await act(w.u.admin, "select feedback_hide('review',$1,true,'propos injurieux')", [review]);
     expect(await as(db, null, (q) => q("select id from product_reviews"))).toHaveLength(0);
   });
@@ -59,12 +75,24 @@ describe("avis vérifiés", () => {
 
 describe("questions-réponses", () => {
   it("tout compte pose une question, la boutique répond, pas une autre boutique", async () => {
-    const q = (await act(w.u.buyer2, "select product_question_ask($1,'Est-il bio ?') id", [product]))[0]!.id as string;
-    expect(await errorOf(act(w.u.sellerB, "select product_question_answer($1,'Oui')", [q]))).toMatch(/store\.manage/);
+    const q = (
+      await act(w.u.buyer2, "select product_question_ask($1,'Est-il bio ?') id", [product])
+    )[0]!.id as string;
+    expect(
+      await errorOf(act(w.u.sellerB, "select product_question_answer($1,'Oui')", [q])),
+    ).toMatch(/store\.manage/);
     await act(w.u.sellerA, "select product_question_answer($1,'Oui, certifié')", [q]);
-    const pub = await as(db, null, (x) => x<{ answer: string }>("select answer from product_questions where id=$1", [q]));
+    const pub = await as(db, null, (x) =>
+      x<{ answer: string }>("select answer from product_questions where id=$1", [q]),
+    );
     expect(pub[0]!.answer).toBe("Oui, certifié");
-    expect(await errorOf(as(db, null, (x) => x("select asker_id from product_questions")))).not.toBe("");
-    expect(await errorOf(as(db, null, (x) => x("select product_question_ask($1,'Bonjour ?')", [product])))).not.toBe("");
+    expect(
+      await errorOf(as(db, null, (x) => x("select asker_id from product_questions"))),
+    ).not.toBe("");
+    expect(
+      await errorOf(
+        as(db, null, (x) => x("select product_question_ask($1,'Bonjour ?')", [product])),
+      ),
+    ).not.toBe("");
   });
 });
