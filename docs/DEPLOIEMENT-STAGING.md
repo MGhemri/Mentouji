@@ -17,7 +17,9 @@ Un seul déploiement à la fois (`concurrency`, sans annulation : un déploiemen
 
 Secrets : `STAGING_SSH_HOST`, `STAGING_SSH_USER`, `STAGING_SSH_KEY` (clé privée dédiée, sans phrase de passe, autorisée uniquement pour ce déploiement), `STAGING_SSH_KNOWN_HOSTS` (ligne `known_hosts` du VPS, relevée une fois et vérifiée à la main : le workflow n'accepte jamais une clé d'hôte inconnue).
 
-Variables : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (valeurs **publiques** intégrées au build), `STAGING_AUTO_DEPLOY` (`true` pour l'automatique), et facultativement `STAGING_BACKOFFICE_URL` (défaut `https://admin-dev.mentouji.com`).
+Variables de l'environnement : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (valeurs **publiques** intégrées au build du site web), et facultativement `STAGING_BACKOFFICE_URL` (défaut `https://admin-dev.mentouji.com`). Cette dernière est aussi l'origine publique figée dans le build du **back-office** (liens de réinitialisation de mot de passe) et celle du contrôle final.
+
+Variable de **dépôt** (Settings → Secrets and variables → Actions → Variables du dépôt, pas de l'environnement) : `STAGING_AUTO_DEPLOY`, `true` pour l'automatique. Elle est lue avant l'entrée dans l'environnement `staging` ; déclarée seulement dans l'environnement, elle serait vue vide et le déploiement automatique ne partirait jamais.
 
 Recommandé : protéger l'environnement `staging` (branches autorisées : `main` et tags `v*`) ; ajouter des relecteurs requis si le déploiement manuel doit être validé.
 

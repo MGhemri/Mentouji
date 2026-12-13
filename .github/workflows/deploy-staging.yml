@@ -6,7 +6,8 @@ name: Déploiement préproduction (VPS)
 #
 # Deux déclencheurs :
 #   - MANUEL (workflow_dispatch) : `main` ou un tag `vX.Y.Z`, à lancer depuis `main`.
-#   - AUTOMATIQUE : seulement quand la CI d'un push sur `main` est VERTE et que la variable STAGING_AUTO_DEPLOY vaut `true`.
+#   - AUTOMATIQUE : seulement quand la CI d'un push sur `main` est VERTE et que la variable STAGING_AUTO_DEPLOY vaut `true`
+#     (variable de DÉPÔT : lue avant d'entrer dans l'environnement `staging`, donc pas une variable d'environnement).
 #     Le paquet construit est exactement le commit testé par la CI (sha), jamais « le dernier main ».
 # En cas de problème : le script du VPS revient seul à la release précédente, le contrôle final échoue et le job est rouge.
 
@@ -109,16 +110,22 @@ jobs:
             [ -n "$val" ] || { echo "::error::Variable ou secret manquant dans l'environnement staging : $v"; exit 1; }
           done
       - run: pnpm install --frozen-lockfile
-      - name: Construire web et back-office (sortie autonome)
+      - name: Construire le site web (sortie autonome)
         env:
           # Seules des valeurs PUBLIQUES entrent dans le build ; aucun secret serveur n'est lu ici.
           NEXT_OUTPUT: standalone
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-        run: |
-          pnpm --filter @mentouji/web build
-          pnpm --filter @mentouji/backoffice build
+        run: pnpm --filter @mentouji/web build
+      - name: Construire le back-office (sortie autonome, sa propre origine publique)
+        env:
+          NEXT_OUTPUT: standalone
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Figée au build : les liens de réinitialisation du back-office doivent pointer vers le back-office, pas vers le site web.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.STAGING_BACKOFFICE_URL || 'https://admin-dev.mentouji.com' }}
+        run: pnpm --filter @mentouji/backoffice build
       - name: Assembler le paquet
         run: |
           set -eu
