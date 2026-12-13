@@ -125,3 +125,7 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Commerciaux : seulement leurs dossiers affectés, jamais sous la marge minimale que le manager bloque (`b2b_floors`, permission `b2b.terms.floor`, MANAGER et ADMIN). Tant que le plancher n'est pas fixé, un commercial ne règle rien. Motif obligatoire, journal.
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
+
+## Comparatif des offres d'un appel d'offres (13/12)
+
+`packages/domain/src/rfq-compare.ts` (`compareOffers`, testé dans `rfq-compare.test.ts`) : tri par prix puis délai, total à la quantité demandée sans perte de précision, repères « moins cher » et « plus rapide ». Aucune pondération inventée. Affiché sur `/appels-offres` pour l'acheteur propriétaire lorsqu'il y a au moins deux offres (les offres des boutiques concurrentes restent invisibles les unes des autres : règle de la base inchangée). Non fait : comparatif dans l'app mobile ; test navigateur connecté.

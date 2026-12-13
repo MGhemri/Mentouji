@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { formatDinar, toCentimes } from "@mentouji/domain";
+import { compareOffers, formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
@@ -54,6 +54,45 @@ export default async function AppelsOffres({
               <strong>{r.title}</strong> — {r.quantity} {r.unit} —{" "}
               {t(locale, `rfq.status.${r.status}` as never)}
               {r.details ? <p>{r.details}</p> : null}
+              {own && rs.length >= 2 ? (
+                <table data-testid="rfq-compare">
+                  <caption>{t(locale, "rfq.compare")}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(locale, "rfq.store")}</th>
+                      <th scope="col">{t(locale, "rfq.price")}</th>
+                      <th scope="col">{t(locale, "rfq.total")}</th>
+                      <th scope="col">{t(locale, "rfq.lead")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compareOffers(
+                      rs.map((x) => ({
+                        id: x.id,
+                        storeId: x.store_id,
+                        unitPriceCents: Number(x.unit_price_cents),
+                        leadTimeDays: x.lead_time_days,
+                      })),
+                      r.quantity,
+                    ).map((c) => (
+                      <tr key={c.id}>
+                        <th scope="row">
+                          {(stores ?? []).find((s) => s.id === c.storeId)?.name ?? ""}
+                        </th>
+                        <td>
+                          {money(c.unitPriceCents)}
+                          {c.cheapest ? ` — ${t(locale, "rfq.cheapest")}` : ""}
+                        </td>
+                        <td>{money(Number(c.totalCents))}</td>
+                        <td>
+                          {c.leadTimeDays} {t(locale, "rfq.days")}
+                          {c.fastest ? ` — ${t(locale, "rfq.fastest")}` : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
               <ul>
                 {rs.map((x) => (
                   <li key={x.id}>

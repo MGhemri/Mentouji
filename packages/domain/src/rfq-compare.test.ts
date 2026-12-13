@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { compareOffers } from "./rfq-compare";
+
+const o = (id: string, p: number, d: number) => ({
+  id,
+  storeId: `s-${id}`,
+  unitPriceCents: p,
+  leadTimeDays: d,
+});
+
+describe("comparatif des offres", () => {
+  it("trie par prix puis délai, calcule le total et marque la moins chère et la plus rapide", () => {
+    const r = compareOffers([o("b", 1200, 2), o("a", 1000, 9), o("c", 1000, 5)], 50);
+    expect(r.map((x) => x.id)).toEqual(["c", "a", "b"]);
+    expect(r[0]).toMatchObject({
+      totalCents: "50000",
+      cheapest: true,
+      fastest: false,
+      extraCents: 0,
+    });
+    expect(r[1]).toMatchObject({ cheapest: true, fastest: false });
+    expect(r[2]).toMatchObject({
+      totalCents: "60000",
+      cheapest: false,
+      fastest: true,
+      extraCents: 200,
+    });
+  });
+  it("vide : liste vide ; une seule offre : à la fois moins chère et plus rapide", () => {
+    expect(compareOffers([], 10)).toEqual([]);
+    expect(compareOffers([o("a", 100, 3)], 10)[0]).toMatchObject({ cheapest: true, fastest: true });
+  });
+  it("grand total sans perte de précision, quantité invalide ramenée à zéro", () => {
+    expect(compareOffers([o("a", 9_000_000_000, 1)], 1_000_000)[0]!.totalCents).toBe(
+      "9000000000000000",
+    );
+    expect(compareOffers([o("a", 100, 1)], -5)[0]!.totalCents).toBe("0");
+  });
+  it("égalité stable : à prix et délai égaux, ordre par identifiant", () => {
+    expect(compareOffers([o("z", 1, 1), o("a", 1, 1)], 1).map((x) => x.id)).toEqual(["a", "z"]);
+  });
+});

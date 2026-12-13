@@ -11,3 +11,4 @@ export * from "./auth-client";
 export * from "./mobile-data";
 export * from "./invoice-pdf";
 export * from "./delivery-prices";
+export * from "./rfq-compare";
