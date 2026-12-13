@@ -60,6 +60,8 @@ export const fr = {
   "auth.error.rate": "Trop de tentatives. Réessayez dans quelques minutes.",
   "auth.error.link": "Ce lien est invalide ou a expiré.",
   "auth.error.unavailable": "Authentification non configurée sur cet environnement.",
+  "auth.error.logout":
+    "Déconnexion non confirmée : vos identifiants n'ont pas pu être effacés de cet appareil. Nouvel essai en cours.",
   "auth.reset.link": "Mot de passe oublié",
   "auth.reset.submit": "Envoyer le lien de réinitialisation",
   "auth.reset.sent": "Si un compte correspond, un e-mail vient d'être envoyé.",
@@ -998,6 +1000,10 @@ export const fr = {
   "cart.reorder.result": "Articles remis au panier :",
   "cart.reorder.skipped": "articles non repris (indisponibles ou hors règles actuelles) :",
   "orders.reorder.error": "Réapprovisionnement impossible pour cette commande.",
+  "cartm.quote.wait": "Calcul des frais de livraison en cours…",
+  "cartm.quote.unserved": "Nous ne livrons pas cette adresse : choisissez une autre adresse.",
+  "cartm.quote.error":
+    "Frais de livraison indisponibles : vérifiez votre connexion puis changez d'adresse ou réessayez.",
   "billing.reminder.none": "relance : aucune",
   "billing.reminder.queued": "relance : en file, non envoyée",
   "billing.reminder.sent": "relance : envoyée (livraison non confirmée)",
