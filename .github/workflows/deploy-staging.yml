@@ -38,6 +38,7 @@ env:
 
 jobs:
   prepare:
+    # Volontairement sans `environment:` : ce job ne voit que les variables du DÉPÔT (dont STAGING_AUTO_DEPLOY).
     name: Autoriser et résoudre la référence
     runs-on: ubuntu-latest
     timeout-minutes: 5

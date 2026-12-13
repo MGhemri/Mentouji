@@ -19,7 +19,7 @@ Secrets : `STAGING_SSH_HOST`, `STAGING_SSH_USER`, `STAGING_SSH_KEY` (clé privé
 
 Variables de l'environnement : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (valeurs **publiques** intégrées au build du site web), et facultativement `STAGING_BACKOFFICE_URL` (défaut `https://admin-dev.mentouji.com`). Cette dernière est aussi l'origine publique figée dans le build du **back-office** (liens de réinitialisation de mot de passe) et celle du contrôle final.
 
-Variable de **dépôt** (Settings → Secrets and variables → Actions → Variables du dépôt, pas de l'environnement) : `STAGING_AUTO_DEPLOY`, `true` pour l'automatique. Elle est lue avant l'entrée dans l'environnement `staging` ; déclarée seulement dans l'environnement, elle serait vue vide et le déploiement automatique ne partirait jamais.
+Variable de **dépôt** (Settings → Secrets and variables → Actions → Variables du dépôt, pas de l'environnement) : `STAGING_AUTO_DEPLOY`, `true` pour l'automatique. Elle est lue par le job `prepare`, volontairement SANS environnement (sinon chaque CI créerait une entrée de déploiement même quand rien ne part) ; déclarée seulement dans l'environnement, elle serait vue vide et le déploiement automatique ne partirait jamais.
 
 Recommandé : protéger l'environnement `staging` (branches autorisées : `main` et tags `v*`) ; ajouter des relecteurs requis si le déploiement manuel doit être validé.
 
@@ -29,7 +29,7 @@ Aucun secret serveur (clé de service, mots de passe de base, `/etc/mentouji/*.e
 
 `release.tar.gz` + `release.tar.gz.sha256` (sortie de `sha256sum`), déposés par `scp` dans `/opt/mentouji/incoming/`. Contenu :
 
-- `web/` et `backoffice/` : sorties Next.js autonomes (`apps/<app>/server.js`, `.next/static`, `public` déjà en place). Lancement : `node apps/web/server.js` (resp. `apps/backoffice/server.js`) depuis `web/` (resp. `backoffice/`), avec `PORT` (3000 / 3001), `HOSTNAME=127.0.0.1` et les variables serveur lues dans `/etc/mentouji/*.env`.
+- `web/` et `backoffice/` : sorties Next.js autonomes (`apps/<app>/server.js`, `.next/static`, `public` déjà en place). Une fois la release active sous `/opt/mentouji/current`, les services lancent `node /opt/mentouji/current/web/apps/web/server.js` (port 3000) et `node /opt/mentouji/current/backoffice/apps/backoffice/server.js` (port 3001), avec `PORT` et `HOSTNAME=127.0.0.1` posés dans leurs fichiers d'environnement (`/etc/mentouji/*.env`, avec les autres variables serveur) ; le répertoire de travail est celui du `server.js`.
 - `supabase/migrations/` : migrations SQL ordonnées.
 - `VERSION` : `sha=` et `date=`.
 
