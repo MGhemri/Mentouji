@@ -105,6 +105,9 @@ importers:
       expo-linear-gradient:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      expo-secure-store:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.2)
       expo-status-bar:
         specifier: ~58.0.6
         version: 58.0.6(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
@@ -163,6 +166,9 @@ importers:
       expo-linear-gradient:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+      expo-secure-store:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.2)
       expo-status-bar:
         specifier: ~58.0.6
         version: 58.0.6(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
@@ -367,6 +373,9 @@ importers:
       expo-linear-gradient:
         specifier: ~58.0.4
         version: 58.0.4(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
+      expo-secure-store:
+        specifier: ~58.0.4
+        version: 58.0.4(expo@58.1.2)
       react-native-safe-area-context:
         specifier: ~5.11.1
         version: 5.11.1(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
@@ -2505,6 +2514,11 @@ packages:
 
   expo-modules-macros@0.33.0:
     resolution: {integrity: sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==}
+
+  expo-secure-store@58.0.4:
+    resolution: {integrity: sha512-NOsccElIP6A/uVli0qLKgM4LJfvJgrz7fFgV72F1dAPgKnYDpiG5ppNK88k1MZxwb1DCDSKYKA+qMI4kxPPzMg==}
+    peerDependencies:
+      expo: '*'
 
   expo-server@58.1.1:
     resolution: {integrity: sha512-8ide8YcjOorxVBgTDokQwtq0u3etk/a01pixnosN3SdNVNerDsx3EwoQM47WYUSEn7KEQFh8r85auyvYRkbyQQ==}
@@ -4848,7 +4862,7 @@ snapshots:
       resolve-from: 5.0.0
       tinyglobby: 0.2.17
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
+      expo: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -5847,7 +5861,7 @@ snapshots:
       react-refresh: 0.14.2
     optionalDependencies:
       '@babel/runtime': 7.29.17
-      expo: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)
+      expo: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - '@babel/core'
       - supports-color
@@ -6349,6 +6363,10 @@ snapshots:
       '@expo/modules-macros-linux-x64': 0.33.0
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
+
+  expo-secure-store@58.0.4(expo@58.1.2):
+    dependencies:
+      expo: 58.1.2(@babel/core@7.29.17)(@expo/dom-webview@58.0.2)(react-dom@19.3.1(react@19.3.1))(react-native@0.88.2(@babel/core@7.29.17)(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(typescript@5.9.3)
 
   expo-server@58.1.1: {}
 

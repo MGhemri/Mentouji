@@ -126,6 +126,12 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
 
+## Issue #13, PR 1 : appli mobile (13/12)
+
+- **01 Jetons chiffrés** : les sessions des deux apps sont dans le coffre natif (`expo-secure-store`, Keychain iOS / Keystore Android), découpées en morceaux (`packages/domain/src/session-vault.ts`, testé : écriture, relecture, migration puis effacement de l'ancienne copie AsyncStorage, échec du coffre sans perte de session, déconnexion, renouvellement, données altérées). Reste à vérifier sur appareil (voir protocole de recette).
+- **02 Réessayer** : le bouton relance maintenant réellement la lecture des commandes (incrément du déclencheur de l'effet) ; les réponses périmées sont ignorées (`createLatest`).
+- **03 Devis de livraison** : l'ancien montant est invalidé dès que l'adresse ou le panier change, seule la réponse de la dernière requête est retenue, et la confirmation reste bloquée tant que le frais applicable n'est pas connu (calcul en cours, erreur, wilaya non desservie), avec garde anti double appui et clé d'idempotence conservée jusqu'au succès (`checkoutGate`, testé). Côté serveur, `checkout_with_payment` recalcule frais, prix B2B (paliers) et quantités ; test ajouté dans `delivery-checkout.test.ts`.
+
 ## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
 
 Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.

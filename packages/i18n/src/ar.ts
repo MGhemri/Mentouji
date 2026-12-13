@@ -61,6 +61,8 @@ export const ar: Record<keyof typeof fr, string> = {
   "auth.error.rate": "محاولات كثيرة. أعد المحاولة بعد بضع دقائق.",
   "auth.error.link": "هذا الرابط غير صالح أو انتهت صلاحيته.",
   "auth.error.unavailable": "المصادقة غير مهيأة في هذه البيئة.",
+  "auth.error.logout":
+    "لم يتم تأكيد تسجيل الخروج: تعذّر مسح بيانات الدخول من هذا الجهاز. جارٍ إعادة المحاولة.",
   "auth.reset.link": "نسيت كلمة المرور",
   "auth.reset.submit": "إرسال رابط إعادة التعيين",
   "auth.reset.sent": "إذا وُجد حساب مطابق، فقد أُرسلت رسالة إلكترونية.",
@@ -962,6 +964,9 @@ export const ar: Record<keyof typeof fr, string> = {
   "b2bterms.kind.seller": "منتج",
   "b2bterms.rate": "نسبة العميل (فارغ = النسبة العامة)",
   "b2bterms.save": "حفظ النسبة",
+  "cartm.quote.wait": "جارٍ حساب تكاليف التوصيل…",
+  "cartm.quote.unserved": "لا نوصّل إلى هذا العنوان: اختر عنوانًا آخر.",
+  "cartm.quote.error": "تكاليف التوصيل غير متاحة: تحقق من اتصالك ثم غيّر العنوان أو أعد المحاولة.",
   "billing.reminder.none": "التذكير: لا يوجد",
   "billing.reminder.queued": "التذكير: في الانتظار، لم يُرسَل",
   "billing.reminder.sent": "التذكير: أُرسل (التسليم غير مؤكد)",
