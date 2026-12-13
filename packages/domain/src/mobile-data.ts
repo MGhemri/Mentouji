@@ -1,3 +1,4 @@
+import { parseDinarToCentimes } from "./money";
 /**
  * Données des écrans mobiles (accueil public, Business, tableau de bord Pro) : lecture via la clé publique et le jeton de
  * l'utilisateur ; les droits sont ceux de la RLS. Aucune règle métier ici. Les jeux « démo » ne servent que lorsque
@@ -801,3 +802,84 @@ export const productStepSave = (
     fetchImpl,
   );
 };
+
+export type NewFormat = {
+  code: string;
+  unit: string;
+  weightG: string;
+  priceDa: string;
+  qty: string;
+  lot: string;
+  bestBefore: string;
+};
+
+/** Ajoute un format (SKU) avec son prix, puis son stock de départ (lot, DLC/DDM) ; chaque étape est vérifiée par la base. */
+export const productFormatAdd = async (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  f: NewFormat,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => {
+  const price = parseDinarToCentimes(f.priceDa)?.toString();
+  const weight = Number(f.weightG);
+  const qty = Number(f.qty || 0);
+  if (
+    !f.code.trim() ||
+    !price ||
+    !Number.isInteger(weight) ||
+    weight <= 0 ||
+    !Number.isInteger(qty) ||
+    qty < 0
+  )
+    return { ok: false, reason: "refused" };
+  try {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/sku_upsert`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({
+        p_product: productId,
+        p_code: f.code.trim(),
+        p_unit: f.unit.trim() || "unité",
+        p_net_weight_g: weight,
+        p_price_cents: price,
+        p_audience: "b2c",
+      }),
+    });
+    if (!res.ok)
+      return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
+    const sku = (await res.json()) as unknown;
+    if (typeof sku !== "string") return { ok: false, reason: "refused" };
+    if (qty === 0) return { ok: true };
+    return rpc(
+      cfg,
+      token,
+      "stock_adjust",
+      {
+        p_sku: sku,
+        p_lot_code: f.lot.trim() || "L1",
+        p_delta: qty,
+        p_best_before: /^\d{4}-\d{2}-\d{2}$/.test(f.bestBefore) ? f.bestBefore : null,
+        p_reason: "stock initial (création de la fiche)",
+      },
+      fetchImpl,
+    );
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+};
+
+/** Envoie le produit à la modération (draft ou refusé vers soumis) ; droits et conditions vérifiés par la base. */
+export const productSubmit = (
+  cfg: Cfg,
+  token: string,
+  productId: string,
+  fetchImpl: typeof fetch = fetch,
+) =>
+  rpc(
+    cfg,
+    token,
+    "product_set_status",
+    { p_product: productId, p_to: "submitted", p_reason: null },
+    fetchImpl,
+  );

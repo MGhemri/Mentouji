@@ -14,6 +14,8 @@ import {
   shopStepSave,
   fetchShopProfile,
   productStepSave,
+  productFormatAdd,
+  productSubmit,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -234,5 +236,44 @@ describe("accès données mobiles", () => {
     expect(
       await productStepSave(cfg, "t", "p1", "livraison", { pack_weight_g: "1,5" }, spy),
     ).toEqual({ ok: false, reason: "refused" });
+  });
+
+  it("un format est créé puis son stock de départ ; données invalides refusées avant tout envoi", async () => {
+    const calls: string[] = [];
+    const spy = (async (url: string, init?: { body?: string }) => {
+      calls.push(`${url.split("/rpc/")[1]}:${init?.body}`);
+      return new Response(JSON.stringify("sku-1"), { status: 200 });
+    }) as unknown as typeof fetch;
+    const f = {
+      code: "M-500",
+      unit: "pot",
+      weightG: "500",
+      priceDa: "1450",
+      qty: "40",
+      lot: "",
+      bestBefore: "2027-06-30",
+    };
+    expect(await productFormatAdd(cfg, "t", "p1", f, spy)).toEqual({ ok: true });
+    expect(calls.map((c) => c.split(":")[0])).toEqual(["sku_upsert", "stock_adjust"]);
+    expect(calls[0]).toContain('"p_price_cents":"145000"');
+    expect(calls[1]).toContain('"p_sku":"sku-1"');
+    expect(calls[1]).toContain('"p_lot_code":"L1"');
+    expect(await productFormatAdd(cfg, "t", "p1", { ...f, priceDa: "abc" }, spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(await productFormatAdd(cfg, "t", "p1", { ...f, qty: "-2" }, spy)).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    expect(calls).toHaveLength(2);
+    expect(await productFormatAdd(cfg, "t", "p1", f, json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await productSubmit(cfg, "t", "p1", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
   });
 });

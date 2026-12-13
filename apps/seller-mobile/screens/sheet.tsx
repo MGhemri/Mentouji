@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { TextInput, View } from "react-native";
 import {
   PRODUCT_STEPS,
+  productFormatAdd,
+  productSubmit,
   fetchProductDetails,
   productStepSave,
   type ShopProfile,
@@ -42,7 +44,10 @@ export function ProductSheet({
   const [values, setValues] = useState<Record<string, string>>({});
   const [details, setDetails] = useState<ShopProfile>({});
   const [status, setStatus] = useState<"idle" | "error" | "done">("idle");
-  const step = PRODUCT_STEPS[idx]!;
+  const extra = idx === PRODUCT_STEPS.length;
+  const [fmt, setFmt] = useState<Record<string, string>>({ unit: "unité", lot: "L1" });
+  const [added, setAdded] = useState(0);
+  const step = PRODUCT_STEPS[Math.min(idx, PRODUCT_STEPS.length - 1)]!;
 
   useEffect(() => {
     if (!CFG) return;
@@ -65,10 +70,33 @@ export function ProductSheet({
     const r = tok ? await productStepSave(CFG, tok, productId, step.id, body) : null;
     if (!r?.ok) return setStatus("error");
     setSaved((s) => [...new Set([...s, step.id])]);
-    if (idx + 1 < PRODUCT_STEPS.length) {
-      setIdx(idx + 1);
-      setStatus("idle");
-    } else setStatus("done");
+    setIdx(idx + 1);
+    setStatus("idle");
+  };
+  const addFormat = async () => {
+    if (!CFG) return;
+    const tok = await auth.token();
+    const r = tok
+      ? await productFormatAdd(CFG, tok, productId, {
+          code: fmt.code ?? "",
+          unit: fmt.unit ?? "",
+          weightG: fmt.weight ?? "",
+          priceDa: fmt.price ?? "",
+          qty: fmt.qty ?? "",
+          lot: fmt.lot ?? "",
+          bestBefore: fmt.best_before ?? "",
+        })
+      : null;
+    if (!r?.ok) return setStatus("error");
+    setAdded((n) => n + 1);
+    setFmt({ unit: "unité", lot: "L1" });
+    setStatus("idle");
+  };
+  const submit = async () => {
+    if (!CFG) return;
+    const tok = await auth.token();
+    const r = tok ? await productSubmit(CFG, tok, productId) : null;
+    setStatus(r?.ok ? "done" : "error");
   };
 
   return (
@@ -90,11 +118,60 @@ export function ProductSheet({
         />
       </View>
       <Txt locale={locale}>
-        {t(locale, "shop.step")} {idx + 1} / {PRODUCT_STEPS.length} —{" "}
-        {t(locale, `fiche.step.${step.id}` as never)}
+        {t(locale, "shop.step")} {idx + 1} / {PRODUCT_STEPS.length + 1} —{" "}
+        {t(locale, (extra ? "fiche.step.formats" : `fiche.step.${step.id}`) as never)}
       </Txt>
-      <Txt locale={locale}>{t(locale, `fiche.help.${step.id}` as never)}</Txt>
-      {step.fields.map((f) => (
+      <Txt locale={locale}>
+        {t(locale, (extra ? "fiche.help.formats" : `fiche.help.${step.id}`) as never)}
+      </Txt>
+      {extra
+        ? (["code", "unit", "weight", "price", "qty", "lot", "best_before"] as const).map((f) => (
+            <View key={f} style={{ gap: 4 }}>
+              <Txt locale={locale} bold>
+                {t(locale, `fiche.format.${f}` as never)}
+              </Txt>
+              <TextInput
+                accessibilityLabel={t(locale, `fiche.format.${f}` as never)}
+                placeholder={t(locale, `fiche.format.hint.${f}` as never)}
+                placeholderTextColor="#596047"
+                value={fmt[f] ?? ""}
+                onChangeText={(v) => setFmt((x) => ({ ...x, [f]: v }))}
+                keyboardType={
+                  f === "weight" || f === "qty"
+                    ? "number-pad"
+                    : f === "price"
+                      ? "decimal-pad"
+                      : "default"
+                }
+                style={{
+                  minHeight: 44,
+                  borderWidth: 1,
+                  borderColor: "#E4D9C4",
+                  borderRadius: 10,
+                  paddingHorizontal: 12,
+                  textAlign: locale === "ar" ? "right" : "left",
+                  color: "#1F2A14",
+                }}
+              />
+            </View>
+          ))
+        : null}
+      {extra ? (
+        <>
+          <Txt locale={locale}>{`${t(locale, "sheetm.formats.added")} : ${added}`}</Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "sheetm.format.add")}
+            onPress={() => void addFormat()}
+          />
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "fiche.submit")}
+            onPress={() => void submit()}
+          />
+        </>
+      ) : null}
+      {(extra ? [] : step.fields).map((f) => (
         <View key={f} style={{ gap: 4 }}>
           <Txt locale={locale} bold>
             {t(locale, `fiche.field.${f}` as never)}
@@ -125,12 +202,10 @@ export function ProductSheet({
           {t(locale, "fiche.error")}
         </Txt>
       ) : null}
-      {status === "done" ? <Txt locale={locale}>{t(locale, "sheetm.done")}</Txt> : null}
-      <PrimaryButton
-        locale={locale}
-        label={t(locale, idx + 1 < PRODUCT_STEPS.length ? "shop.next" : "shop.finish")}
-        onPress={() => void save()}
-      />
+      {status === "done" ? <Txt locale={locale}>{t(locale, "fiche.sent")}</Txt> : null}
+      {extra ? null : (
+        <PrimaryButton locale={locale} label={t(locale, "shop.next")} onPress={() => void save()} />
+      )}
       {idx > 0 ? (
         <PrimaryButton
           locale={locale}
