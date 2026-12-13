@@ -1073,3 +1073,34 @@ export const fetchDeliveryQuote = async (
     return null;
   }
 };
+
+export type ReorderResult =
+  | { ok: true; added: number; skipped: { sku: string; reason: string }[] }
+  | { ok: false; reason: "auth" | "refused" | "offline" };
+
+/** Réassort : remet au panier les lignes d'une commande passée ; la base réapplique les règles actuelles et signale les lignes refusées. */
+export const orderReorder = async (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ReorderResult> => {
+  try {
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/order_reorder`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({ p_order: orderId }),
+    });
+    if (!res.ok)
+      return { ok: false, reason: res.status === 401 || res.status === 403 ? "auth" : "refused" };
+    const body = (await res.json()) as { added?: unknown; skipped?: unknown };
+    const skipped = Array.isArray(body.skipped)
+      ? (body.skipped as { sku?: unknown; reason?: unknown }[])
+          .filter((x) => typeof x.sku === "string" && typeof x.reason === "string")
+          .map((x) => ({ sku: x.sku as string, reason: x.reason as string }))
+      : [];
+    return { ok: true, added: typeof body.added === "number" ? body.added : 0, skipped };
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+};

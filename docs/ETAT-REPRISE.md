@@ -129,3 +129,5 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 ## Réassort B2B (13/12)
 
 Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
+
+Réassort mobile (13/12) : bouton « Recommander » sur chaque commande de l'app acheteur (`orderReorder`, test dans `packages/domain/src/mobile-data.test.ts`) ; le résultat indique les lignes remises au panier et le nombre de lignes non reprises. **Non exécuté** : écran connecté.

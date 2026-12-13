@@ -14,6 +14,7 @@ import {
   fetchMyOrders,
   formatDinar,
   orderCancel,
+  orderReorder,
   toCentimes,
   type CartLine,
   type OrderRow,
@@ -264,6 +265,7 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [n, setN] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [reorderMsg, setReorderMsg] = useState("");
   useEffect(() => {
     if (!CFG || !auth.session) return;
     void (async () => {
@@ -281,6 +283,15 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
     setFailed(!r.ok);
     if (r.ok) setN((x) => x + 1);
   };
+  const reorder = async (id: string) => {
+    const tok = await auth.token();
+    const r = tok ? await orderReorder(CFG!, tok, id) : null;
+    setReorderMsg(
+      r?.ok
+        ? `${t(locale, "cart.reorder.result")} ${r.added} — ${t(locale, "cart.reorder.skipped")} ${r.skipped.length}`
+        : t(locale, "orders.reorder.error"),
+    );
+  };
   if (demo) return <Txt locale={locale}>{t(locale, "orders.empty")}</Txt>;
   if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
   return (
@@ -293,6 +304,7 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
           {t(locale, "sellerorders.error")}
         </Txt>
       ) : null}
+      {reorderMsg ? <Txt locale={locale}>{reorderMsg}</Txt> : null}
       {state === "ready" ? (
         <Card>
           {rows.map((o) => (
@@ -304,6 +316,11 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
                 subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
               />
               <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, "orders.reorder")}
+                onPress={() => void reorder(o.id)}
+              />
               {o.status === "awaiting_payment" ? (
                 <PrimaryButton
                   locale={locale}
