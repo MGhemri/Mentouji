@@ -70,7 +70,7 @@ T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts 
 
 ## Issue #13 : état des 11 points (synchronisation documentaire, point 10)
 
-Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. la colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`) et #21 (`c4b23a5`) sont fusionnées ; #22 et les suivantes ne le sont pas encore).
+Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. La colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`) et #21 (`c4b23a5`) sont fusionnées ; #22 et les suivantes ne le sont pas encore).
 
 | Point | État (sur la PR) | Dans main | Preuve / limite |
 | --- | --- | --- | --- |
