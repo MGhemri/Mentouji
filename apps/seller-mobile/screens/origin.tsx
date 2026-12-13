@@ -27,28 +27,36 @@ export const OriginPicker = ({
   const [communes, setCommunes] = useState<GeoItem[] | null>(null);
   const [wTerm, setWTerm] = useState("");
   const [cTerm, setCTerm] = useState("");
+  const [wFailed, setWFailed] = useState(false);
+  const [cFailed, setCFailed] = useState(false);
+  const [tries, setTries] = useState(0); // « Réessayer » relance les deux lectures
   useEffect(() => {
     if (!CFG) return;
     void (async () => {
       const tok = await auth.token();
-      setWilayas(await fetchWilayas(CFG!, tok, locale));
+      const r = await fetchWilayas(CFG!, tok, locale);
+      setWFailed(r === null); // un échec n'est pas un chargement : il reste réessayable
+      setWilayas(r);
     })();
-  }, [locale, auth.session]);
+  }, [locale, auth.session, tries]);
   const code = wilayas?.find((w) => w.name === wilaya)?.id ?? "";
   useEffect(() => {
     setCommunes(null);
+    setCFailed(false);
     setCTerm("");
     if (!CFG || !code) return;
     let live = true; // une réponse d'une wilaya précédente ne remplace pas la liste courante
     void (async () => {
       const tok = await auth.token();
       const r = await fetchCommunes(CFG!, tok, code, locale);
-      if (live) setCommunes(r ?? []);
+      if (!live) return;
+      setCFailed(r === null);
+      setCommunes(r ?? []);
     })();
     return () => {
       live = false;
     };
-  }, [code, locale]);
+  }, [code, locale, tries]);
   const input = {
     minHeight: 44,
     borderWidth: 1,
@@ -65,7 +73,18 @@ export const OriginPicker = ({
       <Txt locale={locale} bold>
         {`${t(locale, "shop.field.wilaya")} : ${label(wilayas, wilaya)}`}
       </Txt>
-      {wilayas === null ? (
+      {wFailed ? (
+        <>
+          <Txt locale={locale} color="#A52D32">
+            {t(locale, "shop.geo.error")}
+          </Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "action.retry")}
+            onPress={() => setTries((x) => x + 1)}
+          />
+        </>
+      ) : wilayas === null ? (
         <Txt locale={locale}>{t(locale, "cart.field.loading")}</Txt>
       ) : (
         <>
@@ -94,7 +113,18 @@ export const OriginPicker = ({
           <Txt locale={locale} bold>
             {`${t(locale, "shop.field.commune")} : ${label(communes, commune)}`}
           </Txt>
-          {communes === null ? (
+          {cFailed ? (
+            <>
+              <Txt locale={locale} color="#A52D32">
+                {t(locale, "shop.geo.error")}
+              </Txt>
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, "action.retry")}
+                onPress={() => setTries((x) => x + 1)}
+              />
+            </>
+          ) : communes === null ? (
             <Txt locale={locale}>{t(locale, "cart.field.loading")}</Txt>
           ) : (
             <>

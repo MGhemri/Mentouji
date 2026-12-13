@@ -67,7 +67,12 @@ export function OriginFields({
       {failed ? (
         <label>
           {labels.commune}
-          <input name="commune" maxLength={80} defaultValue={initialCommune} />
+          <input
+            name="commune"
+            maxLength={80}
+            value={commune}
+            onChange={(e) => setCommune(e.target.value)}
+          />
         </label>
       ) : (
         <label>

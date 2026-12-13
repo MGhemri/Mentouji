@@ -965,6 +965,7 @@ export const ar: Record<keyof typeof fr, string> = {
   "cart.field.choose": "اختر…",
   "cart.field.loading": "جارٍ تحميل البلديات…",
   "cartm.geo.search": "ابحث…",
+  "shop.geo.error": "المرجع الجغرافي غير متاح. تحقق من اتصالك ثم أعد المحاولة.",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",
