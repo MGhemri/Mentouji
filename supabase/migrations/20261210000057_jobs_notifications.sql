@@ -130,14 +130,15 @@ update public.seller_invoices i
        reminder_status = case e.status when 'dead' then 'failed' else 'queued' end,
        reminded_at = null
   from public.outbox_events e
- where i.reminded_at is not null and e.dedupe_key = 'billing.reminder:' || i.id;
+ where i.reminded_at is not null and i.status = 'issued' and e.dedupe_key = 'billing.reminder:' || i.id;
+-- Une facture déjà réglée (ou annulée) n'a plus de relance à reprendre : elle n'est pas rattachée, son événement n'est pas rouvert.
 update public.seller_invoices set reminded_at = null where reminded_at is not null and reminder_event_id is null;
 -- Un événement « traité » sans aucune confirmation enregistrée est remis dans la file : sinon il ne pourrait plus être claimé,
 -- et la relance resterait « en file » indéfiniment (billing_remind ignore les factures déjà rattachées à un événement).
 update public.outbox_events e
    set status = 'pending', attempts = 0, next_attempt_at = now(), locked_until = null, finished_at = null
   from public.seller_invoices i
- where i.reminder_event_id = e.id and e.status = 'done' and i.reminder_status = 'queued'
+ where i.reminder_event_id = e.id and e.status = 'done' and i.reminder_status = 'queued' and i.status = 'issued'
    and not exists (select 1 from public.notification_log l where l.event_id = e.id and l.outcome in ('accepted', 'delivered'));
 
 -- La relance est MISE EN FILE ici ; `reminded_at` n'est posé que lorsque l'envoi est constaté (voir notification_report).

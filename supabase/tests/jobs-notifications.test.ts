@@ -210,6 +210,8 @@ describe("notifications : événement, tentative, livraison", () => {
     };
     const done = await mk(1, "done");
     const pending = await mk(2, "pending");
+    const paid = await mk(3, "done");
+    await db.admin.query("update seller_invoices set status='paid' where id=$1", [paid.inv]);
     await db.admin.query(backfill);
     const inv = async (id: string) =>
       (
@@ -220,10 +222,13 @@ describe("notifications : événement, tentative, livraison", () => {
       ).rows[0];
     expect(await inv(done.inv)).toEqual({ reminder_status: "queued", cleared: true });
     expect(await inv(pending.inv)).toEqual({ reminder_status: "queued", cleared: true });
+    // facture déjà réglée : ni rattachée, ni relance rouverte
+    expect(await inv(paid.inv)).toEqual({ reminder_status: "none", cleared: true });
     const st = async (id: string) =>
       (await db.admin.query("select status from outbox_events where id=$1", [id])).rows[0].status;
     expect(await st(done.ev)).toBe("pending"); // remis dans la file : claimable
     expect(await st(pending.ev)).toBe("pending");
+    expect(await st(paid.ev)).toBe("done");
     expect((await claim()).map((r: { id: string }) => r.id)).toContain(done.ev);
   });
   it("résultat invalide ou événement inconnu refusés", async () => {
