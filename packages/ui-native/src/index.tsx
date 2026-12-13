@@ -83,16 +83,21 @@ export const PrimaryButton = ({
   label,
   onPress,
   locale,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   locale: Locale;
+  disabled?: boolean;
 }) => (
   <Pressable
     accessibilityRole="button"
     accessibilityLabel={label}
+    accessibilityState={{ disabled }}
+    disabled={disabled}
     onPress={onPress}
     style={{
+      opacity: disabled ? 0.5 : 1,
       minHeight: tokens.touchTarget,
       minWidth: tokens.touchTarget,
       borderRadius: tokens.radius.medium,

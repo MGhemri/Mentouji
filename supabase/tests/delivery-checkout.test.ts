@@ -39,6 +39,10 @@ beforeAll(async () => {
   sku = (
     await act(w.u.sellerA, "select sku_upsert($1,'P1','unité',100,1000,'both') id", [product])
   )[0]!.id as string;
+  await act(w.u.sellerA, "select sku_set_rules($1,4,2,$2::jsonb)", [
+    sku,
+    JSON.stringify([{ min: 4, max: null, price_cents: 800 }]),
+  ]);
   await act(w.u.sellerA, "select product_set_status($1,'submitted',null)", [product]);
   await act(w.u.admin, "select product_set_status($1,'active','conforme')", [product], adm);
   await act(w.u.sellerA, "select stock_adjust($1,'L1',100,null,'réception') id", [sku]);
@@ -115,11 +119,29 @@ describe("frais de livraison au checkout", () => {
     const ba = (
       await act(w.u.bizX, "select address_upsert('P','Pro','1 rue','Alger','Alger') id")
     )[0]!.id as string;
-    await act(w.u.bizX, "select cart_set_item($1,2)", [sku]);
+    await act(w.u.bizX, "select cart_set_item($1,4)", [sku]);
     const q = (await act(w.u.bizX, "select cart_delivery_quote($1) q", [ba]))[0]!.q as {
       stores: { fee_cents: number }[];
     };
     expect(q.stores[0]!.fee_cents).toBe(500);
+  });
+  it("commande B2B : quantité minimale et prix dégressif revérifiés par le serveur, frais business appliqué", async () => {
+    const ba = (await db.admin.query("select id from buyer_addresses where user_id=$1", [w.u.bizX]))
+      .rows[0].id as string;
+    expect(await errorOf(act(w.u.bizX, "select cart_set_item($1,2)", [sku]))).toMatch(/MOQ/);
+    await act(w.u.bizX, "select cart_set_item($1,4)", [sku]);
+    await act(w.u.bizX, "select checkout_with_payment($1,$2,'cod')", [
+      ba,
+      "cle-b2b-ok-xxxxxxxxxxx",
+    ]);
+    const o = (
+      await db.admin.query(
+        "select total_cents t, delivery_fee_cents f from orders where buyer_id=$1",
+        [w.u.bizX],
+      )
+    ).rows[0];
+    expect(Number(o.t)).toBe(3200); // 4 × 800 (palier), pas 4 × 1 000
+    expect(Number(o.f)).toBe(500);
   });
   it("le chemin simulé historique applique aussi le frais", async () => {
     await place("checkout_simulated($1,$2)");
