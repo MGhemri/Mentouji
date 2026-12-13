@@ -1,0 +1,111 @@
+{
+  "note": "Logos officiels de design/logos (originaux conservés, empreintes SHA-256 verrouillées) et leurs versions nettoyées de design/proposals/logos-propres (sans voile vert, fond transparent), validées par le propriétaire le 2026-12-11 : ce sont celles que les applications utilisent (cleanSha256). Attribution d'après README des logos (à contrôler visuellement).",
+  "logos": [
+    {
+      "key": "main",
+      "source": "Logo Mentouji – Terroir algérien.png",
+      "asset": "logo-main.png",
+      "sha256": "02cd3556865aab6c73b6080e0385dfe0b0c35b2aa9358afe31ce83589409196f",
+      "width": 2172,
+      "height": 724,
+      "alpha": true,
+      "cleanSha256": "18c7a370b240629c7080db154d959d3c289b3e21bba94b01cb08942abcffdc72"
+    },
+    {
+      "key": "public",
+      "source": "Logo vert Mentouji Public.png",
+      "asset": "logo-public.png",
+      "sha256": "59ae751bfe0dfd98ac328de8f47c54a413c71246a54630c27775415593b542fa",
+      "width": 1908,
+      "height": 824,
+      "alpha": true,
+      "cleanSha256": "879bf5995b390328ff80af7138e87b26ac1b43194dfa3a0497862dc5e7267658"
+    },
+    {
+      "key": "pro",
+      "source": "Logo Mentouji Pro aux couleurs éclatantes.png",
+      "asset": "logo-pro.png",
+      "sha256": "750c3770cecb6f7af3aa97605c3bc4b61ecbfacfcf87c3252bb32284897c5afa",
+      "width": 1911,
+      "height": 823,
+      "alpha": true,
+      "cleanSha256": "95de5a85d19fa707e8646a8f4fb5df4dc3a265bd0469336994391659df26557d"
+    },
+    {
+      "key": "business",
+      "source": "Logo Mentouji Business vert et bleu.png",
+      "asset": "logo-business.png",
+      "sha256": "de201e1f11208b3e7727344641ebf5bd913c6c466bd2e7a1f1b5c8d3cb60d4da",
+      "width": 1910,
+      "height": 823,
+      "alpha": true,
+      "cleanSha256": "cd6949241700d7cec10e5e8a567a5676daa9f56dae3474ad4bf0d73fc1e05a2a"
+    },
+    {
+      "key": "icon-public",
+      "source": "Logo M vert avec feuille et champs stylisés.png",
+      "asset": "icon-public.png",
+      "sha256": "348b31d15f92ee535df3b28591fe7d372f3ae863cf8fb3ef4817a66eb2104a51",
+      "width": 1309,
+      "height": 1202,
+      "alpha": true,
+      "cleanSha256": "399f5d3c31a9301a419d6ddbc7b8900ddef930d0c4f6f45ef1c1aad3f6ddaf75"
+    },
+    {
+      "key": "icon-pro",
+      "source": "Icône dorée au logo M feuillu.png",
+      "asset": "icon-pro.png",
+      "sha256": "f5fe64e78465e3aa41a29d14a9455c91939fb3b0f015cb35b4771b07e03b176b",
+      "width": 1254,
+      "height": 1254,
+      "alpha": false,
+      "cleanSha256": "a5c50794de1700b2d66594c5db747050f10001e5e93bdb89cd40431becbc910a"
+    },
+    {
+      "key": "icon-business",
+      "source": "Icône livre bleu au feuillage vert.png",
+      "asset": "icon-business.png",
+      "sha256": "6ed6a2439a30dff10a7ecd285a2e814487638cdb03f952f21d0f94cdd43543e6",
+      "width": 1254,
+      "height": 1254,
+      "alpha": false,
+      "cleanSha256": "eac831b9512223773c56ee35facd92fab62fbc1d2d5499a9df3d9e03804fe588"
+    },
+    {
+      "key": "dark",
+      "source": "Logo Mentouji vert forêt sur fond noir.png",
+      "asset": "logo-dark.png",
+      "sha256": "674f0e29e283ff4b60e3f0fe259904e13cb3770b33c56efdfda503d55f275c88",
+      "width": 2172,
+      "height": 724,
+      "alpha": true,
+      "cleanSha256": "031adca649f89ced4c65851cd37951a6987ea5f44dca354aa7c9cb0e3bc9c504"
+    }
+  ],
+  "appIcons": [
+    {
+      "app": "buyer-mobile",
+      "source": "ios-public.png",
+      "asset": "app-icon.png",
+      "sha256": "d7e0450565ed5606fba5c85d5d790011508ffa023f9bf43ee49d6bb3b219a485"
+    },
+    {
+      "app": "buyer-mobile",
+      "source": "android-foreground-public.png",
+      "asset": "adaptive-foreground.png",
+      "sha256": "2cb631d29e57559259604bef68b3b1800538442e84ddf74f3488944d13c8960c"
+    },
+    {
+      "app": "seller-mobile",
+      "source": "ios-pro.png",
+      "asset": "app-icon.png",
+      "sha256": "8b8c36835186a52e50ef563fe958c947ab6d577c5d981ac12cdcd30c09c1361e"
+    },
+    {
+      "app": "seller-mobile",
+      "source": "android-foreground-pro.png",
+      "asset": "adaptive-foreground.png",
+      "sha256": "c2f973479f8b0b222a83a7f077e5eee7f3c9cea1576ee164de29e1dacf68e628"
+    }
+  ]
+}

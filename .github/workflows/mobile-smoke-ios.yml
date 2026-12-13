@@ -1,0 +1,55 @@
+name: Mobile smoke (iOS simulateur)
+
+# Runner macOS GitHub-hosted standard : gratuit pour un dépôt PUBLIC (à revérifier si le dépôt devient privé : minutes facturées).
+# Aucune signature, aucun compte Apple, aucune publication.
+on:
+  pull_request:
+    paths:
+      - "apps/buyer-mobile/**"
+      - "apps/seller-mobile/**"
+      - "packages/ui-native/**"
+      - "packages/i18n/**"
+      - "scripts/ios-smoke.sh"
+      - ".github/workflows/mobile-smoke-ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-smoke-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+
+jobs:
+  ios:
+    name: iOS simulateur (${{ matrix.app }})
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: buyer-mobile
+            bundle: dz.mentouji.app
+          - app: seller-mobile
+            bundle: dz.mentouji.pro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/sync-brand.mjs
+      - name: Compiler, installer et démarrer sur simulateur
+        run: bash scripts/ios-smoke.sh apps/${{ matrix.app }} ${{ matrix.bundle }} "$GITHUB_WORKSPACE/smoke-out/${{ matrix.app }}" ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-smoke-${{ matrix.app }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: smoke-out/${{ matrix.app }}

@@ -1,0 +1,10 @@
+design/
+docs/
+pnpm-lock.yaml
+packages/design-tokens/src/tokens.generated.ts
+packages/design-tokens/src/tokens.css
+supabase/migrations/
+**/next-env.d.ts
+pnpm-lock.yaml
+**/dist/
+**/.next/

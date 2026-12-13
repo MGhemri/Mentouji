@@ -1,0 +1,383 @@
+import { useEffect, useState } from "react";
+import { Linking, TextInput, View } from "react-native";
+import {
+  addressAdd,
+  cartPaymentMethods,
+  cartSetItem,
+  checkoutPlace,
+  fetchAddresses,
+  fetchCart,
+  fetchDeliveryQuote,
+  type DeliveryQuote,
+  newCheckoutKey,
+  type Address,
+  fetchMyOrders,
+  formatDinar,
+  orderCancel,
+  toCentimes,
+  type CartLine,
+  type OrderRow,
+  type ViewState,
+} from "@mentouji/domain";
+import { intlLocale, type Locale, otherLocale, t } from "@mentouji/i18n";
+import {
+  Card,
+  OrderTimeline,
+  type Auth,
+  ListRow,
+  LoginForm,
+  PrimaryButton,
+  StateCard,
+  Txt,
+} from "@mentouji/ui-native";
+import { CFG, WEB_URL } from "../data";
+
+const money = (locale: Locale, cents: number) =>
+  formatDinar(toCentimes(String(cents)), intlLocale(locale));
+
+export const Cart = ({
+  locale,
+  auth,
+  demo,
+  onOrdered,
+}: {
+  locale: Locale;
+  auth: Auth;
+  demo: boolean;
+  onOrdered?: () => void;
+}) => {
+  const [state, setState] = useState<ViewState>("loading");
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [n, setN] = useState(0);
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const [methods, setMethods] = useState<string[] | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<"" | "error" | "ordered" | "orderedProof">("");
+  const [key, setKey] = useState(newCheckoutKey());
+  const [quote, setQuote] = useState<DeliveryQuote | null>(null);
+  useEffect(() => {
+    if (!CFG || !auth.session || !addressId || lines.length === 0) return setQuote(null);
+    void (async () => {
+      const tok = await auth.token();
+      setQuote(tok ? await fetchDeliveryQuote(CFG!, tok, addressId) : null);
+    })();
+  }, [auth.session, addressId, lines.length, n]);
+  useEffect(() => {
+    if (!CFG || !auth.session) return;
+    void (async () => {
+      const tok = await auth.token();
+      if (!tok) return setState("forbidden");
+      const r = await fetchCart(CFG, tok);
+      setLines(r.items);
+      setState(r.state);
+      const a = await fetchAddresses(CFG, tok);
+      if (a) {
+        setAddresses(a);
+        setAddressId((cur) => cur ?? a[0]?.id ?? null);
+      }
+      if (r.items.length) {
+        const m = await cartPaymentMethods(CFG, tok, r.items);
+        setMethods(m);
+        setMethod((cur) => (cur && m?.includes(cur) ? cur : (m?.[0] ?? null)));
+      }
+    })();
+  }, [auth.session, n]);
+  if (demo) return <Txt locale={locale}>{t(locale, "cart.empty")}</Txt>;
+  if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
+  const total = lines.reduce((sum, l) => sum + l.priceCents * l.quantity, 0);
+  const run = async (fn: (tok: string) => Promise<{ ok: boolean }>) => {
+    const tok = await auth.token();
+    const r = tok ? await fn(tok) : { ok: false };
+    setMsg(r.ok ? "" : "error");
+    if (r.ok) setN((x) => x + 1);
+    return r.ok;
+  };
+  const setQty = (l: CartLine, q: number) => run((tok) => cartSetItem(CFG!, tok, l.skuId, q));
+  const saveAddress = async () => {
+    const ok = await run((tok) =>
+      addressAdd(CFG!, tok, {
+        label: form.label ?? "",
+        recipient: form.recipient ?? "",
+        line1: form.line1 ?? "",
+        city: form.city ?? "",
+        wilaya: form.wilaya ?? "",
+      }),
+    );
+    if (ok) setForm({});
+  };
+  const order = async () => {
+    if (!addressId || !method) return setMsg("error");
+    const ok = await run((tok) => checkoutPlace(CFG!, tok, addressId, method, key));
+    if (!ok) return;
+    setKey(newCheckoutKey());
+    setMsg(method === "baridimob" ? "orderedProof" : "ordered");
+    onOrdered?.();
+  };
+  const field = (k: string) => (
+    <TextInput
+      key={k}
+      accessibilityLabel={t(locale, `cart.field.${k}` as never)}
+      placeholder={t(locale, `cart.field.${k}` as never)}
+      placeholderTextColor="#596047"
+      value={form[k] ?? ""}
+      onChangeText={(v) => setForm((x) => ({ ...x, [k]: v }))}
+      style={{
+        minHeight: 44,
+        borderWidth: 1,
+        borderColor: "#E4D9C4",
+        borderRadius: 10,
+        paddingHorizontal: 12,
+        textAlign: locale === "ar" ? "right" : "left",
+        color: "#1F2A14",
+      }}
+    />
+  );
+  return (
+    <View style={{ gap: 12 }}>
+      <Txt locale={locale} size={22} bold serif>
+        {t(locale, "cart.title")}
+      </Txt>
+      {msg === "error" ? (
+        <Txt locale={locale} color="#A64B25">
+          {t(locale, "cart.error")}
+        </Txt>
+      ) : null}
+      {msg === "ordered" || msg === "orderedProof" ? (
+        <Card>
+          <Txt locale={locale} bold>
+            {t(locale, "cartm.ordered")}
+          </Txt>
+          {msg === "orderedProof" ? <Txt locale={locale}>{t(locale, "cartm.proof")}</Txt> : null}
+        </Card>
+      ) : null}
+      {state === "ready" ? (
+        <Card style={{ gap: 6 }}>
+          {lines.map((l) => (
+            <View key={l.skuId} style={{ gap: 6 }}>
+              <ListRow
+                locale={locale}
+                icon="cart"
+                title={l.name}
+                subtitle={`× ${l.quantity}`}
+                trailing={money(locale, l.priceCents * l.quantity)}
+              />
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                <PrimaryButton
+                  locale={locale}
+                  label="−"
+                  onPress={() => void setQty(l, l.quantity - 1)}
+                />
+                <PrimaryButton
+                  locale={locale}
+                  label="+"
+                  onPress={() => void setQty(l, l.quantity + 1)}
+                />
+                <PrimaryButton
+                  locale={locale}
+                  label={t(locale, "cartm.remove")}
+                  onPress={() => void setQty(l, 0)}
+                />
+              </View>
+            </View>
+          ))}
+          <Txt locale={locale} bold>
+            {`${t(locale, "cart.total")} : ${money(locale, total)}`}
+          </Txt>
+          {quote?.enabled ? (
+            <Txt locale={locale} bold>
+              {quote.feeCents === null
+                ? `${t(locale, "cart.delivery")} ${t(locale, "cart.delivery.none")}`
+                : `${t(locale, "cart.delivery")} ${money(locale, quote.feeCents)} — ${t(locale, "cart.payable")} ${money(locale, total + quote.feeCents)}`}
+            </Txt>
+          ) : (
+            <Txt locale={locale} size={12} color="#596047">
+              {t(locale, "product.delivery.unknown")}
+            </Txt>
+          )}
+        </Card>
+      ) : state === "empty" ? (
+        <Txt locale={locale}>{t(locale, "cart.empty")}</Txt>
+      ) : (
+        <StateCard state={state} locale={locale} onRetry={() => setN((x) => x + 1)} />
+      )}
+      {state === "ready" ? (
+        <>
+          <Txt locale={locale} bold>
+            {t(locale, "cart.address")}
+          </Txt>
+          <Card style={{ gap: 6 }}>
+            {addresses.map((a) => (
+              <PrimaryButton
+                key={a.id}
+                locale={locale}
+                label={`${addressId === a.id ? "● " : "○ "}${a.label} — ${a.recipient}, ${a.line1}, ${a.city}`}
+                onPress={() => setAddressId(a.id)}
+              />
+            ))}
+            <Txt locale={locale} bold>
+              {t(locale, "cart.newAddress")}
+            </Txt>
+            {["label", "recipient", "line1", "city", "wilaya"].map(field)}
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "cart.addAddress")}
+              onPress={() => void saveAddress()}
+            />
+          </Card>
+          <Txt locale={locale} bold>
+            {t(locale, "pay.method")}
+          </Txt>
+          <Card style={{ gap: 6 }}>
+            {methods === null ? (
+              <Txt locale={locale}>{t(locale, "cartm.nomethod")}</Txt>
+            ) : methods.length === 0 ? (
+              <Txt locale={locale}>{t(locale, "cartm.nomethod")}</Txt>
+            ) : (
+              methods.map((m) => (
+                <PrimaryButton
+                  key={m}
+                  locale={locale}
+                  label={`${method === m ? "● " : "○ "}${t(locale, `pay.method.${m}` as never)}`}
+                  onPress={() => setMethod(m)}
+                />
+              ))
+            )}
+          </Card>
+          <Txt locale={locale} size={12} color="#596047">
+            {t(locale, "cart.simulated")}
+          </Txt>
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "cart.checkout")}
+            onPress={() => void order()}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+};
+
+export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; demo: boolean }) => {
+  const [state, setState] = useState<ViewState>("loading");
+  const [rows, setRows] = useState<OrderRow[]>([]);
+  const [n, setN] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!CFG || !auth.session) return;
+    void (async () => {
+      const tok = await auth.token();
+      if (!tok) return setState("forbidden");
+      const r = await fetchMyOrders(CFG, tok);
+      setRows(r.items);
+      setState(r.state);
+    })();
+  }, [auth.session, n]);
+  // Annulation d'une commande en attente de preuve de paiement (statuts annulables décidés par la base).
+  const cancel = async (id: string) => {
+    const tok = await auth.token();
+    const r = tok ? await orderCancel(CFG!, tok, id, "") : { ok: false };
+    setFailed(!r.ok);
+    if (r.ok) setN((x) => x + 1);
+  };
+  if (demo) return <Txt locale={locale}>{t(locale, "orders.empty")}</Txt>;
+  if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
+  return (
+    <View style={{ gap: 12 }}>
+      <Txt locale={locale} size={22} bold serif>
+        {t(locale, "orders.title")}
+      </Txt>
+      {failed ? (
+        <Txt locale={locale} color="#A64B25">
+          {t(locale, "sellerorders.error")}
+        </Txt>
+      ) : null}
+      {state === "ready" ? (
+        <Card>
+          {rows.map((o) => (
+            <View key={o.id} style={{ gap: 10, paddingVertical: 6 }}>
+              <ListRow
+                locale={locale}
+                icon="bag"
+                title={money(locale, Number(o.total_cents))}
+                subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
+              />
+              <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+              {o.status === "awaiting_payment" ? (
+                <PrimaryButton
+                  locale={locale}
+                  label={t(locale, "orders.cancel")}
+                  onPress={() => void cancel(o.id)}
+                />
+              ) : null}
+            </View>
+          ))}
+        </Card>
+      ) : (
+        <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
+      )}
+    </View>
+  );
+};
+
+export const Profile = ({
+  locale,
+  auth,
+  demo,
+  onLocale,
+  hasBusiness,
+  inBusiness,
+  onSpace,
+}: {
+  locale: Locale;
+  auth: Auth;
+  demo: boolean;
+  onLocale: () => void;
+  hasBusiness: boolean;
+  inBusiness: boolean;
+  onSpace: (s: "public" | "business") => void;
+}) => (
+  <View style={{ gap: 12 }}>
+    <Txt locale={locale} size={22} bold serif>
+      {t(locale, inBusiness ? "biz.account.title" : "profile.title")}
+    </Txt>
+    <PrimaryButton locale={locale} label={t(locale, "locale.switch")} onPress={onLocale} />
+    {hasBusiness ? (
+      <PrimaryButton
+        locale={locale}
+        label={t(locale, inBusiness ? "profile.public" : "profile.business")}
+        onPress={() => onSpace(inBusiness ? "public" : "business")}
+      />
+    ) : (
+      <Card style={{ gap: 8 }}>
+        <Txt locale={locale} size={15} bold>
+          {t(locale, "biz.link")}
+        </Txt>
+        <Txt locale={locale} size={12} color="#596047">
+          {t(locale, "biz.link.hint")}
+        </Txt>
+        {WEB_URL ? (
+          <PrimaryButton
+            locale={locale}
+            label={t(locale, "biz.link")}
+            onPress={() =>
+              void Linking.openURL(`${WEB_URL.replace(/\/$/, "")}/${locale}/candidature`)
+            }
+          />
+        ) : null}
+      </Card>
+    )}
+    {!demo && !auth.session ? <LoginForm locale={locale} auth={auth} /> : null}
+    {auth.session ? (
+      <PrimaryButton
+        locale={locale}
+        label={t(locale, "auth.logout")}
+        onPress={() => void auth.logout()}
+      />
+    ) : null}
+    <Txt locale={locale} size={11} color="#596047">
+      {otherLocale(locale) === "ar" ? "FR" : "AR"}
+    </Txt>
+  </View>
+);

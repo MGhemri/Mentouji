@@ -28,3 +28,4 @@ Version documentaire 0.1 — 9 décembre 2026. Les hypothèses ne constituent pa
 ## Développement
 - [Logos officiels](design/logos/README.md)
 - [Mission initiale E1](docs/MISSION-CLAUDE-E1.md)
+- [Démarrage local](docs/DEMARRAGE.md) · [ADR](docs/adr/README.md) · [Recette E1](docs/E1-RECETTE.md)

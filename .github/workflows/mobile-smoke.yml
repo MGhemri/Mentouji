@@ -1,0 +1,99 @@
+name: Mobile smoke (Android)
+
+# Émulateur Android sur runner GitHub Linux (gratuit pour un dépôt public; vérifier les quotas si le dépôt devient privé).
+# Aucun service payant, aucune publication, aucun compte store.
+on:
+  pull_request:
+    paths:
+      - "apps/buyer-mobile/**"
+      - "apps/seller-mobile/**"
+      - "packages/ui-native/**"
+      - "packages/i18n/**"
+      - "packages/domain/**"
+      - "packages/design-tokens/**"
+      - "scripts/android-smoke.mjs"
+      - ".github/workflows/mobile-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+  CI: "1"
+
+jobs:
+  android:
+    name: Android émulateur (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - app: buyer-mobile
+            package: dz.mentouji.app
+          - app: seller-mobile
+            package: dz.mentouji.pro
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/sync-brand.mjs
+      - name: Générer le projet natif Android (expo prebuild, non versionné)
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm exec expo prebuild --platform android --no-install --clean
+      - name: Construire l'APK release (x86_64, JS embarqué)
+        working-directory: apps/${{ matrix.app }}/android
+        # Le portail de plugins Gradle échoue par intermittence (résolution réseau) : 5 tentatives.
+        run: |
+          for i in 1 2 3 4 5; do
+            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -x lint $([ $i -gt 1 ] && echo '--info --stacktrace') && exit 0
+            echo "Tentative $i échouée"; sleep 60
+          done
+          exit 1
+        env:
+          NODE_ENV: production
+      - name: Activer KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Smoke test sur émulateur
+        # Borne dure : un émulateur qui ne se termine pas ne doit jamais bloquer la file (cause d'un blocage de 37 min constaté).
+        timeout-minutes: 20
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          # Image AOSP sans services Google : pas d'assistant ni de Pixel Launcher qui monopolisent le CPU et déclenchent
+          # des boîtes « ne répond pas » par-dessus l'application.
+          target: default
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r apps/${{ matrix.app }}/android/app/build/outputs/apk/release/app-release.apk
+            node scripts/android-smoke.mjs ${{ matrix.package }} smoke-out/${{ matrix.app }} ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke-${{ matrix.app }}-${{ github.event.pull_request.head.sha || github.sha }}
+          path: smoke-out/${{ matrix.app }}

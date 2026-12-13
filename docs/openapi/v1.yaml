@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: Mentouji API v1 (fondations E2.0)
+  version: 0.1.0
+  description: |
+    Contrat des RPC exposés par PostgREST (Supabase). Les droits, l'atomicité et l'idempotence sont garantis en base ;
+    les erreurs sont normalisées par `packages/domain/src/api.ts` (aucun détail interne exposé). Document de travail :
+    il s'étend avec chaque module (catalogue, commandes…). Aucune valeur commerciale ici.
+servers:
+  - url: https://{projet}.supabase.co/rest/v1
+    description: Environnement de test uniquement (aucune production sans autorisation)
+    variables: { projet: { default: exemple } }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    RequestId: { name: X-Request-Id, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9._-]{8,64}$' } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string, pattern: '^[A-Za-z0-9._:-]{8,128}$' } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, enum: [unauthenticated, forbidden, not_found, validation_failed, conflict, idempotency_key_reused, rate_limited, internal] }
+            message: { type: string }
+            requestId: { type: string }
+  responses:
+    Error:
+      description: Erreur normalisée (401 unauthenticated, 403 forbidden, 404 not_found, 409 conflict, 422 validation_failed/idempotency_key_reused, 429 rate_limited, 500 internal)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+security: [{ bearer: [] }]
+paths:
+  /rpc/grant_role:
+    post: { summary: Attribuer un rôle (permission role.assign, MFA aal2, motif obligatoire, audit), responses: { '200': { description: Identifiant de l'attribution }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/revoke_role:
+    post: { summary: Retirer un rôle (effet immédiat), responses: { '204': { description: Retiré }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/set_organization_status:
+    post: { summary: Transition de dossier (table dossier_transitions, motif selon l'état), responses: { '204': { description: Transition appliquée }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/revoke_membership:
+    post: { summary: Retirer une appartenance (effet immédiat sur les rôles d'organisation), responses: { '204': { description: Retirée }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/config_create_draft:
+    post: { summary: Créer une version de règle (config.manage ou finance.config.prepare), responses: { '200': { description: Numéro de version }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/config_set_status:
+    post: { summary: Valider, activer (approbateur différent de l'auteur, sans conflit) ou retirer une version, responses: { '204': { description: Statut modifié }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/config_rollback:
+    post: { summary: Retour arrière = nouvelle version brouillon dérivée, responses: { '200': { description: Numéro de version }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/feature_enabled:
+    post: { summary: Drapeau serveur (défaut sûr désactivé), responses: { '200': { description: booléen }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/set_feature_flag:
+    post: { summary: Modifier un drapeau (config.publish, motif, audit), responses: { '204': { description: Modifié }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/idem_claim:
+    post: { summary: Réserver une clé d'idempotence (acteur + opération + empreinte), responses: { '200': { description: "{state: new|replay, response?}" }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/logistics_upsert_provider:
+    post: { summary: Créer/mettre à jour un prestataire logistique (logistics.configure), responses: { '200': { description: Identifiant }, default: { $ref: '#/components/responses/Error' } } }
+  /rpc/logistics_upsert_hub:
+    post: { summary: Créer/mettre à jour un hub, responses: { '200': { description: Identifiant }, default: { $ref: '#/components/responses/Error' } } }

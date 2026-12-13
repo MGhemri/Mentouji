@@ -1,0 +1,22 @@
+{
+  "name": "@mentouji/db-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mentouji/domain": "workspace:*",
+    "@mentouji/auth-ssr": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
+    "@mentouji/auth-native": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0",
+    "vitest": "^3.2.0"
+  }
+}
