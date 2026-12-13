@@ -1,28 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { refreshSession, signInWithPassword, type Session } from "@mentouji/domain";
+import * as SecureStore from "expo-secure-store";
+import {
+  createSessionVault,
+  refreshSession,
+  signInWithPassword,
+  type Session,
+} from "@mentouji/domain";
 import { type Locale, t } from "@mentouji/i18n";
 import { PrimaryButton } from "./index";
 import { Card, Txt } from "./kit";
 
 type Cfg = { url: string; anonKey: string } | null;
 
-// Limite connue : AsyncStorage n'est pas chiffré ; migrer vers un coffre sécurisé (Keychain/Keystore) avant la publication.
-const read = async (key: string): Promise<Session | null> => {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    const s = raw ? (JSON.parse(raw) as Session) : null;
-    return s && typeof s.refreshToken === "string" ? s : null;
-  } catch {
-    return null;
-  }
-};
+// Jetons dans le coffre natif (Keychain iOS / Keystore Android). Les anciennes copies d'AsyncStorage (non chiffré) sont migrées puis effacées.
+// Les clés du coffre natif n'acceptent que lettres, chiffres, « . », « - » et « _ » : les clés des applications y satisfont.
+const vault = createSessionVault(
+  {
+    get: (k) => SecureStore.getItemAsync(k),
+    set: (k, v) => SecureStore.setItemAsync(k, v),
+    remove: (k) => SecureStore.deleteItemAsync(k),
+  },
+  {
+    get: (k) => AsyncStorage.getItem(k),
+    set: (k, v) => AsyncStorage.setItem(k, v),
+    remove: (k) => AsyncStorage.removeItem(k),
+  },
+);
+const read = (key: string): Promise<Session | null> => vault.read(key);
 
 export type Auth = {
   session: Session | null;
   booting: boolean;
-  error: "invalid" | "offline" | "unavailable" | null;
+  error: "invalid" | "offline" | "unavailable" | "logout" | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Jeton valide (renouvelé une seule fois si expiré) ou null : l'appelant retombe alors sur l'écran de connexion. */
@@ -34,12 +45,29 @@ export const useSession = (cfg: Cfg, storageKey: string): Auth => {
   const [session, setSession] = useState<Session | null>(null);
   const [booting, setBooting] = useState(true);
   const [error, setError] = useState<Auth["error"]>(null);
+  const wipe = useRef(0);
   const stable = useMemo(() => cfg, [cfg?.url, cfg?.anonKey]);
   const save = useCallback(
     async (s: Session | null) => {
+      if (s) wipe.current += 1; // une nouvelle session annule tout nettoyage de déconnexion en attente
       setSession(s);
-      if (s) await AsyncStorage.setItem(storageKey, JSON.stringify(s));
-      else await AsyncStorage.removeItem(storageKey);
+      try {
+        await vault.write(storageKey, s);
+      } catch {
+        // Écriture refusée : la session reste utilisable en mémoire. Une déconnexion NON confirmée est signalée et réessayée,
+        // car des identifiants lisibles resteraient dans le coffre (l'utilisateur serait reconnecté au redémarrage).
+        if (s) return;
+        setError("logout");
+        const attempt = ++wipe.current;
+        setTimeout(() => {
+          // un nouveau login ou une autre déconnexion entre-temps annule ce nettoyage : il n'efface jamais une session plus récente
+          if (attempt !== wipe.current) return;
+          void vault
+            .write(storageKey, null)
+            .then(() => attempt === wipe.current && setError(null))
+            .catch(() => undefined);
+        }, 3000);
+      }
     },
     [storageKey],
   );
@@ -89,7 +117,14 @@ export const LoginForm = ({ locale, auth }: { locale: Locale; auth: Auth }) => {
       </Txt>
       {auth.error ? (
         <Txt locale={locale} color="#A52D32">
-          {t(locale, auth.error === "invalid" ? "auth.error.invalid" : "auth.error.unavailable")}
+          {t(
+            locale,
+            auth.error === "invalid"
+              ? "auth.error.invalid"
+              : auth.error === "logout"
+                ? "auth.error.logout"
+                : "auth.error.unavailable",
+          )}
         </Txt>
       ) : null}
       <TextInput
