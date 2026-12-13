@@ -26,6 +26,10 @@ export default async function Panier({
   const { data: items } = await client
     .from("cart_items")
     .select("sku_id,quantity,skus(code,price_cents,products(name_fr,name_ar))");
+  const { data: wilayas } = await client
+    .from("wilayas")
+    .select("code,name_fr,name_ar")
+    .order("code");
   const { data: addresses } = await client.from("buyer_addresses").select("id,label,city");
   type Row = {
     sku_id: string;
@@ -109,7 +113,17 @@ export default async function Panier({
         {(["label", "recipient", "line1", "city", "wilaya"] as const).map((f) => (
           <label key={f}>
             {t(locale, `cart.field.${f}`)}
-            <input name={f} required maxLength={200} />
+            {f === "wilaya" && (wilayas ?? []).length > 0 ? (
+              <select name={f} required>
+                {(wilayas ?? []).map((w) => (
+                  <option key={w.code} value={w.name_fr}>
+                    {w.code} — {locale === "ar" ? w.name_ar : w.name_fr}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input name={f} required maxLength={200} />
+            )}
           </label>
         ))}
         <button type="submit">{t(locale, "cart.addAddress")}</button>

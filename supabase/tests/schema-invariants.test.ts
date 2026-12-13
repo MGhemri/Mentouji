@@ -68,6 +68,7 @@ describe("invariants du schéma", () => {
     expect(rows.map((r) => `${r.table_name}:${r.privilege_type}`).sort()).toEqual([
       "categories:SELECT",
       "category_attributes:SELECT",
+      "communes:SELECT",
       "product_attribute_values:SELECT",
       "product_details:SELECT",
       "product_photos:SELECT",
@@ -75,6 +76,7 @@ describe("invariants du schéma", () => {
       "skus:SELECT",
       "store_profiles:SELECT",
       "stores:SELECT",
+      "wilayas:SELECT",
     ]);
   });
   it("authenticated n'a aucun DELETE/TRUNCATE et aucune écriture sur les tables sensibles", async () => {

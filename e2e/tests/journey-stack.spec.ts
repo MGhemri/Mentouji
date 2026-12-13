@@ -103,7 +103,7 @@ test("acheteur : catalogue -> panier -> adresse -> commande simulée -> suivi, s
   await page.fill('input[name="recipient"]', "Acheteur Fictif");
   await page.fill('input[name="line1"]', "1 rue Fictive");
   await page.fill('input[name="city"]', "Alger");
-  await page.fill('input[name="wilaya"]', "Alger");
+  await page.selectOption('select[name="wilaya"]', "Alger");
   await page.getByRole("button", { name: "Enregistrer l'adresse" }).click();
   await expect(page.getByText("Paiement simulé")).toBeVisible();
   await page.getByRole("button", { name: /Valider la commande/ }).click();
