@@ -2,13 +2,14 @@
   "expo": {
     "name": "Mentouji",
     "slug": "buyer-mobile",
-    "version": "0.0.0",
+    "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/brand/app-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "dz.mentouji.app"
+      "bundleIdentifier": "dz.mentouji.app",
+      "buildNumber": "1"
     },
     "android": {
       "package": "dz.mentouji.app",
@@ -23,10 +24,12 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-foreground.png",
         "backgroundColor": "#045C02"
-      }
+      },
+      "versionCode": 1
     },
     "extra": {
       "note": "Identifiants validés par le propriétaire (2026-12-10). Rien n'est enregistré dans les stores."
-    }
+    },
+    "plugins": ["../../scripts/with-android-release-signing.js"]
   }
 }

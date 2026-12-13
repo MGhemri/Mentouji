@@ -35,6 +35,8 @@ jobs:
         run: node scripts/gen-tokens.mjs --check
       - name: Traçabilité des exigences
         run: node scripts/check-traceability.mjs
+      - name: Versions des applications mobiles
+        run: node scripts/check-mobile-versions.mjs
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Tests unitaires (domaine, i18n, tokens, logos, UI)
