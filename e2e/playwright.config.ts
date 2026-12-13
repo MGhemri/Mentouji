@@ -42,5 +42,6 @@ export default defineConfig({
         "**/settings-stack.spec.ts",
         "**/seller-orders-stack.spec.ts",
         "**/billing-stack.spec.ts",
+        "**/rfq-compare-stack.spec.ts",
       ],
 });
