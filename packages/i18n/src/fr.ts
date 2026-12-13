@@ -994,6 +994,10 @@ export const fr = {
   "b2bterms.kind.seller": "Producteur",
   "b2bterms.rate": "Taux du client (vide = taux général)",
   "b2bterms.save": "Enregistrer le taux",
+  "cartm.quote.wait": "Calcul des frais de livraison en cours…",
+  "cartm.quote.unserved": "Nous ne livrons pas cette adresse : choisissez une autre adresse.",
+  "cartm.quote.error":
+    "Frais de livraison indisponibles : vérifiez votre connexion puis changez d'adresse ou réessayez.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

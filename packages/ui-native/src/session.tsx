@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { refreshSession, signInWithPassword, type Session } from "@mentouji/domain";
+import * as SecureStore from "expo-secure-store";
+import {
+  createSessionVault,
+  refreshSession,
+  signInWithPassword,
+  type Session,
+} from "@mentouji/domain";
 import { type Locale, t } from "@mentouji/i18n";
 import { PrimaryButton } from "./index";
 import { Card, Txt } from "./kit";
 
 type Cfg = { url: string; anonKey: string } | null;
 
-// Limite connue : AsyncStorage n'est pas chiffré ; migrer vers un coffre sécurisé (Keychain/Keystore) avant la publication.
-const read = async (key: string): Promise<Session | null> => {
-  try {
-    const raw = await AsyncStorage.getItem(key);
-    const s = raw ? (JSON.parse(raw) as Session) : null;
-    return s && typeof s.refreshToken === "string" ? s : null;
-  } catch {
-    return null;
-  }
-};
+// Jetons dans le coffre natif (Keychain iOS / Keystore Android). Les anciennes copies d'AsyncStorage (non chiffré) sont migrées puis effacées.
+// Les clés du coffre natif n'acceptent que lettres, chiffres, « . », « - » et « _ » : les clés des applications y satisfont.
+const vault = createSessionVault(
+  {
+    get: (k) => SecureStore.getItemAsync(k),
+    set: (k, v) => SecureStore.setItemAsync(k, v),
+    remove: (k) => SecureStore.deleteItemAsync(k),
+  },
+  {
+    get: (k) => AsyncStorage.getItem(k),
+    set: (k, v) => AsyncStorage.setItem(k, v),
+    remove: (k) => AsyncStorage.removeItem(k),
+  },
+);
+const read = (key: string): Promise<Session | null> => vault.read(key);
 
 export type Auth = {
   session: Session | null;
@@ -38,8 +49,7 @@ export const useSession = (cfg: Cfg, storageKey: string): Auth => {
   const save = useCallback(
     async (s: Session | null) => {
       setSession(s);
-      if (s) await AsyncStorage.setItem(storageKey, JSON.stringify(s));
-      else await AsyncStorage.removeItem(storageKey);
+      await vault.write(storageKey, s);
     },
     [storageKey],
   );
