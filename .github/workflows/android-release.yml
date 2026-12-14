@@ -31,6 +31,17 @@ jobs:
           for v in KS KP KA KK; do
             [ -n "${!v}" ] || { echo "Secret manquant (voir docs/PUBLICATION-ANDROID.md)"; exit 1; }
           done
+      - name: Vérifier la configuration de l'API (sinon l'appli sortirait en mode démo)
+        env:
+          API_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          API_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL }}
+        run: |
+          for v in API_URL API_KEY WEB_URL; do
+            [ -n "${!v}" ] || { echo "Variable de dépôt manquante : $v (EXPO_PUBLIC_*, voir docs/PUBLICATION-ANDROID.md) : l'appli sortirait en mode démo"; exit 1; }
+          done
+          case "$API_URL" in https://*) ;; *) echo "EXPO_PUBLIC_SUPABASE_URL doit être en https"; exit 1;; esac
+          case "$WEB_URL" in https://*) ;; *) echo "EXPO_PUBLIC_WEB_URL doit être en https"; exit 1;; esac
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -54,6 +65,9 @@ jobs:
         working-directory: apps/${{ inputs.app }}
         run: pnpm exec expo prebuild --platform android --no-install --clean
         env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -67,6 +81,9 @@ jobs:
           exit 1
         env:
           NODE_ENV: production
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}

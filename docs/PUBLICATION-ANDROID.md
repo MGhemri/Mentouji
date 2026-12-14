@@ -34,7 +34,9 @@ Conserver le fichier et ses mots de passe en lieu sûr (une copie hors ligne) : 
 
 ## Construire l'AAB signé
 
-Workflow manuel `.github/workflows/android-release.yml` (Actions, « Android AAB signé », choisir `buyer-mobile` ou `seller-mobile`). Il refuse de démarrer si un secret manque, signe via le plugin `scripts/with-android-release-signing.js` (variables d'environnement uniquement), vérifie que l'AAB n'est pas signé en débogage, puis dépose l'AAB en artefact (14 jours). Le déposer ensuite à la main sur la piste de test fermé de la fiche Play Console. Aucun envoi automatique.
+**Connexion au serveur (variables de dépôt, pas des secrets : la clé anon est publique par conception).** Sans elles, l'application sort en mode démonstration (bandeau et données fictives). À créer dans Settings, Secrets and variables, Actions, onglet *Variables* : `EXPO_PUBLIC_SUPABASE_URL` (préproduction : `https://api-dev.mentouji.com`), `EXPO_PUBLIC_SUPABASE_ANON_KEY` (clé anon publique de la préproduction, la même valeur que `NEXT_PUBLIC_SUPABASE_ANON_KEY` de l'environnement `staging`) et `EXPO_PUBLIC_WEB_URL` (`https://dev.mentouji.com`). Le workflow échoue avant toute construction si l'une manque ou n'est pas en https, et les transmet à `expo prebuild` et à `bundleRelease` (Metro les intègre au bundle). Ne jamais y mettre la clé `service_role`.
+
+Workflow manuel `.github/workflows/android-release.yml` (Actions, « Android AAB signé », choisir `buyer-mobile` ou `seller-mobile`). Il refuse de démarrer si un secret ou une variable d'API manque, signe via le plugin `scripts/with-android-release-signing.js` (variables d'environnement uniquement), vérifie que l'AAB n'est pas signé en débogage, puis dépose l'AAB en artefact (14 jours). Le déposer ensuite à la main sur la piste de test fermé de la fiche Play Console. Aucun envoi automatique.
 
 Sans les variables de signature (smokes CI, développement), le plugin ne change rien et la signature de débogage reste utilisée.
 
