@@ -35,7 +35,7 @@ export default async function Panier({
               (x): x is { sku: string; reason: string } =>
                 typeof x?.sku === "string" && typeof x?.reason === "string",
             )
-            .slice(0, 10)
+            .slice(0, 30)
         : [];
     } catch {
       return [];
@@ -95,6 +95,9 @@ export default async function Panier({
                 </li>
               ))}
             </ul>
+          )}
+          {Number(ignores) > skippedLines.length && skippedLines.length > 0 && (
+            <p>{t(locale, "cart.reorder.more")}</p>
           )}
         </>
       )}
