@@ -1010,6 +1010,7 @@ export const ar: Record<keyof typeof fr, string> = {
   "cart.field.loading": "جارٍ تحميل البلديات…",
   "cartm.geo.search": "ابحث…",
   "shop.geo.error": "المرجع الجغرافي غير متاح. تحقق من اتصالك ثم أعد المحاولة.",
+  "cart.reorder.more": "القائمة محدودة بأول 30 سطرًا؛ العدد الإجمالي أعلاه كامل.",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",

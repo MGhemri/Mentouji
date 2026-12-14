@@ -82,8 +82,8 @@ export const reorderOrder = async (formData: FormData) => {
   const r = data as { added?: number; skipped?: { sku?: unknown; reason?: unknown }[] } | null;
   const lines = (r?.skipped ?? [])
     .filter((x) => typeof x.sku === "string" && typeof x.reason === "string")
-    .slice(0, 10)
-    .map((x) => ({ sku: String(x.sku).slice(0, 40), reason: String(x.reason).slice(0, 120) }));
+    .slice(0, 30)
+    .map((x) => ({ sku: String(x.sku).slice(0, 30), reason: String(x.reason).slice(0, 80) }));
   const detail = lines.length
     ? `&lignes=${Buffer.from(JSON.stringify(lines)).toString("base64url")}`
     : "";
