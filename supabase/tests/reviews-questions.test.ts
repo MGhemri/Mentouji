@@ -73,6 +73,23 @@ describe("avis vérifiés", () => {
   });
 });
 
+describe("produits évaluables d'une commande", () => {
+  it("liste les produits d'une commande livrée de l'acheteur, même archivés ; refuse sinon", async () => {
+    await db.admin.query("update products set status='archived' where id=$1", [product]);
+    const rows = await act<{ product_id: string; name: string }>(
+      w.u.buyer1,
+      "select * from order_review_products($1)",
+      [delivered],
+    );
+    expect(rows).toEqual([{ product_id: product, name: "Miel" }]);
+    const pending = (globalThis as { pending?: string }).pending!;
+    expect(await errorOf(act(w.u.buyer1, "select * from order_review_products($1)", [pending]))).toMatch(/introuvable/);
+    expect(await errorOf(act(w.u.buyer2, "select * from order_review_products($1)", [delivered]))).toMatch(/introuvable/);
+    expect(await errorOf(as(db, null, (q) => q("select * from order_review_products($1)", [delivered])))).not.toBe("");
+    await db.admin.query("update products set status='active' where id=$1", [product]);
+  });
+});
+
 describe("questions-réponses", () => {
   it("tout compte pose une question, la boutique répond, pas une autre boutique", async () => {
     const q = (

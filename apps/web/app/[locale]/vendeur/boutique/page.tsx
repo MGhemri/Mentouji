@@ -4,6 +4,7 @@ import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { saveStep } from "./actions";
+import { OriginFields } from "./origin-fields";
 import { STEPS } from "./steps";
 
 // Boutique virtuelle : assistant en volets, brouillon enregistré à chaque étape ; les fiches produit reprennent ces données.
@@ -55,6 +56,10 @@ export default async function Boutique({
     .select("phone")
     .eq("store_id", store.id)
     .maybeSingle();
+  const { data: wilayas } =
+    step.id === "origine"
+      ? await client.from("wilayas").select("code,name_fr,name_ar").order("code")
+      : { data: [] };
   const done: string[] = profile?.steps_done ?? [];
   const value = (name: string): string => {
     if (name === "phone") return priv?.phone ?? "";
@@ -113,40 +118,56 @@ export default async function Boutique({
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="store" value={store.id} />
         <input type="hidden" name="step" value={step.id} />
-        {step.fields.map((f) => {
-          const label = t(locale, `shop.field.${f.name}` as never);
-          const hint = t(locale, `shop.hint.${f.name}` as never);
-          const rtl = f.name.endsWith("_ar") ? "rtl" : undefined;
-          return (
-            <label key={f.name}>
-              {label}
-              {f.kind === "area" ? (
-                <textarea
-                  name={f.name}
-                  rows={4}
-                  maxLength={f.max}
-                  defaultValue={value(f.name)}
-                  placeholder={hint}
-                  dir={rtl}
-                />
-              ) : f.kind === "check" ? (
-                <input type="checkbox" name={f.name} defaultChecked={value(f.name) === "true"} />
-              ) : (
-                <input
-                  name={f.name}
-                  type={f.kind === "number" ? "number" : f.kind === "phone" ? "tel" : "text"}
-                  min={f.kind === "number" ? 0 : undefined}
-                  max={f.kind === "number" ? 60 : undefined}
-                  maxLength={f.kind === "text" ? f.max : undefined}
-                  defaultValue={value(f.name)}
-                  placeholder={hint}
-                  dir={rtl}
-                />
-              )}
-              <small>{hint}</small>
-            </label>
-          );
-        })}
+        {step.id === "origine" ? (
+          <OriginFields
+            locale={locale}
+            wilayas={wilayas ?? []}
+            initialWilaya={value("wilaya")}
+            initialCommune={value("commune")}
+            labels={{
+              wilaya: t(locale, "shop.field.wilaya"),
+              commune: t(locale, "shop.field.commune"),
+              choose: t(locale, "cart.field.choose"),
+              loading: t(locale, "cart.field.loading"),
+            }}
+          />
+        ) : null}
+        {step.fields
+          .filter((f) => !(step.id === "origine" && (f.name === "wilaya" || f.name === "commune")))
+          .map((f) => {
+            const label = t(locale, `shop.field.${f.name}` as never);
+            const hint = t(locale, `shop.hint.${f.name}` as never);
+            const rtl = f.name.endsWith("_ar") ? "rtl" : undefined;
+            return (
+              <label key={f.name}>
+                {label}
+                {f.kind === "area" ? (
+                  <textarea
+                    name={f.name}
+                    rows={4}
+                    maxLength={f.max}
+                    defaultValue={value(f.name)}
+                    placeholder={hint}
+                    dir={rtl}
+                  />
+                ) : f.kind === "check" ? (
+                  <input type="checkbox" name={f.name} defaultChecked={value(f.name) === "true"} />
+                ) : (
+                  <input
+                    name={f.name}
+                    type={f.kind === "number" ? "number" : f.kind === "phone" ? "tel" : "text"}
+                    min={f.kind === "number" ? 0 : undefined}
+                    max={f.kind === "number" ? 60 : undefined}
+                    maxLength={f.kind === "text" ? f.max : undefined}
+                    defaultValue={value(f.name)}
+                    placeholder={hint}
+                    dir={rtl}
+                  />
+                )}
+                <small>{hint}</small>
+              </label>
+            );
+          })}
         {step.id === "identite" && <p>{t(locale, "shop.photos.soon")}</p>}
         <button type="submit">
           {n < STEPS.length ? t(locale, "shop.next") : t(locale, "shop.finish")}
