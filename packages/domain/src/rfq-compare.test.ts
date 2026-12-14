@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compareOffers } from "./rfq-compare";
 
-const o = (id: string, p: number, d: number) => ({
+const o = (id: string, p: number | string | bigint, d: number) => ({
   id,
   storeId: `s-${id}`,
   unitPriceCents: p,
@@ -16,14 +16,14 @@ describe("comparatif des offres", () => {
       totalCents: "50000",
       cheapest: true,
       fastest: false,
-      extraCents: 0,
+      extraCents: "0",
     });
     expect(r[1]).toMatchObject({ cheapest: true, fastest: false });
     expect(r[2]).toMatchObject({
       totalCents: "60000",
       cheapest: false,
       fastest: true,
-      extraCents: 200,
+      extraCents: "200",
     });
   });
   it("vide : liste vide ; une seule offre : à la fois moins chère et plus rapide", () => {
@@ -35,6 +35,20 @@ describe("comparatif des offres", () => {
       "9000000000000000",
     );
     expect(compareOffers([o("a", 100, 1)], -5)[0]!.totalCents).toBe("0");
+  });
+  it("prix unitaire au-delà de 2^53 : aucune perte de centimes (chaîne ou bigint)", () => {
+    const r = compareOffers([o("a", "9007199254740993", 1), o("b", 9007199254740995n, 1)], 3);
+    expect(r[0]).toMatchObject({
+      id: "a",
+      unitPriceCents: "9007199254740993",
+      totalCents: "27021597764222979",
+      extraCents: "0",
+    });
+    expect(r[1]).toMatchObject({
+      unitPriceCents: "9007199254740995",
+      extraCents: "2",
+      cheapest: false,
+    });
   });
   it("égalité stable : à prix et délai égaux, ordre par identifiant", () => {
     expect(compareOffers([o("z", 1, 1), o("a", 1, 1)], 1).map((x) => x.id)).toEqual(["a", "z"]);
