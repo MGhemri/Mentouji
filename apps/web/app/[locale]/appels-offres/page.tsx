@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { formatDinar, toCentimes } from "@mentouji/domain";
+import { compareOffers, formatDinar, offerFromRow, RFQ_RESPONSES_SELECT } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
@@ -33,12 +33,10 @@ export default async function AppelsOffres({
     .select("id,buyer_org_id,title,details,quantity,unit,deadline,status,awarded_response")
     .order("created_at", { ascending: false })
     .limit(50);
-  const { data: responses } = await client
-    .from("rfq_responses")
-    .select("id,rfq_id,store_id,unit_price_cents,lead_time_days,note");
+  const { data: responses } = await client.from("rfq_responses").select(RFQ_RESPONSES_SELECT);
   const mine = new Set((orgs ?? []).map((o) => o.id));
   const hidden = <input type="hidden" name="locale" value={locale} />;
-  const money = (c: number) => formatDinar(toCentimes(String(c)), intlLocale(locale));
+  const money = (c: number | string) => formatDinar(BigInt(c), intlLocale(locale));
   return (
     <main style={{ maxInlineSize: "46rem" }}>
       <h1 className="mj-title">{t(locale, "rfq.title")}</h1>
@@ -54,6 +52,40 @@ export default async function AppelsOffres({
               <strong>{r.title}</strong> — {r.quantity} {r.unit} —{" "}
               {t(locale, `rfq.status.${r.status}` as never)}
               {r.details ? <p>{r.details}</p> : null}
+              {own && rs.length >= 2 ? (
+                <table data-testid="rfq-compare">
+                  <caption>{t(locale, "rfq.compare")}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(locale, "rfq.store")}</th>
+                      <th scope="col">{t(locale, "rfq.price")}</th>
+                      <th scope="col">{t(locale, "rfq.total")}</th>
+                      <th scope="col">{t(locale, "rfq.lead")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compareOffers(
+                      rs.map((x) => offerFromRow(x)),
+                      r.quantity,
+                    ).map((c) => (
+                      <tr key={c.id}>
+                        <th scope="row">
+                          {(stores ?? []).find((s) => s.id === c.storeId)?.name ?? ""}
+                        </th>
+                        <td>
+                          {formatDinar(BigInt(c.unitPriceCents), intlLocale(locale))}
+                          {c.cheapest ? ` — ${t(locale, "rfq.cheapest")}` : ""}
+                        </td>
+                        <td>{formatDinar(BigInt(c.totalCents), intlLocale(locale))}</td>
+                        <td>
+                          {c.leadTimeDays} {t(locale, "rfq.days")}
+                          {c.fastest ? ` — ${t(locale, "rfq.fastest")}` : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
               <ul>
                 {rs.map((x) => (
                   <li key={x.id}>
