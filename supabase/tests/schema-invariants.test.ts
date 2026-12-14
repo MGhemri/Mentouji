@@ -39,7 +39,7 @@ describe("invariants du schéma", () => {
   it("seuls ADMIN et MANAGER détiennent role.assign et config.manage ; MANAGER et ADMIN ne se créent que par ADMIN (role.assign.privileged)", async () => {
     const rows = (
       await db.admin.query(
-        "select distinct role::text from role_permissions where permission in ('role.assign','config.manage')",
+        "select distinct role::text from role_permissions where permission in ('role.assign','config.manage') order by 1",
       )
     ).rows;
     expect(rows.map((r) => r.role)).toEqual(["ADMIN", "MANAGER"]);

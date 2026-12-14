@@ -9,7 +9,8 @@ const csp = [
   "script-src 'self' 'unsafe-inline'" +
     (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Photos de produits : stockage public de Supabase (même origine que l'API), sinon le navigateur les bloque.
+  `img-src 'self' data: ${supabase}`.trim(),
   "font-src 'self'",
   `connect-src 'self' ${supabase}`.trim(),
   "object-src 'none'",
