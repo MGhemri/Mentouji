@@ -22,9 +22,11 @@ for (const app of APPS) {
         await page.goto(`${app.base}/${locale}`);
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(page.locator("html")).toHaveAttribute("dir", dir);
-        await expect(page.getByRole("note")).toContainText(
-          locale === "fr" ? "non authentifiés" : "غير موثَّقة",
-        );
+        // Le site web n'est plus un démonstrateur (accueil réel, connexion et inscription) ; le bandeau reste sur le back-office.
+        if (app.name !== "web")
+          await expect(page.getByRole("note")).toContainText(
+            locale === "fr" ? "non authentifiés" : "غير موثَّقة",
+          );
         const img = page.locator("img.mj-logo");
         await expect(img).toBeVisible();
         expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(
