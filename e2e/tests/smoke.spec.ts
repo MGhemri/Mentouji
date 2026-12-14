@@ -12,9 +12,7 @@ for (const app of APPS) {
       ["fr", "ltr", "fr"],
       ["ar", "rtl", "ar"],
     ] as const) {
-      test(`${locale} : lang/dir, bandeau démonstrateur, logo officiel chargé, pas de débordement`, async ({
-        page,
-      }) => {
+      test(`${locale} : lang/dir, logo officiel chargé, pas de débordement`, async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 700 });
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(e.message));
@@ -22,9 +20,7 @@ for (const app of APPS) {
         await page.goto(`${app.base}/${locale}`);
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(page.locator("html")).toHaveAttribute("dir", dir);
-        await expect(page.getByRole("note")).toContainText(
-          locale === "fr" ? "non authentifiés" : "غير موثَّقة",
-        );
+        // Les accueils du site web et du back-office ne sont plus des démonstrateurs : plus de bandeau « non authentifiés ».
         const img = page.locator("img.mj-logo");
         await expect(img).toBeVisible();
         expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(
