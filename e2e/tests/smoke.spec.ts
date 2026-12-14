@@ -171,7 +171,7 @@ import AxeBuilder from "@axe-core/playwright";
 for (const app of APPS) {
   for (const locale of ["fr", "ar"] as const) {
     const paths = ["", "/connexion", "/etats/error", "/etats/forbidden"];
-    if (app.name === "web") paths.push("/catalogue"); // catalogue public : état « indisponible » sans configuration
+    if (app.name === "web") paths.push("/catalogue", "/suppression-compte"); // catalogue public : état « indisponible » sans configuration
     for (const path of paths) {
       test(`${app.name} ${locale}${path || "/"} : axe-core sans violation critique/sérieuse`, async ({
         page,
@@ -187,4 +187,21 @@ for (const app of APPS) {
       });
     }
   }
+}
+
+// Suppression du compte : page publique (sans connexion), dans les deux langues, exigée par Google Play.
+for (const [locale, title] of [
+  ["fr", "Suppression du compte"],
+  ["ar", "حذف الحساب"],
+] as const) {
+  test(`web ${locale}/suppression-compte : page publique avec titre et lien dans le pied de page`, async ({
+    page,
+    request,
+  }) => {
+    const r = await request.get(`${APPS[0]!.base}/${locale}/suppression-compte`);
+    expect(r.status()).toBe(200);
+    await page.goto(`${APPS[0]!.base}/${locale}/suppression-compte`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator("footer a[href$='/suppression-compte']")).toBeVisible();
+  });
 }

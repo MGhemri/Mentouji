@@ -279,3 +279,4 @@ export const usePersistedLocale = (): {
 
 export * from "./kit";
 export * from "./session";
+export * from "./delete-account";

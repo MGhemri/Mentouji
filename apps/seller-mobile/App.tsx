@@ -13,6 +13,7 @@ import {
 import { otherLocale, t } from "@mentouji/i18n";
 import {
   AppRoot,
+  DeleteAccount,
   DemoBanner,
   LoginForm,
   Page,
@@ -101,6 +102,7 @@ export default function App() {
               onPress={() => void auth.logout()}
             />
           ) : null}
+          <DeleteAccount locale={locale} auth={auth} cfg={CFG} />
         </View>
       );
     if (needLogin)

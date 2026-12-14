@@ -1321,3 +1321,7 @@ export const orderReorder = async (
     return { ok: false, reason: "offline" };
   }
 };
+
+/** Suppression de compte (exigence des stores) : la base n'efface que le compte de l'appelant et refuse tant qu'il possède une organisation ou un rôle actif. */
+export const accountErase = (cfg: Cfg, token: string, fetchImpl: typeof fetch = fetch) =>
+  rpc(cfg, token, "account_erase", {}, fetchImpl);
