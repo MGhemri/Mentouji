@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import {
   DEMO_PRO,
@@ -26,7 +26,7 @@ import {
   useSession,
   type IconName,
 } from "@mentouji/ui-native";
-import { CFG, DEMO } from "./data";
+import { CFG, DEMO, WEB_URL } from "./data";
 import { Dashboard } from "./screens/dashboard";
 import { ProDemo, ProFinance, ProOrders, ProProducts } from "./screens/lists";
 import { ShopWizard } from "./screens/shop";
@@ -92,6 +92,15 @@ export default function App() {
               locale={locale}
               label={t(locale, "shopm.open")}
               onPress={() => setShopOpen(true)}
+            />
+          ) : null}
+          {WEB_URL ? (
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "privacy.policy")}
+              onPress={() =>
+                void Linking.openURL(`${WEB_URL.replace(/\/$/, "")}/${locale}/confidentialite`)
+              }
             />
           ) : null}
           {auth.session ? (

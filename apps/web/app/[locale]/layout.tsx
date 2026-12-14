@@ -35,6 +35,9 @@ export default async function LocaleLayout({
         style={{ margin: 0, padding: "var(--space-6)", minBlockSize: "100vh" }}
       >
         {children}
+        <footer style={{ marginBlockStart: "var(--space-6)" }}>
+          <a href={`/${locale}/confidentialite`}>{t(locale, "privacy.policy")}</a>
+        </footer>
       </body>
     </html>
   );

@@ -588,6 +588,15 @@ export const Profile = ({
         ) : null}
       </Card>
     )}
+    {WEB_URL ? (
+      <PrimaryButton
+        locale={locale}
+        label={t(locale, "privacy.policy")}
+        onPress={() =>
+          void Linking.openURL(`${WEB_URL.replace(/\/$/, "")}/${locale}/confidentialite`)
+        }
+      />
+    ) : null}
     {!demo && !auth.session ? <LoginForm locale={locale} auth={auth} /> : null}
     {!demo && auth.session ? <MyTickets locale={locale} auth={auth} /> : null}
     {auth.session ? (

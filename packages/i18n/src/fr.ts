@@ -1049,6 +1049,10 @@ export const fr = {
   "shop.geo.error":
     "Référentiel géographique indisponible. Vérifiez votre connexion puis réessayez.",
   "cart.reorder.more": "Liste limitée aux 30 premières lignes ; le total ci-dessus est complet.",
+  "privacy.policy": "Politique de confidentialité",
+  "privacy.contact": "Contact",
+  "privacy.contact.none":
+    "Pour toute demande, utilisez la page d'aide de votre compte une fois connecté.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",
