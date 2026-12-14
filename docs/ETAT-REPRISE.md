@@ -166,3 +166,10 @@ Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glis
 ## Issue #13, PR 6 (origine de la boutique, empilée sur la PR 2)
 
 Branche `claude/issue-13-pr6-origin-geo` (base : PR #20). Web `/vendeur/boutique`, volet Origine : wilaya puis commune du référentiel (`origin-fields.tsx`) ; le profil garde le nom français officiel en texte. Migration 0058 : un déclencheur refuse une wilaya ou une commune hors référentiel, seulement quand ces champs changent (un profil ancien n'est pas bloqué). Test : `supabase/tests/address-geo.test.ts`. App Pro mobile : même sélecteur (`apps/seller-mobile/screens/origin.tsx`, valeur enregistrée = nom français officiel). **Non exécuté** : écrans connectés ; parcours navigateur connecté du volet.
+
+## Données de test de la préproduction (14/12)
+
+`supabase/seed/staging.sql` (idempotent) et `scripts/seed-staging.mjs` (garde-fous : drapeau `staging`, API `api-dev.mentouji.com`, base locale, mot de passe par l'environnement) remplissent la préproduction de données **fictives** (4 boutiques, 5 produits, offres publiques et Business, livraison, 4 comptes de test). Procédure et rejeu : `docs/DEPLOIEMENT-STAGING.md`. Test : `supabase/tests/staging-seed.test.ts`. **Non exécuté** sur le VPS ni sur le vrai service d'authentification.
+
+
+Données de test étendues (14/12) : en plus du catalogue, `supabase/seed/staging.sql` charge des commandes à tous les états (acheteur : 5, entreprise : 2), des avis vérifiés, des questions-réponses, un appel d'offres ouvert avec deux offres, six comptes de l'équipe interne (un par rôle, sans administrateur) et le script envoie 3 visuels fictifs par produit vers le stockage. Tableau « Comment tester » dans `docs/DEPLOIEMENT-STAGING.md`. **Non exécuté** sur le VPS ni sur le vrai service de stockage.
