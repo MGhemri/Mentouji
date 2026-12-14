@@ -1049,6 +1049,19 @@ export const fr = {
   "shop.geo.error":
     "Référentiel géographique indisponible. Vérifiez votre connexion puis réessayez.",
   "cart.reorder.more": "Liste limitée aux 30 premières lignes ; le total ci-dessus est complet.",
+  "account.delete": "Supprimer mon compte",
+  "account.delete.warning":
+    "Cette action est définitive : votre compte est désactivé, vos adresses et votre panier sont effacés et vous ne pourrez plus vous connecter. Les commandes et factures déjà passées sont conservées sans vos données de contact, comme l'exige la loi.",
+  "account.delete.confirm": "Oui, supprimer définitivement mon compte",
+  "account.delete.cancel": "Annuler",
+  "account.delete.blocked":
+    "Suppression impossible tant que vous possédez une organisation ou un rôle actif : transférez-les ou clôturez-les d'abord (voir la page « Suppression du compte » du site).",
+  "account.delete.error":
+    "Suppression impossible pour le moment. Vérifiez votre connexion et réessayez.",
+  "account.delete.page": "Suppression du compte",
+  "account.delete.contact": "Contact",
+  "account.delete.contact.none":
+    "Pour toute demande, utilisez la page d'aide de votre compte une fois connecté.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

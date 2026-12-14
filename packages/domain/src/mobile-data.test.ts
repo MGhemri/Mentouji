@@ -23,6 +23,7 @@ import {
   fetchCommunes,
   addressSave,
   orderReorder,
+  accountErase,
   filterGeo,
   fetchDeliveryQuote,
   addressAdd,
@@ -572,5 +573,26 @@ describe("réassort mobile", () => {
       throw new Error("réseau");
     }) as unknown as typeof fetch;
     expect(await orderReorder(cfg, "t", "o1", off)).toEqual({ ok: false, reason: "offline" });
+  });
+});
+
+describe("suppression de compte mobile", () => {
+  it("appelle account_erase sans paramètre, distingue refus (organisation ou rôle), accès et réseau", async () => {
+    let seen: { url: string; body: string } | null = null;
+    const spy = (async (url: string, init: RequestInit) => {
+      seen = { url, body: String(init.body) };
+      return json({}, 200)(url, init);
+    }) as unknown as typeof fetch;
+    expect(await accountErase(cfg, "t", spy)).toEqual({ ok: true });
+    expect(seen).toEqual({
+      url: expect.stringContaining("/rest/v1/rpc/account_erase"),
+      body: "{}",
+    });
+    expect(await accountErase(cfg, "t", json({}, 400))).toEqual({ ok: false, reason: "refused" });
+    expect(await accountErase(cfg, "t", json({}, 401))).toEqual({ ok: false, reason: "auth" });
+    const off = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect(await accountErase(cfg, "t", off)).toEqual({ ok: false, reason: "offline" });
   });
 });

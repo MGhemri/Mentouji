@@ -30,6 +30,7 @@ import {
 import { intlLocale, type Locale, otherLocale, t } from "@mentouji/i18n";
 import {
   Card,
+  DeleteAccount,
   OrderTimeline,
   type Auth,
   ListRow,
@@ -597,6 +598,7 @@ export const Profile = ({
         onPress={() => void auth.logout()}
       />
     ) : null}
+    <DeleteAccount locale={locale} auth={auth} cfg={CFG} />
     <Txt locale={locale} size={11} color="#596047">
       {otherLocale(locale) === "ar" ? "FR" : "AR"}
     </Txt>

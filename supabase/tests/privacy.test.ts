@@ -64,6 +64,19 @@ describe("données personnelles", () => {
     ).rows[0];
     expect(p.display_name).toBeNull();
     expect(p.disabled_at).not.toBeNull();
+    // l'identité de connexion est neutralisée : plus d'adresse e-mail réelle, impossible de se reconnecter avec
+    const u = (
+      await db.admin.query("select email, raw_user_meta_data from auth.users where id=$1", [victim])
+    ).rows[0];
+    expect(u.email).toMatch(/@erased\.invalid$/);
+    expect(u.email).not.toContain("victime");
+    expect(u.raw_user_meta_data).toEqual({});
+  });
+  it("on ne peut effacer que son propre compte : l'effacement d'un utilisateur ne touche pas un autre", async () => {
+    const other = (await db.admin.query("select email from auth.users where id=$1", [w.u.buyer2]))
+      .rows[0];
+    expect(other.email).not.toMatch(/erased\.invalid/);
+    expect(await denied(as(db, null, (q) => q("select account_erase()")))).toBe(true);
   });
   it("la rétention supprime les paniers abandonnés au-delà de la durée configurée (service_role seulement)", async () => {
     const cat = (

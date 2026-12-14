@@ -1015,6 +1015,17 @@ export const ar: Record<keyof typeof fr, string> = {
   "cartm.geo.search": "ابحث…",
   "shop.geo.error": "المرجع الجغرافي غير متاح. تحقق من اتصالك ثم أعد المحاولة.",
   "cart.reorder.more": "القائمة محدودة بأول 30 سطرًا؛ العدد الإجمالي أعلاه كامل.",
+  "account.delete": "حذف حسابي",
+  "account.delete.warning":
+    "هذا الإجراء نهائي: يُعطَّل حسابك وتُمسح عناوينك وسلتك ولن تتمكن من تسجيل الدخول بعد ذلك. تُحفظ الطلبات والفواتير السابقة دون بيانات الاتصال الخاصة بك، كما يقتضي القانون.",
+  "account.delete.confirm": "نعم، احذف حسابي نهائيًا",
+  "account.delete.cancel": "إلغاء",
+  "account.delete.blocked":
+    "لا يمكن الحذف ما دمتَ تملك مؤسسة أو دورًا نشطًا: انقلها أو أغلقها أولًا (راجع صفحة «حذف الحساب» في الموقع).",
+  "account.delete.error": "تعذّر الحذف حاليًا. تحقق من اتصالك وأعد المحاولة.",
+  "account.delete.page": "حذف الحساب",
+  "account.delete.contact": "التواصل",
+  "account.delete.contact.none": "لأي طلب، استعمل صفحة المساعدة في حسابك بعد تسجيل الدخول.",
   "experience.public": "منتوجي",
   "experience.pro": "منتوجي برو",
   "experience.business": "منتوجي بيزنس",
