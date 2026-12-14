@@ -135,6 +135,10 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - `e2e/tests/rfq-compare-stack.spec.ts` (pile réelle, exécuté seulement en CI avec `E2E_STACK=1`) : un acheteur Business publie un appel d'offres, deux vendeurs répondent (prix et délais différents), l'acheteur voit le comparatif (moins cher / plus rapide, totaux), un vendeur ne voit pas l'offre du concurrent, l'acheteur retient une offre.
 - Données fictives, drapeau `business.rfq` activé seulement par la préparation SQL du test. Non exécuté localement : le résultat n'est connu que par la CI.
 
+## Issue #13, PR 5 (mobile : avis et tickets)
+
+Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.
+
 ## Issue #13, PR 1 : appli mobile (13/12)
 
 - **01 Jetons chiffrés** : les sessions des deux apps sont dans le coffre natif (`expo-secure-store`, Keychain iOS / Keystore Android), découpées en morceaux (`packages/domain/src/session-vault.ts`, testé : écriture, relecture, migration puis effacement de l'ancienne copie AsyncStorage, échec du coffre sans perte de session, déconnexion, renouvellement, données altérées). Reste à vérifier sur appareil (voir protocole de recette).
@@ -152,3 +156,7 @@ Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glis
 - `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
 - Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
 - Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.
+
+## Issue #13, PR 6 (origine de la boutique, empilée sur la PR 2)
+
+Branche `claude/issue-13-pr6-origin-geo` (base : PR #20). Web `/vendeur/boutique`, volet Origine : wilaya puis commune du référentiel (`origin-fields.tsx`) ; le profil garde le nom français officiel en texte. Migration 0058 : un déclencheur refuse une wilaya ou une commune hors référentiel, seulement quand ces champs changent (un profil ancien n'est pas bloqué). Test : `supabase/tests/address-geo.test.ts`. App Pro mobile : même sélecteur (`apps/seller-mobile/screens/origin.tsx`, valeur enregistrée = nom français officiel). **Non exécuté** : écrans connectés ; parcours navigateur connecté du volet.
