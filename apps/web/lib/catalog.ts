@@ -57,7 +57,7 @@ export const loadProductCards = async (
   const rows = data ?? [];
   const ids = rows.map((r) => String(r.id));
   const [skus, photos, featured] = await Promise.all([
-    ids.length ? client.from("skus").select("product_id,price_cents").in("product_id", ids) : null,
+    ids.length ? client.from("skus").select("product_id,price_cents::text").in("product_id", ids) : null,
     ids.length
       ? client
           .from("product_photos")
@@ -69,7 +69,9 @@ export const loadProductCards = async (
   ]);
   const min = new Map<string, bigint>();
   for (const s of skus?.data ?? []) {
-    const cents = toCentimes(s.price_cents as number);
+    const raw = s.price_cents;
+    if (typeof raw !== "string" || !/^\d+$/.test(raw)) return { cards: [], error: true };
+    const cents = toCentimes(raw);
     const cur = min.get(String(s.product_id));
     if (cur === undefined || cents < cur) min.set(String(s.product_id), cents);
   }
