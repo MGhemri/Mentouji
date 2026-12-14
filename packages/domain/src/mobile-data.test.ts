@@ -22,12 +22,22 @@ import {
   fetchWilayas,
   fetchCommunes,
   addressSave,
+  orderReorder,
   filterGeo,
   fetchDeliveryQuote,
   addressAdd,
   cartPaymentMethods,
   checkoutPlace,
   newCheckoutKey,
+  fetchOrderProducts,
+  validateReview,
+  validateTicket,
+  reviewSubmit,
+  ticketOpen,
+  ticketReply,
+  ticketClose,
+  fetchMyTickets,
+  fetchTicketMessages,
 } from "./mobile-data";
 
 const cfg = { url: "https://example.test", anonKey: "anon" };
@@ -404,14 +414,18 @@ describe("frais de livraison mobiles", () => {
 describe("référentiel géographique mobile", () => {
   it("lit les wilayas et les communes en FR ou AR, ignore les lignes invalides, refuse un code invalide", async () => {
     const w = json([{ code: "16", name_fr: "Alger", name_ar: "الجزائر" }, { code: 5 }]);
-    expect(await fetchWilayas(cfg, null, "fr", w)).toEqual([{ id: "16", label: "16 — Alger" }]);
-    expect(await fetchWilayas(cfg, null, "ar", w)).toEqual([{ id: "16", label: "16 — الجزائر" }]);
+    expect(await fetchWilayas(cfg, null, "fr", w)).toEqual([
+      { id: "16", name: "Alger", label: "16 — Alger" },
+    ]);
+    expect(await fetchWilayas(cfg, null, "ar", w)).toEqual([
+      { id: "16", name: "Alger", label: "16 — الجزائر" },
+    ]);
     const c = json([{ id: "c1", name_fr: "Bab El Oued", name_ar: "باب الوادي" }, { name_fr: "X" }]);
     expect(await fetchCommunes(cfg, "t", "16", "fr", c)).toEqual([
-      { id: "c1", label: "Bab El Oued" },
+      { id: "c1", name: "Bab El Oued", label: "Bab El Oued" },
     ]);
     expect(await fetchCommunes(cfg, "t", "16", "ar", c)).toEqual([
-      { id: "c1", label: "باب الوادي" },
+      { id: "c1", name: "Bab El Oued", label: "باب الوادي" },
     ]);
     expect(await fetchCommunes(cfg, "t", "1; drop", "fr", c)).toBeNull();
     expect(await fetchCommunes(cfg, "t", "16", "fr", json({}, 500))).toBeNull();
@@ -429,5 +443,134 @@ describe("référentiel géographique mobile", () => {
     expect(filterGeo(items, "bejaia")).toEqual([items[0]]);
     expect(filterGeo(items, "")).toHaveLength(2);
     expect(filterGeo(items, "zzz")).toEqual([]);
+  });
+});
+
+describe("avis et tickets mobiles", () => {
+  it("validation : mêmes bornes que la base", () => {
+    expect(validateReview(5, "Très bon")).toBeNull();
+    expect(validateReview(0, "Très bon")).toBe("rating");
+    expect(validateReview(6, "Très bon")).toBe("rating");
+    expect(validateReview(2.5, "Très bon")).toBe("rating");
+    expect(validateReview(4, "  a ")).toBe("body");
+    expect(validateReview(4, "x".repeat(1501))).toBe("body");
+    expect(validateTicket("Colis", "Bonjour")).toBeNull();
+    expect(validateTicket("ab", "Bonjour")).toBe("subject");
+    expect(validateTicket("Colis", "   ")).toBe("body");
+    expect(validateTicket("Colis", "x".repeat(3001))).toBe("body");
+  });
+  it("produits d'une commande : lecture par l'opération serveur, null si refus ou réseau", async () => {
+    const rows = [
+      { product_id: "p1", name: "Miel" },
+      { product_id: "p2", name: "Huile" },
+      { product_id: 3, name: "Mal formé" },
+    ];
+    expect(await fetchOrderProducts(cfg, "t", "o1", json(rows))).toEqual([
+      { productId: "p1", name: "Miel" },
+      { productId: "p2", name: "Huile" },
+    ]);
+    expect(await fetchOrderProducts(cfg, "t", "o1", json({}, 401))).toBeNull();
+    const off = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect(await fetchOrderProducts(cfg, "t", "o1", off)).toBeNull();
+  });
+  it("RPC : paramètres envoyés, refus et hors ligne distingués", async () => {
+    const calls: { url: string; body: string }[] = [];
+    const spy = (async (url: string, init: { body: string }) => {
+      calls.push({ url, body: init.body });
+      return new Response("null", { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(
+      await reviewSubmit(
+        cfg,
+        "t",
+        { productId: "p", orderId: "o", rating: 4, body: " bien " },
+        spy,
+      ),
+    ).toEqual({ ok: true });
+    expect(JSON.parse(calls[0]!.body)).toEqual({
+      p_product: "p",
+      p_order: "o",
+      p_rating: 4,
+      p_body: "bien",
+    });
+    expect(await ticketOpen(cfg, "t", { subject: " Colis ", body: " Bonjour " }, spy)).toEqual({
+      ok: true,
+    });
+    expect(JSON.parse(calls[1]!.body)).toEqual({
+      p_subject: "Colis",
+      p_body: "Bonjour",
+      p_order: null,
+    });
+    await ticketReply(cfg, "t", "t1", " Merci ", spy);
+    expect(JSON.parse(calls[2]!.body)).toEqual({ p_ticket: "t1", p_body: "Merci" });
+    await ticketClose(cfg, "t", "t1", spy);
+    expect(calls[3]!.url).toContain("/rpc/ticket_close");
+    expect(
+      await reviewSubmit(
+        cfg,
+        "t",
+        { productId: "p", orderId: "o", rating: 4, body: "bien" },
+        json({}, 403),
+      ),
+    ).toEqual({ ok: false, reason: "auth" });
+    expect(await ticketOpen(cfg, "t", { subject: "Colis", body: "x" }, json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+  });
+  it("lecture des tickets et messages : null en cas d'erreur", async () => {
+    expect(
+      await fetchMyTickets(
+        cfg,
+        "t",
+        "u1",
+        json([{ id: "t1", subject: "S", status: "open", updated_at: "x" }]),
+      ),
+    ).toHaveLength(1);
+    expect(await fetchMyTickets(cfg, "t", "u1", json({}, 500))).toBeNull();
+    // la liste personnelle est filtrée sur le demandeur, pas seulement par la RLS
+    const calls: string[] = [];
+    await fetchMyTickets(cfg, "t", "u 1", (async (u: string) => {
+      calls.push(u);
+      return new Response("[]");
+    }) as unknown as typeof fetch);
+    expect(calls[0]).toContain("requester_id=eq.u%201");
+    expect(
+      await fetchTicketMessages(
+        cfg,
+        "t",
+        "t1",
+        json([{ id: 1, staff: false, body: "b", created_at: "x" }]),
+      ),
+    ).toHaveLength(1);
+    expect(await fetchTicketMessages(cfg, "t", "t1", json({}, 403))).toBeNull();
+  });
+});
+
+describe("réassort mobile", () => {
+  it("lit le résultat de la base, ignore les lignes mal formées, distingue refus et réseau", async () => {
+    const ok = json({
+      added: 2,
+      skipped: [{ sku: "B1", reason: "Article indisponible" }, { sku: 3 }],
+    });
+    expect(await orderReorder(cfg, "t", "o1", ok)).toEqual({
+      ok: true,
+      added: 2,
+      skipped: [{ sku: "B1", reason: "Article indisponible" }],
+    });
+    expect(await orderReorder(cfg, "t", "o1", json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await orderReorder(cfg, "t", "o1", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    const off = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect(await orderReorder(cfg, "t", "o1", off)).toEqual({ ok: false, reason: "offline" });
   });
 });

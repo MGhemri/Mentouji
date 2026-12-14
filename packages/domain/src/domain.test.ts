@@ -68,6 +68,12 @@ describe("argent", () => {
     expect(formatDinar(123456n, "fr-DZ")).toMatch(/DA$/);
     expect(formatDinar(123456n, "ar-DZ")).toMatch(/دج$/);
     expect(formatDinar(-5n, "fr-DZ")).toMatch(/^-/);
+    // au-delà de 2^53 : les centimes restent exacts (aucun flottant)
+    expect(formatDinar(99999899999000001n, "fr-DZ")).toMatch(/,01 DA$/);
+    expect(formatDinar(123456n, "fr-DZ").replace(/\s/g, "")).toBe("1234,56DA");
+    // tranches de 3 chiffres (zéros internes conservés) et exactitude au-delà de 2^53
+    expect(formatDinar(100000050n, "fr-DZ").replace(/\s/g, "")).toBe("1000000,50DA");
+    expect(formatDinar(99999899999000001n, "fr-DZ").replace(/\s/g, "")).toBe("999998999990000,01DA");
   });
 });
 

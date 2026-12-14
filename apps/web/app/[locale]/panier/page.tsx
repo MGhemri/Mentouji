@@ -15,7 +15,7 @@ export default async function Panier({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ erreur?: string }>;
+  searchParams: Promise<{ erreur?: string; repris?: string; ignores?: string; lignes?: string }>;
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
@@ -23,7 +23,24 @@ export default async function Panier({
   const client = await serverSupabaseFromRequest();
   if (!guard(await resolveSession(client), { requireMfa: false }).allow)
     redirect(`/${locale}/connexion`);
-  const { erreur } = await searchParams;
+  const { erreur, repris, ignores, lignes } = await searchParams;
+  // Détail des lignes non reprises : valeur reçue par l'URL, donc décodée et validée avant affichage (texte seulement).
+  const skippedLines: { sku: string; reason: string }[] = (() => {
+    if (!lignes) return [];
+    try {
+      const v: unknown = JSON.parse(Buffer.from(lignes, "base64url").toString("utf8"));
+      return Array.isArray(v)
+        ? v
+            .filter(
+              (x): x is { sku: string; reason: string } =>
+                typeof x?.sku === "string" && typeof x?.reason === "string",
+            )
+            .slice(0, 30)
+        : [];
+    } catch {
+      return [];
+    }
+  })();
   const { data: items } = await client
     .from("cart_items")
     .select("sku_id,quantity,skus(code,price_cents,products(name_fr,name_ar))");
@@ -64,6 +81,26 @@ export default async function Panier({
   return (
     <main style={{ maxInlineSize: "40rem" }}>
       <h1 className="mj-title">{t(locale, "cart.title")}</h1>
+      {repris !== undefined && (
+        <>
+          <p role={Number(ignores) > 0 ? "alert" : "status"}>
+            {t(locale, "cart.reorder.result")} {Number(repris) || 0} —{" "}
+            {t(locale, "cart.reorder.skipped")} {Number(ignores) || 0}
+          </p>
+          {skippedLines.length > 0 && (
+            <ul data-testid="reorder-skipped">
+              {skippedLines.map((x) => (
+                <li key={x.sku}>
+                  {x.sku} — {x.reason}
+                </li>
+              ))}
+            </ul>
+          )}
+          {Number(ignores) > skippedLines.length && skippedLines.length > 0 && (
+            <p>{t(locale, "cart.reorder.more")}</p>
+          )}
+        </>
+      )}
       {erreur && (
         <p role="alert">{t(locale, erreur === "2" ? "cart.error.singleStore" : "cart.error")}</p>
       )}

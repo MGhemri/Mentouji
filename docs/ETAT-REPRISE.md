@@ -39,7 +39,7 @@ ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôl
 
 ## Paiements, facturation et retours (décisions du 2026-12-11)
 - Détail et état : `docs/PAIEMENTS-FACTURATION.md`. Éditeur = EURL Pandora Box (RC non délivré) : mentions de facture éditables par l'administration (`/editeur`), sans valeur en dur, auditées (fait, migration 0023).
-- Modes de paiement au choix du vendeur par boutique (base faite) : livraison, CIB, Edahabia, BaridiMob avec preuve, virement. Paiement direct au vendeur. Aucun encaissement réel branché.
+- Modes de paiement au choix du vendeur par boutique (base faite) : livraison, carte CIB / Edahabia (simulée), BaridiMob avec preuve ; le virement a été retiré (décision du 12/12, historique conservé). Paiement direct au vendeur. Aucun encaissement réel branché.
 - À faire (E7) : écran vendeur et preuves de paiement, contrat vendeur, facture mensuelle au vendeur, suspension en cas d'impayé (montants à décider par le propriétaire).
 - Retours : B2C 7 jours, B2B défaut seulement sous 7 jours (migration 0022), brouillons à publier directement (administrateur ou manager, après aperçu), **à faire valider par l'avocat avant l'ouverture** (`docs/CONFIGURATION.md`).
 - Cinq règles de paiement validées (périssable) : choix par produit, acompte optionnel, blocage du paiement à la livraison après N refus, preuve validée au back-office avec annulation automatique à délai réglable, périssable exclu du retour de 7 jours sauf défaut. Détail dans `docs/PAIEMENTS-FACTURATION.md` ; à implémenter ensuite (priorité : indicateur périssable + exclusion des retours, puis surcharge par produit, compteur de refus, délai de preuve).
@@ -126,6 +126,35 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - Écran back-office `/tarifs-b2b`. Test `b2b-client-terms.test.ts` (dont facturation avec taux client).
 - Aucun taux n'est fourni : les valeurs restent à saisir par Neo ou le manager.
 
+## Comparatif des offres d'un appel d'offres (13/12)
+
+`packages/domain/src/rfq-compare.ts` (`compareOffers`, testé dans `rfq-compare.test.ts`) : tri par prix puis délai, total à la quantité demandée sans perte de précision, repères « moins cher » et « plus rapide ». Aucune pondération inventée. Affiché sur `/appels-offres` pour l'acheteur propriétaire lorsqu'il y a au moins deux offres (les offres des boutiques concurrentes restent invisibles les unes des autres : règle de la base inchangée). Non fait : comparatif dans l'app mobile ; test navigateur connecté.
+
+## Parcours navigateur connecté : appel d'offres avec comparatif
+
+- `e2e/tests/rfq-compare-stack.spec.ts` (pile réelle, exécuté seulement en CI avec `E2E_STACK=1`) : un acheteur Business publie un appel d'offres, deux vendeurs répondent (prix et délais différents), l'acheteur voit le comparatif (moins cher / plus rapide, totaux), un vendeur ne voit pas l'offre du concurrent, l'acheteur retient une offre.
+- Données fictives, drapeau `business.rfq` activé seulement par la préparation SQL du test. Non exécuté localement : le résultat n'est connu que par la CI.
+
+## Réassort B2B (13/12)
+
+Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
+
+Réassort mobile (13/12) : bouton « Recommander » sur chaque commande de l'app acheteur (`orderReorder`, test dans `packages/domain/src/mobile-data.test.ts`) ; le résultat indique les lignes remises au panier et le nombre de lignes non reprises. **Non exécuté** : écran connecté.
+
+## Issue #13, PR 5 (mobile : avis et tickets)
+
+Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.
+
+## Issue #13, PR 1 : appli mobile (13/12)
+
+- **01 Jetons chiffrés** : les sessions des deux apps sont dans le coffre natif (`expo-secure-store`, Keychain iOS / Keystore Android), découpées en morceaux (`packages/domain/src/session-vault.ts`, testé : écriture, relecture, migration puis effacement de l'ancienne copie AsyncStorage, échec du coffre sans perte de session, déconnexion, renouvellement, données altérées). Reste à vérifier sur appareil (voir protocole de recette).
+- **02 Réessayer** : le bouton relance maintenant réellement la lecture des commandes (incrément du déclencheur de l'effet) ; les réponses périmées sont ignorées (`createLatest`).
+- **03 Devis de livraison** : l'ancien montant est invalidé dès que l'adresse ou le panier change, seule la réponse de la dernière requête est retenue, et la confirmation reste bloquée tant que le frais applicable n'est pas connu (calcul en cours, erreur, wilaya non desservie), avec garde anti double appui et clé d'idempotence conservée jusqu'au succès (`checkoutGate`, testé). Côté serveur, `checkout_with_payment` recalcule frais, prix B2B (paliers) et quantités ; test ajouté dans `delivery-checkout.test.ts`.
+
+## Issue #13, PR 3 (serveur : points 04, 07, 08, 09)
+
+Branche `claude/issue-13-pr3-server`, migrations 0055 (limitation de débit glissante), 0056 (photos : objet stocké réel, rapport), 0057 (tâches planifiées, suivi des notifications). Détail et prérequis : `docs/OPERATIONS-PLANIFIEES.md`. Tests : `rate-limit`, `label-verification`, `jobs-notifications`, `seller-billing` (adapté : la suspension exige une relance envoyée). Non exécuté : `pg_cron` réel, canal d'envoi réel (aucun branché), activation de `product_photos_enforced` en préproduction.
+
 ## Issue #13, PR 2 : référentiel géographique (13/12)
 
 - Libellés tranchés par Neo : 34 « Bordj Bou Arréridj », 38 arabe « تيسمسيلت », 58 « El Meniaa » (migration 0054 ; les adresses existantes suivent).
@@ -133,3 +162,7 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - `address_save` : wilaya (code) et commune validées par le serveur, commune obligatoire dès que la wilaya en a, appartenance vérifiée. La saisie libre historique (`address_upsert`) reste pour les clients existants mais refuse une wilaya inconnue et normalise son libellé. Les adresses déjà saisies restent valables (`commune_id` nul).
 - Sélecteurs dépendants wilaya → commune : web (`/panier`, liste chargée à la demande par `/api/geo/communes`, saisie libre de la ville si le chargement échoue) et appli acheteur (filtre + propositions). Test navigateur du parcours acheteur mis à jour.
 - Reste : les champs « wilaya » et « commune » de la présentation de la boutique (origine du produit) sont encore en texte libre.
+
+## Issue #13, PR 6 (origine de la boutique, empilée sur la PR 2)
+
+Branche `claude/issue-13-pr6-origin-geo` (base : PR #20). Web `/vendeur/boutique`, volet Origine : wilaya puis commune du référentiel (`origin-fields.tsx`) ; le profil garde le nom français officiel en texte. Migration 0058 : un déclencheur refuse une wilaya ou une commune hors référentiel, seulement quand ces champs changent (un profil ancien n'est pas bloqué). Test : `supabase/tests/address-geo.test.ts`. App Pro mobile : même sélecteur (`apps/seller-mobile/screens/origin.tsx`, valeur enregistrée = nom français officiel). **Non exécuté** : écrans connectés ; parcours navigateur connecté du volet.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, TextInput, View } from "react-native";
 import {
   addressSave,
@@ -12,12 +12,16 @@ import {
   fetchAddresses,
   fetchCart,
   fetchDeliveryQuote,
+  createLatest,
+  checkoutGate,
   type DeliveryQuote,
+  type QuotePhase,
   newCheckoutKey,
   type Address,
   fetchMyOrders,
   formatDinar,
   orderCancel,
+  orderReorder,
   toCentimes,
   type CartLine,
   type OrderRow,
@@ -35,6 +39,7 @@ import {
   Txt,
 } from "@mentouji/ui-native";
 import { CFG, WEB_URL } from "../data";
+import { MyTickets, OrderReview } from "./feedback";
 
 const money = (locale: Locale, cents: number) =>
   formatDinar(toCentimes(String(cents)), intlLocale(locale));
@@ -167,32 +172,52 @@ export const Cart = ({
   const [msg, setMsg] = useState<"" | "error" | "ordered" | "orderedProof">("");
   const [key, setKey] = useState(newCheckoutKey());
   const [quote, setQuote] = useState<DeliveryQuote | null>(null);
+  const [phase, setPhase] = useState<QuotePhase>("idle");
+  const [busy, setBusy] = useState(false);
+  const quoteGuard = useRef(createLatest()).current;
+  // Le frais dépend de l'adresse ET du contenu du panier : à chaque changement l'ancien montant est invalidé tout de suite
+  // et seule la réponse de la dernière requête est retenue (réseau lent, changement rapide d'adresse).
+  const cartSignature = lines.map((l) => `${l.skuId}:${l.quantity}`).join("|");
   useEffect(() => {
-    if (!CFG || !auth.session || !addressId || lines.length === 0) return setQuote(null);
+    setQuote(null);
+    if (!CFG || !auth.session || !addressId || lines.length === 0) return setPhase("idle");
+    setPhase("loading");
+    const id = quoteGuard.next();
     void (async () => {
       const tok = await auth.token();
-      setQuote(tok ? await fetchDeliveryQuote(CFG!, tok, addressId) : null);
+      const q = tok ? await fetchDeliveryQuote(CFG!, tok, addressId) : null;
+      if (!quoteGuard.isCurrent(id)) return;
+      setQuote(q);
+      setPhase(q ? "ready" : "error");
     })();
-  }, [auth.session, addressId, lines.length, n]);
+    return () => quoteGuard.cancel();
+  }, [auth.session, addressId, cartSignature, n]);
+  const loadGuard = useRef(createLatest()).current;
   useEffect(() => {
     if (!CFG || !auth.session) return;
+    const id = loadGuard.next();
     void (async () => {
       const tok = await auth.token();
+      if (!loadGuard.isCurrent(id)) return;
       if (!tok) return setState("forbidden");
       const r = await fetchCart(CFG, tok);
+      if (!loadGuard.isCurrent(id)) return;
       setLines(r.items);
       setState(r.state);
       const a = await fetchAddresses(CFG, tok);
+      if (!loadGuard.isCurrent(id)) return;
       if (a) {
         setAddresses(a);
-        setAddressId((cur) => cur ?? a[0]?.id ?? null);
+        setAddressId((cur) => (cur && a.some((x) => x.id === cur) ? cur : (a[0]?.id ?? null)));
       }
       if (r.items.length) {
         const m = await cartPaymentMethods(CFG, tok, r.items);
+        if (!loadGuard.isCurrent(id)) return;
         setMethods(m);
         setMethod((cur) => (cur && m?.includes(cur) ? cur : (m?.[0] ?? null)));
       }
     })();
+    return () => loadGuard.cancel();
   }, [auth.session, n]);
   if (demo) return <Txt locale={locale}>{t(locale, "cart.empty")}</Txt>;
   if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
@@ -218,13 +243,26 @@ export const Cart = ({
     );
     if (ok) setForm({});
   };
+  const gate = checkoutGate({
+    hasAddress: Boolean(addressId),
+    hasMethod: Boolean(method),
+    busy,
+    phase,
+    quote,
+  });
   const order = async () => {
-    if (!addressId || !method) return setMsg("error");
-    const ok = await run((tok) => checkoutPlace(CFG!, tok, addressId, method, key));
-    if (!ok) return;
-    setKey(newCheckoutKey());
-    setMsg(method === "baridimob" ? "orderedProof" : "ordered");
-    onOrdered?.();
+    if (gate !== "ok" || !addressId || !method) return;
+    setBusy(true);
+    try {
+      // La clé d'idempotence reste la même jusqu'au succès : un double appui ou une reprise réseau ne crée qu'une commande.
+      const ok = await run((tok) => checkoutPlace(CFG!, tok, addressId, method, key));
+      if (!ok) return;
+      setKey(newCheckoutKey());
+      setMsg(method === "baridimob" ? "orderedProof" : "ordered");
+      onOrdered?.();
+    } finally {
+      setBusy(false);
+    }
   };
   const field = (k: string) => (
     <TextInput
@@ -367,9 +405,29 @@ export const Cart = ({
           <Txt locale={locale} size={12} color="#596047">
             {t(locale, "cart.simulated")}
           </Txt>
+          {gate === "wait" || gate === "unknown" || gate === "unserved" ? (
+            <Txt locale={locale} size={12} color="#A64B25">
+              {t(
+                locale,
+                gate === "wait"
+                  ? "cartm.quote.wait"
+                  : gate === "unserved"
+                    ? "cartm.quote.unserved"
+                    : "cartm.quote.error",
+              )}
+            </Txt>
+          ) : null}
+          {gate === "unknown" ? (
+            <PrimaryButton
+              locale={locale}
+              label={t(locale, "action.retry")}
+              onPress={() => setN((x) => x + 1)}
+            />
+          ) : null}
           <PrimaryButton
             locale={locale}
             label={t(locale, "cart.checkout")}
+            disabled={gate !== "ok"}
             onPress={() => void order()}
           />
         </>
@@ -383,15 +441,22 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [n, setN] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [reorderMsg, setReorderMsg] = useState("");
+  const reorderBusy = useRef(false);
+  const loadGuard = useRef(createLatest()).current;
   useEffect(() => {
     if (!CFG || !auth.session) return;
+    const id = loadGuard.next();
     void (async () => {
       const tok = await auth.token();
+      if (!loadGuard.isCurrent(id)) return;
       if (!tok) return setState("forbidden");
       const r = await fetchMyOrders(CFG, tok);
+      if (!loadGuard.isCurrent(id)) return;
       setRows(r.items);
       setState(r.state);
     })();
+    return () => loadGuard.cancel();
   }, [auth.session, n]);
   // Annulation d'une commande en attente de preuve de paiement (statuts annulables décidés par la base).
   const cancel = async (id: string) => {
@@ -399,6 +464,25 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
     const r = tok ? await orderCancel(CFG!, tok, id, "") : { ok: false };
     setFailed(!r.ok);
     if (r.ok) setN((x) => x + 1);
+  };
+  const reorder = async (id: string) => {
+    // une reprise additionne les quantités : un second appui pendant la requête est ignoré
+    if (reorderBusy.current) return;
+    reorderBusy.current = true;
+    try {
+      await runReorder(id);
+    } finally {
+      reorderBusy.current = false;
+    }
+  };
+  const runReorder = async (id: string) => {
+    const tok = await auth.token();
+    const r = tok ? await orderReorder(CFG!, tok, id) : null;
+    setReorderMsg(
+      r?.ok
+        ? `${t(locale, "cart.reorder.result")} ${r.added} — ${t(locale, "cart.reorder.skipped")} ${r.skipped.length}`
+        : t(locale, "orders.reorder.error"),
+    );
   };
   if (demo) return <Txt locale={locale}>{t(locale, "orders.empty")}</Txt>;
   if (!auth.session) return <LoginForm locale={locale} auth={auth} />;
@@ -412,6 +496,7 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
           {t(locale, "sellerorders.error")}
         </Txt>
       ) : null}
+      {reorderMsg ? <Txt locale={locale}>{reorderMsg}</Txt> : null}
       {state === "ready" ? (
         <Card>
           {rows.map((o) => (
@@ -423,6 +508,14 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
                 subtitle={`${new Intl.DateTimeFormat(intlLocale(locale)).format(new Date(o.created_at))} — ${t(locale, `orders.status.${o.status}` as never)}`}
               />
               <OrderTimeline locale={locale} status={o.status} color="#397D24" />
+              <PrimaryButton
+                locale={locale}
+                label={t(locale, "orders.reorder")}
+                onPress={() => void reorder(o.id)}
+              />
+              {o.status === "delivered" ? (
+                <OrderReview locale={locale} auth={auth} orderId={o.id} />
+              ) : null}
               {o.status === "awaiting_payment" ? (
                 <PrimaryButton
                   locale={locale}
@@ -434,7 +527,15 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
           ))}
         </Card>
       ) : (
-        <StateCard state={state} locale={locale} onRetry={() => setState("loading")} />
+        <StateCard
+          state={state}
+          locale={locale}
+          onRetry={() => {
+            // Relance réellement la lecture : l'incrément déclenche l'effet de chargement (avant, seul l'état repassait à « loading »).
+            setState("loading");
+            setN((x) => x + 1);
+          }}
+        />
       )}
     </View>
   );
@@ -488,6 +589,7 @@ export const Profile = ({
       </Card>
     )}
     {!demo && !auth.session ? <LoginForm locale={locale} auth={auth} /> : null}
+    {!demo && auth.session ? <MyTickets locale={locale} auth={auth} /> : null}
     {auth.session ? (
       <PrimaryButton
         locale={locale}
