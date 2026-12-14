@@ -70,7 +70,7 @@ T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts 
 
 ## Issue #13 : état des 11 points (synchronisation documentaire, point 10)
 
-Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. La colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`) et #21 (`c4b23a5`) sont fusionnées ; #22 et les suivantes ne le sont pas encore).
+Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. La colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`), #21 (`c4b23a5`), #25 (`18c2390`) et #24 (`f8cfcb0`) sont fusionnées ; #22 et les PR #26 à #30 ne le sont pas encore).
 
 | Point | État (sur la PR) | Dans main | Preuve / limite |
 | --- | --- | --- | --- |
@@ -84,4 +84,4 @@ Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (pr
 | 08 tâches planifiées | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; `pg_cron` réel non exécuté |
 | 09 notifications | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; aucun canal réel |
 | 10 documentation | Cette mise à jour | non (PR #22) | historique des décisions conservé |
-| 11 organisation des PR | Fait | partiel (#19, #20 et #21 fusionnées) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |
+| 11 organisation des PR | Fait | partiel (#19, #20, #21, #24 et #25 fusionnées) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |
