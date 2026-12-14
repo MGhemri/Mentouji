@@ -67,3 +67,25 @@ export const uploadProof = async (formData: FormData) => {
   }
   redirect(back);
 };
+
+/** Réapprovisionnement : la base remet les lignes au panier selon les règles actuelles et signale celles qu'elle refuse. */
+export const reorderOrder = async (formData: FormData) => {
+  const locale = String(formData.get("locale"));
+  if (!isLocale(locale)) redirect("/fr/connexion");
+  const client = await serverSupabaseFromRequest();
+  if (!guard(await resolveSession(client), { requireMfa: false }).allow)
+    redirect(`/${locale}/connexion`);
+  const { data, error } = await client.rpc("order_reorder", {
+    p_order: String(formData.get("order")),
+  });
+  if (error) redirect(`/${locale}/commandes?erreur=reprise`);
+  const r = data as { added?: number; skipped?: { sku?: unknown; reason?: unknown }[] } | null;
+  const lines = (r?.skipped ?? [])
+    .filter((x) => typeof x.sku === "string" && typeof x.reason === "string")
+    .slice(0, 30)
+    .map((x) => ({ sku: String(x.sku).slice(0, 30), reason: String(x.reason).slice(0, 80) }));
+  const detail = lines.length
+    ? `&lignes=${Buffer.from(JSON.stringify(lines)).toString("base64url")}`
+    : "";
+  redirect(`/${locale}/panier?repris=${r?.added ?? 0}&ignores=${r?.skipped?.length ?? 0}${detail}`);
+};

@@ -996,6 +996,10 @@ export const fr = {
   "b2bterms.kind.seller": "Producteur",
   "b2bterms.rate": "Taux du client (vide = taux général)",
   "b2bterms.save": "Enregistrer le taux",
+  "orders.reorder": "Recommander",
+  "cart.reorder.result": "Articles remis au panier :",
+  "cart.reorder.skipped": "articles non repris (indisponibles ou hors règles actuelles) :",
+  "orders.reorder.error": "Réapprovisionnement impossible pour cette commande.",
   "mrev.leave": "Laisser un avis",
   "mrev.none": "Aucun produit à évaluer pour cette commande.",
   "mrev.rating": "Note de 1 à 5",
@@ -1040,6 +1044,7 @@ export const fr = {
   "cartm.geo.search": "Rechercher…",
   "shop.geo.error":
     "Référentiel géographique indisponible. Vérifiez votre connexion puis réessayez.",
+  "cart.reorder.more": "Liste limitée aux 30 premières lignes ; le total ci-dessus est complet.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

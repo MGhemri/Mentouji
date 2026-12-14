@@ -22,6 +22,7 @@ import {
   fetchWilayas,
   fetchCommunes,
   addressSave,
+  orderReorder,
   filterGeo,
   fetchDeliveryQuote,
   addressAdd,
@@ -545,5 +546,31 @@ describe("avis et tickets mobiles", () => {
       ),
     ).toHaveLength(1);
     expect(await fetchTicketMessages(cfg, "t", "t1", json({}, 403))).toBeNull();
+  });
+});
+
+describe("réassort mobile", () => {
+  it("lit le résultat de la base, ignore les lignes mal formées, distingue refus et réseau", async () => {
+    const ok = json({
+      added: 2,
+      skipped: [{ sku: "B1", reason: "Article indisponible" }, { sku: 3 }],
+    });
+    expect(await orderReorder(cfg, "t", "o1", ok)).toEqual({
+      ok: true,
+      added: 2,
+      skipped: [{ sku: "B1", reason: "Article indisponible" }],
+    });
+    expect(await orderReorder(cfg, "t", "o1", json({}, 403))).toEqual({
+      ok: false,
+      reason: "auth",
+    });
+    expect(await orderReorder(cfg, "t", "o1", json({}, 400))).toEqual({
+      ok: false,
+      reason: "refused",
+    });
+    const off = (async () => {
+      throw new Error("réseau");
+    }) as unknown as typeof fetch;
+    expect(await orderReorder(cfg, "t", "o1", off)).toEqual({ ok: false, reason: "offline" });
   });
 });
