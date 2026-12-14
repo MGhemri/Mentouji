@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareOffers } from "./rfq-compare";
+import { compareOffers, offerFromRow, RFQ_RESPONSES_SELECT } from "./rfq-compare";
 
 const o = (id: string, p: number | string | bigint, d: number) => ({
   id,
@@ -52,5 +52,22 @@ describe("comparatif des offres", () => {
   });
   it("égalité stable : à prix et délai égaux, ordre par identifiant", () => {
     expect(compareOffers([o("z", 1, 1), o("a", 1, 1)], 1).map((x) => x.id)).toEqual(["a", "z"]);
+  });
+});
+
+describe("lecture des offres", () => {
+  it("demande le prix en texte pour éviter l'arrondi JSON du bigint", () => {
+    expect(RFQ_RESPONSES_SELECT).toContain("unit_price_cents::text");
+  });
+  it("garde un prix reçu en texte au-delà de 2^53, centime près", () => {
+    const row = { id: "a", store_id: "s", unit_price_cents: "9007199254740993", lead_time_days: 2 };
+    expect(offerFromRow(row).unitPriceCents).toBe("9007199254740993");
+    expect(compareOffers([offerFromRow(row)], 2)[0]!.totalCents).toBe("18014398509481986");
+  });
+  it("refuse un nombre déjà arrondi ou un texte invalide", () => {
+    const base = { id: "a", store_id: "s", lead_time_days: 1 };
+    expect(() => offerFromRow({ ...base, unit_price_cents: Number("9007199254740993") })).toThrow();
+    expect(() => offerFromRow({ ...base, unit_price_cents: "12,5" })).toThrow();
+    expect(offerFromRow({ ...base, unit_price_cents: 1200 }).unitPriceCents).toBe("1200");
   });
 });

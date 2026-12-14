@@ -57,3 +57,23 @@ Protocole à dérouler à la main sur au moins un Android et un iPhone réels : 
 
 ## 6. Résultats
 Voir le commentaire de la PR #5 : SHA testé, statut de chaque job, artefacts (captures, `results.json`, `logcat.txt`).
+
+## 7. Recette métier sur pile de développement réelle (issue #13, point 06)
+
+**Statut : NON EXÉCUTÉE.** Les smokes CI (sections 1 et 6) tournent en mode démonstration, sans connexion : les écrans connectés (compte, boutique, panier, commande, suivi) n'y sont pas exercés. Rien de ce qui suit ne doit être présenté comme validé tant que la colonne « Résultat » n'est pas remplie par une personne sur appareil.
+
+Environnement : pile Supabase locale ou de test (jamais la production), comptes fictifs, aucune donnée personnelle réelle, paiement simulé uniquement. Appareil physique Android et iPhone si possible, plus un émulateur pour les petites tailles.
+
+| # | Scénario | App | Attendu | Résultat |
+| --- | --- | --- | --- | --- |
+| 1 | Inscription, connexion, déconnexion, relance de l'app | acheteur et Pro | session conservée après relance (stockage sécurisé), effacée à la déconnexion ; ancien jeton migré puis effacé | non exécuté |
+| 2 | Public et Business dans la même app (sélecteur), Pro séparée | acheteur / Pro | Business bleu seulement après validation d'organisation | non exécuté |
+| 3 | Création de boutique, de produit, SKU | Pro | produit en brouillon | non exécuté |
+| 4 | Photos : caméra, galerie, refus de permission, envoi, reprise après coupure | Pro | permission caméra demandée au moment de l'usage, refus géré ; objet réellement stocké ; produit refusé sans étiquette si le contrôle est actif | non exécuté |
+| 5 | Stock, modération (back-office), publication | Pro + back-office | produit visible après validation | non exécuté |
+| 6 | Panier, adresse wilaya puis commune, devis de livraison, changement rapide d'adresse | acheteur | pas de devis périmé, bouton bloqué hors zone ou inconnu, pas de double commande | non exécuté |
+| 7 | Commande, suivi, avis, ticket | acheteur | statuts cohérents | non exécuté (avis et tickets : écrans mobiles non faits) |
+| 8 | Arabe, RTL, petit écran, police 130 % | les deux | pas de débordement | partiellement couvert par les smokes CI (hors connecté) |
+| 9 | Réseau lent ou coupé, erreurs serveur | les deux | message clair, « Réessayer » relance réellement | non exécuté |
+
+Protocole sur appareil physique : installer l'APK ou le build de développement signé débogage (jamais un identifiant de store), pointer l'app vers la pile de test via les variables publiques d'environnement, dérouler le tableau, consigner pour chaque ligne la date, l'appareil, la version Android/iOS, le SHA et une capture ; tout écart devient un ticket. Limites connues : pas de test iOS physique ni de notifications poussées.

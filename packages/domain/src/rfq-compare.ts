@@ -39,3 +39,27 @@ export const compareOffers = (offers: RfqOffer[], quantity: number): ComparedOff
       extraCents: (price - minPrice).toString(),
     }));
 };
+
+/** Lecture des offres : PostgREST renvoie un bigint comme nombre JSON (arrondi au-delà de 2^53) ; le prix est donc demandé en texte (`::text`). */
+export const RFQ_RESPONSES_SELECT = "id,rfq_id,store_id,unit_price_cents::text,lead_time_days,note";
+
+export type RfqResponseRow = {
+  id: string;
+  store_id: string;
+  unit_price_cents: string | number;
+  lead_time_days: number;
+};
+
+/** Convertit une ligne lue en offre. Un prix reçu en nombre non sûr (déjà arrondi) est refusé plutôt que corrigé en silence. */
+export const offerFromRow = (row: RfqResponseRow): RfqOffer => {
+  const raw = row.unit_price_cents;
+  if (typeof raw === "number" && !Number.isSafeInteger(raw))
+    throw new Error("Prix unitaire reçu sous forme de nombre non exact");
+  if (!/^\d+$/.test(String(raw))) throw new Error("Prix unitaire invalide");
+  return {
+    id: row.id,
+    storeId: row.store_id,
+    unitPriceCents: String(raw),
+    leadTimeDays: row.lead_time_days,
+  };
+};
