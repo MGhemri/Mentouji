@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { formatDinar, toCentimes } from "@mentouji/domain";
 import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
-import { cancelOrder, requestReturn, uploadProof } from "./actions";
+import { cancelOrder, reorderOrder, requestReturn, uploadProof } from "./actions";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 
 // Suivi des commandes de l'acheteur (RLS : les siennes uniquement).
@@ -36,7 +36,8 @@ export default async function Commandes({
       <h1 className="mj-title">{t(locale, "orders.title")}</h1>
       {erreur === "retour" && <p role="alert">{t(locale, "orders.return.error")}</p>}
       {erreur === "preuve" && <p role="alert">{t(locale, "orders.proof.error")}</p>}
-      {erreur && erreur !== "retour" && erreur !== "preuve" && (
+      {erreur === "reprise" && <p role="alert">{t(locale, "orders.reorder.error")}</p>}
+      {erreur && erreur !== "retour" && erreur !== "preuve" && erreur !== "reprise" && (
         <p role="alert">{t(locale, "orders.cancel.error")}</p>
       )}
       {(orders ?? []).length === 0 && <p>{t(locale, "orders.empty")}</p>}
@@ -97,6 +98,11 @@ export default async function Commandes({
                 <button type="submit">{t(locale, "orders.proof.send")}</button>
               </form>
             )}
+            <form action={reorderOrder} style={{ display: "inline", marginInlineStart: "0.5rem" }}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="order" value={o.id} />
+              <button type="submit">{t(locale, "orders.reorder")}</button>
+            </form>
             {(o.status === "paid_simulated" || o.status === "awaiting_payment") && (
               <form action={cancelOrder} style={{ display: "inline", marginInlineStart: "0.5rem" }}>
                 <input type="hidden" name="locale" value={locale} />
