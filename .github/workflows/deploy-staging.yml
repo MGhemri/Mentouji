@@ -1,0 +1,196 @@
+name: Déploiement préproduction (VPS)
+
+# Construit dans le runner GitHub, puis envoie un paquet signé par somme SHA-256 sur le VPS de préproduction.
+# Le VPS ne clone jamais le dépôt (privé) : il reçoit `release.tar.gz` et exécute son propre script d'activation
+# (docs/DEPLOIEMENT-STAGING.md). Aucune production n'est visée par ce workflow.
+#
+# Deux déclencheurs :
+#   - MANUEL (workflow_dispatch) : `main` ou un tag `vX.Y.Z`, à lancer depuis `main`.
+#   - AUTOMATIQUE : seulement quand la CI d'un push sur `main` est VERTE et que la variable STAGING_AUTO_DEPLOY vaut `true`
+#     (variable de DÉPÔT : lue avant d'entrer dans l'environnement `staging`, donc pas une variable d'environnement).
+#     Le paquet construit est exactement le commit testé par la CI (sha), jamais « le dernier main ».
+# En cas de problème : le script du VPS revient seul à la release précédente, le contrôle final échoue et le job est rouge.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Référence à déployer : main ou un tag vX.Y.Z"
+        required: true
+        default: main
+        type: string
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Jamais deux déploiements en même temps, et un déploiement commencé n'est jamais annulé par un suivant.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  CI: "1"
+
+jobs:
+  prepare:
+    # Volontairement sans `environment:` : ce job ne voit que les variables du DÉPÔT (dont STAGING_AUTO_DEPLOY).
+    name: Autoriser et résoudre la référence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.resolve.outputs.go }}
+      ref: ${{ steps.resolve.outputs.ref }}
+    steps:
+      - id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          WF_REF: ${{ github.ref }}
+          INPUT_REF: ${{ inputs.ref }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_EVENT: ${{ github.event.workflow_run.event }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          AUTO: ${{ vars.STAGING_AUTO_DEPLOY }}
+        run: |
+          set -eu
+          go=false; ref=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            # Le fichier de workflow lui-même doit venir de main (pas d'une branche modifiée).
+            [ "$WF_REF" = "refs/heads/main" ] || { echo "::error::Lancer ce workflow depuis main."; exit 1; }
+            # La référence saisie est validée par expression régulière ; elle n'est jamais interpolée dans une commande.
+            printf '%s' "$INPUT_REF" | grep -Eq '^(main|v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?)$' \
+              || { echo "::error::Référence refusée (main ou vX.Y.Z uniquement)."; exit 1; }
+            go=true; ref="$INPUT_REF"
+          elif [ "$EVENT" = "workflow_run" ]; then
+            if [ "$AUTO" != "true" ]; then
+              echo "Déploiement automatique désactivé (STAGING_AUTO_DEPLOY ≠ true) : rien à faire."
+            elif [ "$RUN_CONCLUSION" != "success" ] || [ "$RUN_EVENT" != "push" ] || [ "$RUN_BRANCH" != "main" ]; then
+              echo "CI non verte, ou pas un push sur main : rien à faire."
+            else
+              printf '%s' "$RUN_SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::sha invalide"; exit 1; }
+              go=true; ref="$RUN_SHA"
+            fi
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Construire, envoyer, activer
+    needs: prepare
+    if: needs.prepare.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Variables publiques requises
+        env:
+          URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          ANON: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SITE: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+          USR: ${{ secrets.STAGING_SSH_USER }}
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          for v in URL ANON SITE HOST USR KEY KNOWN; do
+            eval "val=\${$v}"
+            [ -n "$val" ] || { echo "::error::Variable ou secret manquant dans l'environnement staging : $v"; exit 1; }
+          done
+      - run: pnpm install --frozen-lockfile
+      - name: Construire le site web (sortie autonome)
+        env:
+          # Seules des valeurs PUBLIQUES entrent dans le build ; aucun secret serveur n'est lu ici.
+          NEXT_OUTPUT: standalone
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: pnpm --filter @mentouji/web build
+      - name: Construire le back-office (sortie autonome, sa propre origine publique)
+        env:
+          NEXT_OUTPUT: standalone
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          # Figée au build : les liens de réinitialisation du back-office doivent pointer vers le back-office, pas vers le site web.
+          NEXT_PUBLIC_SITE_URL: ${{ vars.STAGING_BACKOFFICE_URL || 'https://admin-dev.mentouji.com' }}
+        run: pnpm --filter @mentouji/backoffice build
+      - name: Assembler le paquet
+        run: |
+          set -eu
+          sha="$(git rev-parse HEAD)"
+          date="$(date -u +%Y%m%dT%H%M%SZ)"
+          rm -rf release && mkdir -p release
+          for app in web backoffice; do
+            src="apps/$app/.next/standalone"
+            cp -r "$src" "release/$app"
+            mkdir -p "release/$app/apps/$app/.next"
+            cp -r "apps/$app/.next/static" "release/$app/apps/$app/.next/static"
+            [ -d "apps/$app/public" ] && cp -r "apps/$app/public" "release/$app/apps/$app/public"
+          done
+          mkdir -p release/supabase && cp -r supabase/migrations release/supabase/migrations
+          printf 'sha=%s\ndate=%s\n' "$sha" "$date" > release/VERSION
+          tar -C release -czf release.tar.gz .
+          sha256sum release.tar.gz > release.tar.gz.sha256
+          cat release/VERSION
+          du -h release.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.run_id }}
+          path: |
+            release.tar.gz
+            release.tar.gz.sha256
+          retention-days: 14
+      - name: Envoyer sur le VPS
+        env:
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+          USR: ${{ secrets.STAGING_SSH_USER }}
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/staging_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          opts="-i $HOME/.ssh/staging_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes"
+          # Le fichier .sha256 est envoyé en dernier : le VPS ne traite le paquet que lorsque les deux sont présents.
+          scp $opts release.tar.gz "$USR@$HOST:/opt/mentouji/incoming/release.tar.gz"
+          scp $opts release.tar.gz.sha256 "$USR@$HOST:/opt/mentouji/incoming/release.tar.gz.sha256"
+          # Commande distante FIXE : rien de ce workflow (référence, saisie) n'y est injecté.
+          ssh $opts "$USR@$HOST" sudo /usr/local/sbin/mentouji-activate-release
+      - name: Contrôle final (HTTP 200 sur les trois domaines)
+        env:
+          SITE: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          ADMIN: ${{ vars.STAGING_BACKOFFICE_URL }}
+          API: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          ANON: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+        run: |
+          set -u
+          ADMIN="${ADMIN:-https://admin-dev.mentouji.com}"
+          check() { # $1 libellé, $2 url, $3 en-tête optionnel
+            for i in 1 2 3 4 5 6; do
+              code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 ${3:+-H "$3"} "$2" || true)"
+              [ "$code" = "200" ] && { echo "✓ $1 : 200"; return 0; }
+              sleep 10
+            done
+            echo "::error::$1 : HTTP $code (attendu 200). Le VPS a dû revenir à la release précédente."
+            return 1
+          }
+          ok=0
+          check "web" "${SITE%/}/api/health" || ok=1
+          check "back-office" "${ADMIN%/}/api/health" || ok=1
+          check "api" "${API%/}/auth/v1/health" "apikey: $ANON" || ok=1
+          exit $ok
