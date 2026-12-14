@@ -1078,6 +1078,15 @@ export const fr = {
   "home.discover": "Découvrir",
   "home.footer.terms":
     "Mentouji est une marketplace : les produits sont vendus par des producteurs et vendeurs indépendants.",
+  "bo.group.operations": "Opérations",
+  "bo.group.catalog": "Catalogue",
+  "bo.group.finance": "Finances",
+  "bo.group.customers": "Relation client",
+  "bo.group.settings": "Réglages et juridique",
+  "bo.group.security": "Sécurité",
+  "bo.home.intro":
+    "Choisissez une rubrique. Les droits sont vérifiés par le serveur : une rubrique non autorisée pour votre rôle vous renvoie vers la connexion.",
+  "bo.home.title": "Tableau de bord",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

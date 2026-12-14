@@ -4,6 +4,8 @@ import { LOCALES, direction, isLocale, t } from "@mentouji/i18n";
 import "@mentouji/design-tokens/tokens.css";
 import "@mentouji/ui/fonts";
 import "@mentouji/ui/ui.css";
+import "../backoffice.css";
+import { BoShell } from "../../components/bo-shell";
 
 export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
 export const dynamicParams = false;
@@ -32,9 +34,9 @@ export default async function LocaleLayout({
       <body
         className="mj-root"
         dir={direction(locale)}
-        style={{ margin: 0, padding: "var(--space-6)", minBlockSize: "100vh" }}
+        style={{ margin: 0, minBlockSize: "100vh" }}
       >
-        {children}
+        <BoShell locale={locale}>{children}</BoShell>
       </body>
     </html>
   );
