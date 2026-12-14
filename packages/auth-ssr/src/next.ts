@@ -151,3 +151,31 @@ export const requestPasswordReset = async (
   await client.auth.resetPasswordForEmail(input.email, { redirectTo: input.redirectTo });
   return { ok: true }; // réponse identique que le compte existe ou non
 };
+
+export type SignUpInput = {
+  email: string;
+  password: string;
+  displayName: string;
+  redirectTo: string;
+};
+
+/**
+ * Inscription publique. Le serveur d'authentification renvoie la même réponse que l'adresse soit déjà connue ou non
+ * (pas d'énumération de comptes) ; le rôle attribué est toujours BUYER (déclencheur en base), jamais déduit des données saisies.
+ */
+export const signUpWithPassword = async (
+  input: SignUpInput,
+  rules: AuthRules,
+): Promise<{ ok: true } | { ok: false; reason: "rate_limited" | "weak" | "invalid" }> => {
+  if (!(await gate("signup", input.email, rules)).allowed)
+    return { ok: false, reason: "rate_limited" };
+  const client = await serverSupabaseFromRequest();
+  const { error } = await client.auth.signUp({
+    email: input.email,
+    password: input.password,
+    options: { emailRedirectTo: input.redirectTo, data: { display_name: input.displayName } },
+  });
+  if (!error) return { ok: true };
+  const code = (error as { code?: string }).code;
+  return { ok: false, reason: code === "weak_password" ? "weak" : "invalid" };
+};

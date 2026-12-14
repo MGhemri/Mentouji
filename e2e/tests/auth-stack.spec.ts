@@ -30,6 +30,35 @@ test("page protégée : anonyme redirigé vers la connexion", async ({ page }) =
   await expect(page).toHaveURL(/\/fr\/connexion/);
 });
 
+test("inscription web : compte acheteur créé, puis connexion possible", async ({ page }) => {
+  const email = `inscrit-${Date.now()}@example.test`;
+  await page.goto(`${BASE}/fr/inscription`);
+  await page.fill('input[name="name"]', "Compte de test (fictif)");
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Créer mon compte")');
+  await expect(page).toHaveURL(/envoye=1/);
+  await expect(page.getByRole("status")).toContainText("e-mail de confirmation");
+  // La pile de test n'exige pas la confirmation : la connexion aboutit et le compte n'a que le rôle acheteur.
+  await page.goto(`${BASE}/fr/connexion`);
+  await page.fill('input[name="email"]', email);
+  await page.fill('input[name="password"]', PASSWORD);
+  await page.click('button:has-text("Se connecter")');
+  await page.waitForURL(`${BASE}/fr`);
+  await page.goto(`${BASE}/fr/compte`);
+  await expect(page).toHaveURL(/\/fr\/compte/);
+});
+
+test("inscription web : mot de passe trop court refusé", async ({ page }) => {
+  await page.goto(`${BASE}/fr/inscription`);
+  await page.fill('input[name="name"]', "Compte de test (fictif)");
+  await page.fill('input[name="email"]', `court-${Date.now()}@example.test`);
+  await page.evaluate(() => document.querySelector("form")?.setAttribute("novalidate", ""));
+  await page.fill('input[name="password"]', "court");
+  await page.click('button:has-text("Créer mon compte")');
+  await expect(page).toHaveURL(/erreur=invalide/);
+});
+
 test("mauvais mot de passe : message d'erreur, aucune session", async ({ page }) => {
   const email = `inconnu-${Date.now()}@example.test`;
   await page.goto(`${BASE}/fr/connexion`);

@@ -68,6 +68,11 @@ export default async function Connexion({
           {t(locale, "auth.login.submit")}
         </button>
       </form>
+      <p>
+        <a className="mj-link" href={`/${locale}/inscription`}>
+          {t(locale, "auth.signup.link")}
+        </a>
+      </p>
       <form
         action={reset}
         style={{ display: "grid", gap: "var(--space-3)", marginBlockStart: "var(--space-6)" }}

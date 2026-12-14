@@ -4,6 +4,7 @@ import { LOCALES, direction, isLocale, t } from "@mentouji/i18n";
 import "@mentouji/design-tokens/tokens.css";
 import "@mentouji/ui/fonts";
 import "@mentouji/ui/ui.css";
+import { SiteNav } from "../../components/site-nav";
 
 export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
 export const dynamicParams = false;
@@ -34,6 +35,7 @@ export default async function LocaleLayout({
         dir={direction(locale)}
         style={{ margin: 0, padding: "var(--space-6)", minBlockSize: "100vh" }}
       >
+        <SiteNav locale={locale} />
         {children}
       </body>
     </html>
