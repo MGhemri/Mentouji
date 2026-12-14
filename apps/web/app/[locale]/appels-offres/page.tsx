@@ -70,7 +70,7 @@ export default async function AppelsOffres({
                       rs.map((x) => ({
                         id: x.id,
                         storeId: x.store_id,
-                        unitPriceCents: Number(x.unit_price_cents),
+                        unitPriceCents: String(x.unit_price_cents),
                         leadTimeDays: x.lead_time_days,
                       })),
                       r.quantity,
@@ -80,7 +80,7 @@ export default async function AppelsOffres({
                           {(stores ?? []).find((s) => s.id === c.storeId)?.name ?? ""}
                         </th>
                         <td>
-                          {money(c.unitPriceCents)}
+                          {formatDinar(BigInt(c.unitPriceCents), intlLocale(locale))}
                           {c.cheapest ? ` — ${t(locale, "rfq.cheapest")}` : ""}
                         </td>
                         <td>{formatDinar(BigInt(c.totalCents), intlLocale(locale))}</td>
