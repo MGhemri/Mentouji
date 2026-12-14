@@ -1073,6 +1073,11 @@ export const fr = {
   "home.help": "Aide",
   "home.welcome":
     "Marketplace algérienne de produits locaux, pour les particuliers, les entreprises et les vendeurs.",
+  "catalog.from": "À partir de",
+  "catalog.all": "Toutes les catégories",
+  "home.discover": "Découvrir",
+  "home.footer.terms":
+    "Mentouji est une marketplace : les produits sont vendus par des producteurs et vendeurs indépendants.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

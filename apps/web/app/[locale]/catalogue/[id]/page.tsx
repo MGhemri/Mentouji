@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatDinar, toCentimes } from "@mentouji/domain";
-import { intlLocale, isLocale, t, otherLocale } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { intlLocale, isLocale, t } from "@mentouji/i18n";
 import { setItem } from "../../panier/actions";
 import { askQuestion, submitReview } from "./actions";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
@@ -71,17 +70,6 @@ export default async function Produit({
   const description = locale === "ar" && p.description_ar ? p.description_ar : p.description_fr;
   return (
     <main>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "var(--space-4)",
-        }}
-      >
-        <BrandLogo logo="public" locale={locale} width={160} />
-        <LocaleSwitch locale={locale} href={`/${otherLocale(locale)}/catalogue/${id}`} />
-      </header>
       <h1 className="mj-title">{name}</h1>
       {p.origin ? <p>{p.origin}</p> : null}
       {description ? <p>{description}</p> : null}

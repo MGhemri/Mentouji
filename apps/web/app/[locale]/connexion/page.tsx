@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { isLocale, t, otherLocale } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { isLocale, t } from "@mentouji/i18n";
 import { login, reset } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -27,18 +26,7 @@ export default async function Connexion({
   const { erreur, envoye } = await searchParams;
   const errorKey = erreur ? ERRORS[erreur] : undefined;
   return (
-    <main style={{ maxInlineSize: "28rem" }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "var(--space-4)",
-        }}
-      >
-        <BrandLogo logo="public" locale={locale} width={160} />
-        <LocaleSwitch locale={locale} href={`/${otherLocale(locale)}/connexion`} />
-      </header>
+    <main className="w-auth">
       <h1 className="mj-title">{t(locale, "auth.login.title")}</h1>
       {errorKey ? <p role="alert">{t(locale, errorKey)}</p> : null}
       {envoye ? <p role="status">{t(locale, "auth.reset.sent")}</p> : null}

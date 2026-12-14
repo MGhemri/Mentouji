@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { isLocale, t, otherLocale, type MessageKey } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { isLocale, t, type MessageKey } from "@mentouji/i18n";
 import { signUp } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -26,18 +25,7 @@ export default async function Inscription({
   const chosen = (TYPES as readonly string[]).includes(type ?? "") ? String(type) : "BUYER";
   const errorKey = erreur ? ERRORS[erreur] : undefined;
   return (
-    <main style={{ maxInlineSize: "28rem" }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "var(--space-4)",
-        }}
-      >
-        <BrandLogo logo="public" locale={locale} width={160} />
-        <LocaleSwitch locale={locale} href={`/${otherLocale(locale)}/inscription`} />
-      </header>
+    <main className="w-auth">
       <h1 className="mj-title">{t(locale, "auth.signup.title")}</h1>
       {envoye ? (
         <section role="status">

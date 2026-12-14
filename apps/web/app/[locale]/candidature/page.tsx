@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { isLocale, t, otherLocale } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { apply } from "./actions";
@@ -23,17 +22,6 @@ export default async function Candidature({
   const { erreur } = await searchParams;
   return (
     <main style={{ maxInlineSize: "32rem" }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "var(--space-4)",
-        }}
-      >
-        <BrandLogo logo="public" locale={locale} width={160} />
-        <LocaleSwitch locale={locale} href={`/${otherLocale(locale)}/candidature`} />
-      </header>
       <h1 className="mj-title">{t(locale, "application.title")}</h1>
       {erreur ? <p role="alert">{t(locale, "application.error")}</p> : null}
       <form action={apply} style={{ display: "grid", gap: "var(--space-3)" }}>
