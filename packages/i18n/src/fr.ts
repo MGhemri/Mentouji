@@ -1049,6 +1049,35 @@ export const fr = {
   "shop.geo.error":
     "Référentiel géographique indisponible. Vérifiez votre connexion puis réessayez.",
   "cart.reorder.more": "Liste limitée aux 30 premières lignes ; le total ci-dessus est complet.",
+  "auth.signup.title": "Créer un compte",
+  "auth.signup.link": "Créer un compte",
+  "auth.signup.have": "J'ai déjà un compte : me connecter",
+  "auth.signup.type": "Je m'inscris en tant que",
+  "auth.signup.type.BUYER": "Particulier (acheteur)",
+  "auth.signup.type.BUSINESS": "Entreprise (Mentouji Business)",
+  "auth.signup.type.SELLER": "Vendeur professionnel (Mentouji Pro)",
+  "auth.signup.name": "Votre nom",
+  "auth.signup.hint":
+    "Au moins 10 caractères pour le mot de passe. Un e-mail de confirmation vous sera envoyé.",
+  "auth.signup.submit": "Créer mon compte",
+  "auth.signup.sent":
+    "Si l'adresse est valide, un e-mail de confirmation vient d'être envoyé. Ouvrez le lien qu'il contient pour activer votre compte.",
+  "auth.signup.sent.pro":
+    "Après confirmation, connectez-vous puis déposez votre candidature (nom de la structure, documents) depuis Mon compte. Un compte professionnel n'est actif qu'après validation par notre équipe.",
+  "auth.signup.error.invalid": "Inscription impossible : vérifiez vos informations.",
+  "auth.signup.error.weak":
+    "Mot de passe trop faible : choisissez-en un plus long et moins courant.",
+  "home.seller": "Espace vendeur",
+  "home.pro": "Catalogue professionnel",
+  "home.quotes": "Appels d'offres",
+  "home.help": "Aide",
+  "home.welcome":
+    "Marketplace algérienne de produits locaux, pour les particuliers, les entreprises et les vendeurs.",
+  "catalog.from": "À partir de",
+  "catalog.all": "Toutes les catégories",
+  "home.discover": "Découvrir",
+  "home.footer.terms":
+    "Mentouji est une marketplace : les produits sont vendus par des producteurs et vendeurs indépendants.",
   "experience.public": "Mentouji",
   "experience.pro": "Mentouji Pro",
   "experience.business": "Mentouji Business",

@@ -4,6 +4,9 @@ import { LOCALES, direction, isLocale, t } from "@mentouji/i18n";
 import "@mentouji/design-tokens/tokens.css";
 import "@mentouji/ui/fonts";
 import "@mentouji/ui/ui.css";
+import "../web.css";
+import { SiteHeader } from "../../components/site-header";
+import { SiteFooter } from "../../components/site-footer";
 
 export const generateStaticParams = () => LOCALES.map((locale) => ({ locale }));
 export const dynamicParams = false;
@@ -32,9 +35,11 @@ export default async function LocaleLayout({
       <body
         className="mj-root"
         dir={direction(locale)}
-        style={{ margin: 0, padding: "var(--space-6)", minBlockSize: "100vh" }}
+        style={{ margin: 0, minBlockSize: "100vh" }}
       >
-        {children}
+        <SiteHeader locale={locale} />
+        <div className="w-page">{children}</div>
+        <SiteFooter locale={locale} />
       </body>
     </html>
   );

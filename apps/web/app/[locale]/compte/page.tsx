@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { isLocale, t, otherLocale } from "@mentouji/i18n";
-import { BrandLogo, LocaleSwitch } from "@mentouji/ui";
+import { isLocale, t } from "@mentouji/i18n";
 import { guard, resolveSession } from "@mentouji/auth-ssr";
 import { readPublicEnv, serverSupabaseFromRequest } from "@mentouji/auth-ssr/next";
 import { submitDossier } from "../candidature/actions";
@@ -56,17 +55,6 @@ export default async function Compte({
   const kinds = ["identity", "registration", "tax", "health", "insurance", "other"];
   return (
     <main style={{ maxInlineSize: "32rem" }}>
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "var(--space-4)",
-        }}
-      >
-        <BrandLogo logo="public" locale={locale} width={160} />
-        <LocaleSwitch locale={locale} href={`/${otherLocale(locale)}/compte`} />
-      </header>
       <h1 className="mj-title">{t(locale, "account.title")}</h1>
       <dl>
         <dt>{t(locale, "auth.field.email")}</dt>
