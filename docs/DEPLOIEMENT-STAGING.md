@@ -68,7 +68,7 @@ export MENTOUJI_SEED_TARGET=staging
 export SUPABASE_URL=https://api-dev.mentouji.com
 export SERVICE_ROLE_KEY=…        # clé service_role de la préprod (jamais dans le dépôt)
 export DATABASE_URL='postgres://…@localhost/…'   # base LOCALE du VPS
-export SEED_PASSWORD='…'         # mot de passe des 4 comptes de test, 12 caractères minimum
+export SEED_PASSWORD='…'         # mot de passe des 10 comptes de test, 12 caractères minimum
 node scripts/seed-staging.mjs
 ```
 
@@ -77,6 +77,22 @@ node scripts/seed-staging.mjs
 **Rejeu** : la commande est rejouable telle quelle (mêmes identifiants fixes, mises à jour sans doublon, mot de passe des comptes remis à `SEED_PASSWORD`). Après une **remise à zéro** de la base : rejouer les migrations (`mentouji-migrate`), puis relancer la même commande (les comptes sont recréés), puis recréer l'administrateur.
 
 **Administrateur** (à part, une seule fois, jamais par ce script) : créer le compte sur le site, puis sur le VPS `select iam.bootstrap_first_admin('<uuid du compte>');` (refuse s'il existe déjà un administrateur actif).
+
+### Comment tester (parcours par rôle)
+
+Tous les comptes ont le **même mot de passe** : la valeur de `SEED_PASSWORD` donnée par le propriétaire (jamais écrite dans le dépôt). Adresses : site `https://dev.mentouji.com`, back-office `https://admin-dev.mentouji.com`.
+
+| Compte (e-mail fictif) | Rôle | Où | Parcours à suivre |
+| --- | --- | --- | --- |
+| *(sans compte)* | visiteur | site | accueil, catalogue, catégories, fiche produit avec photos, avis et questions, page confidentialité, inscription |
+| `acheteur-fictif@example.test` | acheteur particulier | site | panier, commande simulée, mes commandes (5, à tous les états), suivi, avis sur une commande livrée, Mon compte |
+| `entreprise-fictif@example.test` | Business (Restaurant Le Tassili) | site | catalogue pro avec prix par paliers, devis, appel d'offres ouvert avec 2 offres à comparer, commandes B2B |
+| `vendeur1-fictif@example.test` | vendeur Pro (Olea Kabylie et Miellerie des Babors) | site `/vendeur/...` | boutique, produits et visuels, commandes à faire avancer, livraison, réponse à l'appel d'offres |
+| `vendeur2-fictif@example.test` | vendeur Pro (autres boutiques) | site `/vendeur/...` | idem, boutiques d'autres wilayas |
+| `manager-`, `comptable-`, `juriste-`, `support-`, `moderateur-`, `commercial-fictif@example.test` | équipe interne | back-office | tableau de bord, dossiers, modération, facturation, tickets, selon le rôle |
+| administrateur | ADMIN | back-office | créé à part (`iam.bootstrap_first_admin`) |
+
+Notes : les rôles internes exigent la **double authentification** : à la première connexion au back-office, chaque compte enregistre une application d'authentification (TOTP), puis saisit son code. Le jeu active aussi, sur la préproduction seulement, les drapeaux `business.rfq` et `business.quotes` pour pouvoir parcourir appels d'offres et devis ; `payments.online` reste désactivé (paiement simulé uniquement). Les visuels des produits sont des images unies générées par le script (aucune image réelle).
 
 Vérifié : le jeu de données s'applique deux fois sans changer aucun total, le catalogue public le voit sans connexion, l'acheteur et l'entreprise fictifs remplissent un panier, et le script refuse les cibles interdites (`supabase/tests/staging-seed.test.ts`, avec un faux service d'authentification local). **Non exécuté** : sur le vrai service d'authentification et sur le VPS.
 

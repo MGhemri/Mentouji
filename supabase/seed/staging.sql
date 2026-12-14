@@ -209,4 +209,95 @@ begin
 end
 $seed$;
 
+-- Parcours complets : comptes de l'équipe, commandes à tous les états, avis, questions, appel d'offres (fictifs).
+do $parcours$
+declare
+  v1 uuid; v2 uuid; ach uuid; biz uuid; uid_ uuid; r record;
+  wil text := (select name_fr from public.wilayas where code = '16');
+begin
+  select id into v1 from auth.users where email = 'vendeur1-fictif@example.test';
+  select id into v2 from auth.users where email = 'vendeur2-fictif@example.test';
+  select id into ach from auth.users where email = 'acheteur-fictif@example.test';
+  select id into biz from auth.users where email = 'entreprise-fictif@example.test';
+  if v1 is null or v2 is null or ach is null or biz is null then raise exception 'Comptes de test absents'; end if;
+
+  -- Noms affichés (tous marqués fictifs).
+  update public.profiles p set display_name = n.name
+    from (values ('vendeur1-fictif@example.test', 'Vendeur 1 (fictif)'), ('vendeur2-fictif@example.test', 'Vendeur 2 (fictif)'),
+                 ('acheteur-fictif@example.test', 'Acheteur (fictif)'), ('entreprise-fictif@example.test', 'Entreprise (fictif)'),
+                 ('manager-fictif@example.test', 'Gestionnaire (fictif)'), ('comptable-fictif@example.test', 'Comptable (fictif)'),
+                 ('juriste-fictif@example.test', 'Juriste (fictif)'), ('support-fictif@example.test', 'Support (fictif)'),
+                 ('moderateur-fictif@example.test', 'Modérateur (fictif)'), ('commercial-fictif@example.test', 'Commercial (fictif)')) as n(email, name)
+    join auth.users u on u.email = n.email where p.id = u.id;
+
+  -- Équipe interne de test : un compte par rôle (l'administrateur est créé à part). Ces rôles exigent la double authentification :
+  -- chaque compte enregistre son authentificateur à la première connexion au back-office.
+  for r in select * from (values ('manager-fictif@example.test', 'MANAGER'), ('comptable-fictif@example.test', 'COMPTABLE'),
+                                 ('juriste-fictif@example.test', 'JURISTE'), ('support-fictif@example.test', 'SUPPORT'),
+                                 ('moderateur-fictif@example.test', 'MODERATEUR'), ('commercial-fictif@example.test', 'COMMERCIAL')) as s(email, role) loop
+    select id into uid_ from auth.users where email = r.email;
+    if uid_ is null then raise exception 'Compte absent : %', r.email; end if;
+    insert into public.role_assignments (user_id, role, scope_type)
+      select uid_, r.role::public.app_role, 'global'
+      where not exists (select 1 from public.role_assignments where user_id = uid_ and role = r.role::public.app_role and revoked_at is null);
+  end loop;
+
+  -- Adresses de livraison fictives.
+  insert into public.buyer_addresses (id, user_id, label, recipient, line1, city, wilaya)
+    values ('a2000000-0000-4000-8000-000000000001', ach, 'Domicile (fictif)', 'Acheteur Fictif', '12 rue de Test (adresse fictive)', 'Alger centre', wil),
+           ('a2000000-0000-4000-8000-000000000002', biz, 'Restaurant (fictif)', 'Restaurant Le Tassili (fictif)', '5 boulevard de Test (adresse fictive)', 'Alger centre', wil)
+    on conflict (id) do update set label = excluded.label, recipient = excluded.recipient, line1 = excluded.line1, city = excluded.city, wilaya = excluded.wilaya;
+
+  -- Commandes à tous les états (paiement simulé uniquement). Acheteur particulier : 5 commandes ; entreprise : 2.
+  for r in select * from (values
+      (1, ach, 'a2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'paid_simulated', 1, 'e0000000-0000-4000-8000-000000000001', 'HUILE-1L-F', 'Huile d''olive vierge extra (fictif)', 120000, 2),
+      (2, ach, 'a2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002', 'preparing', 3, 'e0000000-0000-4000-8000-000000000003', 'MIEL-500-F', 'Miel de montagne toutes fleurs (fictif)', 220000, 1),
+      (3, ach, 'a2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000003', 'shipped', 5, 'e0000000-0000-4000-8000-000000000005', 'DATTES-1KG-F', 'Dattes Deglet Nour (fictif)', 90000, 3),
+      (4, ach, 'a2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 'delivered', 12, 'e0000000-0000-4000-8000-000000000001', 'HUILE-1L-F', 'Huile d''olive vierge extra (fictif)', 120000, 1),
+      (5, ach, 'a2000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000004', 'delivered', 20, 'e0000000-0000-4000-8000-000000000007', 'RAS-100-F', 'Ras el hanout du M''zab (fictif)', 45000, 2),
+      (6, biz, 'a2000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000003', 'delivered', 15, 'e0000000-0000-4000-8000-000000000006', 'DATTES-5KG-F', 'Dattes Deglet Nour (fictif)', 400000, 2),
+      (7, biz, 'a2000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000002', 'preparing', 2, 'e0000000-0000-4000-8000-000000000004', 'MIEL-C12-F', 'Miel de montagne toutes fleurs (fictif)', 2300000, 1)
+    ) as o(n, buyer, addr, store, status, days, sku, code, pname, price, qty) loop
+    insert into public.orders (id, buyer_id, store_id, status, total_cents, address, created_at)
+      values (('a1000000-0000-4000-8000-00000000000' || r.n)::uuid, r.buyer, r.store::uuid, r.status::public.order_status, r.price * r.qty,
+              (select jsonb_build_object('id', a.id, 'label', a.label, 'recipient', a.recipient, 'line1', a.line1, 'city', a.city, 'wilaya', a.wilaya)
+                 from public.buyer_addresses a where a.id = r.addr::uuid),
+              now() - (r.days || ' days')::interval)
+      on conflict (id) do update set status = excluded.status, total_cents = excluded.total_cents;
+    insert into public.order_items (order_id, sku_id, sku_code, product_name, unit_price_cents, quantity)
+      values (('a1000000-0000-4000-8000-00000000000' || r.n)::uuid, r.sku::uuid, r.code, r.pname, r.price, r.qty)
+      on conflict (order_id, sku_id) do update set quantity = excluded.quantity, unit_price_cents = excluded.unit_price_cents;
+    -- Historique : une ligne par étape atteinte (supprimé puis réécrit, la table est append-only hors rejeu de ce jeu de test).
+    delete from public.order_events where order_id = ('a1000000-0000-4000-8000-00000000000' || r.n)::uuid;
+    insert into public.order_events (order_id, status, actor_id, reason, created_at)
+      select ('a1000000-0000-4000-8000-00000000000' || r.n)::uuid, s.st::public.order_status, case when s.st = 'paid_simulated' then r.buyer else v1 end,
+             case when s.st = 'paid_simulated' then 'paiement simulé' else null end, now() - ((r.days - s.k) || ' days')::interval
+        from (values ('paid_simulated', 0, 1), ('preparing', 1, 2), ('shipped', 2, 3), ('delivered', 3, 4)) as s(st, k, rank)
+       where s.rank <= case r.status when 'paid_simulated' then 1 when 'preparing' then 2 when 'shipped' then 3 else 4 end;
+  end loop;
+
+  -- Avis vérifiés (commandes livrées) et questions-réponses.
+  insert into public.product_reviews (id, product_id, order_id, buyer_id, rating, body)
+    values ('a4000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000004', ach, 5, 'Avis fictif : très bonne huile, livraison rapide.'),
+           ('a4000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000004', 'a1000000-0000-4000-8000-000000000005', ach, 4, 'Avis fictif : mélange parfumé, emballage soigné.'),
+           ('a4000000-0000-4000-8000-000000000003', 'd0000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000006', biz, 5, 'Avis fictif : cartons bien conditionnés, qualité constante.')
+    on conflict (id) do update set rating = excluded.rating, body = excluded.body;
+  insert into public.product_questions (id, product_id, asker_id, question, answer, answered_at)
+    values ('a5000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', ach, 'Question fictive : l''huile est-elle de la dernière récolte ?', 'Réponse fictive : oui, pressée à froid cette saison.', now() - interval '3 days'),
+           ('a5000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000002', ach, 'Question fictive : le pot de 500 g contient-il du sucre ajouté ?', null, null)
+    on conflict (id) do update set question = excluded.question, answer = excluded.answer, answered_at = excluded.answered_at;
+
+  -- Appels d'offres et devis : fonctionnalités activées sur la préproduction pour pouvoir les parcourir (réglage de test).
+  update public.feature_flags set enabled = true, updated_at = now() where flag in ('business.rfq', 'business.quotes');
+  insert into public.rfqs (id, buyer_org_id, requested_by, title, details, quantity, unit, deadline, status)
+    values ('a3000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000010', biz, 'Huile d''olive en vrac (fictif)',
+            'Appel d''offres fictif de test : 100 litres, livraison à Alger.', 100, 'L', now() + interval '14 days', 'open')
+    on conflict (id) do update set title = excluded.title, details = excluded.details, deadline = excluded.deadline;
+  insert into public.rfq_responses (id, rfq_id, store_id, unit_price_cents, lead_time_days, note, responded_by)
+    values ('a3100000-0000-4000-8000-000000000001', 'a3000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001', 95000, 5, 'Offre fictive (valeur de test).', v1),
+           ('a3100000-0000-4000-8000-000000000002', 'a3000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000002', 105000, 3, 'Offre fictive (valeur de test).', v2)
+    on conflict (id) do update set unit_price_cents = excluded.unit_price_cents, lead_time_days = excluded.lead_time_days;
+end
+$parcours$;
+
 commit;

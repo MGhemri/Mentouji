@@ -171,3 +171,5 @@ Branche `claude/issue-13-pr6-origin-geo` (base : PR #20). Web `/vendeur/boutique
 
 `supabase/seed/staging.sql` (idempotent) et `scripts/seed-staging.mjs` (garde-fous : drapeau `staging`, API `api-dev.mentouji.com`, base locale, mot de passe par l'environnement) remplissent la préproduction de données **fictives** (4 boutiques, 5 produits, offres publiques et Business, livraison, 4 comptes de test). Procédure et rejeu : `docs/DEPLOIEMENT-STAGING.md`. Test : `supabase/tests/staging-seed.test.ts`. **Non exécuté** sur le VPS ni sur le vrai service d'authentification.
 
+
+Données de test étendues (14/12) : en plus du catalogue, `supabase/seed/staging.sql` charge des commandes à tous les états (acheteur : 5, entreprise : 2), des avis vérifiés, des questions-réponses, un appel d'offres ouvert avec deux offres, six comptes de l'équipe interne (un par rôle, sans administrateur) et le script envoie 3 visuels fictifs par produit vers le stockage. Tableau « Comment tester » dans `docs/DEPLOIEMENT-STAGING.md`. **Non exécuté** sur le VPS ni sur le vrai service de stockage.

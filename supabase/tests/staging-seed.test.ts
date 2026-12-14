@@ -12,6 +12,12 @@ const EMAILS = [
   "vendeur2-fictif@example.test",
   "acheteur-fictif@example.test",
   "entreprise-fictif@example.test",
+  "manager-fictif@example.test",
+  "comptable-fictif@example.test",
+  "juriste-fictif@example.test",
+  "support-fictif@example.test",
+  "moderateur-fictif@example.test",
+  "commercial-fictif@example.test",
 ];
 let db: Db;
 const ids: Record<string, string> = {};
@@ -29,6 +35,48 @@ beforeAll(async () => {
 afterAll(async () => db.drop());
 
 describe("données de test de préproduction", () => {
+  it("parcours complets : commandes à tous les états, avis, questions, appel d'offres, un compte par rôle interne", async () => {
+    const statuses = (
+      await db.admin.query("select distinct status from orders order by status")
+    ).rows.map((r) => r.status);
+    expect([...statuses].sort()).toEqual(["delivered", "paid_simulated", "preparing", "shipped"]);
+    expect(await count("select count(*) n from orders where payment_mode <> 'simulated'")).toBe(0);
+    // Une ligne d'historique par étape atteinte.
+    expect(await count("select count(*) n from order_events")).toBe(1 + 2 + 3 + 4 + 4 + 4 + 2);
+    expect(await count("select count(*) n from product_reviews")).toBe(3);
+    expect(await count("select count(*) n from product_questions where answer is null")).toBe(1);
+    expect(await count("select count(*) n from rfqs where status = 'open'")).toBe(1);
+    const roles = (
+      await db.admin.query(
+        "select distinct role::text r from role_assignments where revoked_at is null order by 1",
+      )
+    ).rows.map((r) => r.r);
+    for (const r of [
+      "BUYER",
+      "BUSINESS_BUYER",
+      "SELLER",
+      "MANAGER",
+      "COMPTABLE",
+      "JURISTE",
+      "SUPPORT",
+      "MODERATEUR",
+      "COMMERCIAL",
+    ])
+      expect(roles).toContain(r);
+    expect(roles).not.toContain("ADMIN"); // l'administrateur est créé à part (bootstrap_first_admin)
+  });
+  it("l'acheteur voit ses commandes, pas celles de l'entreprise ; le vendeur voit celles de sa boutique", async () => {
+    const mine = await as(db, ids["acheteur-fictif@example.test"]!, async (q) =>
+      Number((await q<{ n: string }>("select count(*) n from orders"))[0]!.n),
+    );
+    expect(mine).toBe(5);
+    const countOrders = (id: string) =>
+      as(db, id, async (q) =>
+        Number((await q<{ n: string }>("select count(*) n from orders"))[0]!.n),
+      );
+    expect(await countOrders(ids["vendeur2-fictif@example.test"]!)).toBeGreaterThan(0);
+    expect(await countOrders(ids["entreprise-fictif@example.test"]!)).toBe(2);
+  });
   it("rejouable sans doublon : un second passage ne change aucun total", async () => {
     const totals = async () => [
       await count("select count(*) n from categories"),
@@ -38,6 +86,10 @@ describe("données de test de préproduction", () => {
       await count("select count(*) n from stock_lots"),
       await count("select count(*) n from delivery_prices"),
       await count("select count(*) n from role_assignments"),
+      await count("select count(*) n from orders"),
+      await count("select count(*) n from order_events"),
+      await count("select count(*) n from product_reviews"),
+      await count("select count(*) n from rfq_responses"),
       await count("select count(*) n from memberships"),
       await count("select count(*) n from config_rule_versions where rule_key='stock.reservation'"),
     ];
@@ -136,12 +188,18 @@ describe("script scripts/seed-staging.mjs : garde-fous et exécution", () => {
   });
   it("sur cible autorisée : crée les comptes via l'API d'administration puis charge les données, sans afficher le mot de passe", async () => {
     const target = await createDb();
+    const uploads: string[] = [];
     const server = createServer(async (req, res) => {
       const body = await new Promise<string>((ok) => {
         let s = "";
         req.on("data", (c) => (s += c));
         req.on("end", () => ok(s));
       });
+      if (req.url?.startsWith("/storage/v1/")) {
+        uploads.push(req.url);
+        res.writeHead(200, { "content-type": "application/json" }).end("{}");
+        return;
+      }
       const { email } = JSON.parse(body) as { email: string };
       await target.admin.query("insert into auth.users (email) values ($1)", [email]);
       res.writeHead(200, { "content-type": "application/json" }).end("{}");
@@ -159,6 +217,14 @@ describe("script scripts/seed-staging.mjs : garde-fous et exécution", () => {
       expect(Number((await target.admin.query("select count(*) n from products")).rows[0].n)).toBe(
         5,
       );
+      // Visuels fictifs : 3 par produit, envoyés au stockage puis enregistrés avec leur taille réelle.
+      expect(uploads).toHaveLength(15);
+      expect(
+        Number(
+          (await target.admin.query("select count(*) n from product_photos where size_bytes > 100"))
+            .rows[0].n,
+        ),
+      ).toBe(15);
     } finally {
       server.close();
       await target.drop();

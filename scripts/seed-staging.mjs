@@ -15,6 +15,7 @@
  * rejoue supabase/seed/staging.sql (idempotent). L'administrateur est créé à part (iam.bootstrap_first_admin).
  */
 import { spawnSync } from "node:child_process";
+import zlib from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,7 +26,60 @@ export const TEST_EMAILS = [
   "vendeur2-fictif@example.test",
   "acheteur-fictif@example.test",
   "entreprise-fictif@example.test",
+  // Équipe interne de test (l'administrateur est créé à part) : un compte par rôle.
+  "manager-fictif@example.test",
+  "comptable-fictif@example.test",
+  "juriste-fictif@example.test",
+  "support-fictif@example.test",
+  "moderateur-fictif@example.test",
+  "commercial-fictif@example.test",
 ];
+
+// Visuels fictifs : images PNG unies générées ici (aucune image réelle, aucun droit d'auteur), 3 par produit.
+const PRODUCTS = [
+  ["d0000000-0000-4000-8000-000000000001", [0x6b, 0x7a, 0x2c]],
+  ["d0000000-0000-4000-8000-000000000002", [0xd9, 0x95, 0x32]],
+  ["d0000000-0000-4000-8000-000000000003", [0x8a, 0x4b, 0x25]],
+  ["d0000000-0000-4000-8000-000000000004", [0xa6, 0x4b, 0x25]],
+  ["d0000000-0000-4000-8000-000000000005", [0xa5, 0x2d, 0x32]],
+];
+const KINDS = ["main", "label", "extra"];
+export const makePng = ([r, g, b], variant) => {
+  const w = 480;
+  const h = 360;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1);
+    for (let x = 0; x < w; x++) {
+      // Dégradé léger, plus une bande claire différente selon la variante : les trois visuels d'un produit se distinguent.
+      const shade = 1 - (x + y) / (w + h) / 2;
+      const band = Math.abs(y - (60 + variant * 110)) < 24 ? 70 : 0;
+      const o = row + 1 + x * 3;
+      raw[o] = Math.min(255, Math.round(r * shade) + band);
+      raw[o + 1] = Math.min(255, Math.round(g * shade) + band);
+      raw[o + 2] = Math.min(255, Math.round(b * shade) + band);
+    }
+  }
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(td) >>> 0);
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // 8 bits
+  ihdr[9] = 2; // RVB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", zlib.deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+};
 
 /** Retourne la liste des refus (vide si la cible est une préproduction autorisée). */
 export const targetProblems = (env) => {
@@ -119,6 +173,46 @@ const main = async () => {
   if (r.status !== 0) {
     console.error("Le chargement SQL a échoué : rien n'a été validé (transaction annulée).");
     process.exit(r.status ?? 1);
+  }
+  // Visuels : envoi au stockage public « produits », puis enregistrement (taille réelle) ; rejouable (écrase le même chemin).
+  const values = [];
+  for (const [i, [productId, color]] of PRODUCTS.entries()) {
+    for (const [k, kind] of KINDS.entries()) {
+      const id = `d1000000-0000-4000-8000-${String(i * 10 + k + 1).padStart(12, "0")}`;
+      const png = makePng(color, k);
+      const up = await fetch(`${env.SUPABASE_URL}/storage/v1/object/produits/${productId}/${id}`, {
+        method: "POST",
+        headers: {
+          apikey: env.SERVICE_ROLE_KEY,
+          Authorization: `Bearer ${env.SERVICE_ROLE_KEY}`,
+          "Content-Type": "image/png",
+          "x-upsert": "true",
+        },
+        body: png,
+      });
+      if (!up.ok) throw new Error(`Envoi du visuel ${id} refusé (${up.status})`);
+      values.push(`('${id}','${productId}','${kind}',${k},${png.length})`);
+    }
+  }
+  const photos = spawnSync(
+    "psql",
+    [
+      env.DATABASE_URL,
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-q",
+      "-c",
+      `insert into public.product_photos (id, product_id, kind, storage_path, mime_type, size_bytes, position, created_by)
+       select v.id::uuid, v.pid::uuid, v.kind::public.photo_kind, v.pid || '/' || v.id, 'image/png', v.size, v.pos,
+              (select id from auth.users where email = 'vendeur1-fictif@example.test')
+         from (values ${values.join(",")}) as v(id, pid, kind, pos, size)
+       on conflict (id) do update set size_bytes = excluded.size_bytes, kind = excluded.kind, position = excluded.position`,
+    ],
+    { stdio: "inherit" },
+  );
+  if (photos.status !== 0) {
+    console.error("L'enregistrement des visuels a échoué.");
+    process.exit(photos.status ?? 1);
   }
   console.log(
     "Données de test chargées (fictives). Créez l'administrateur à part : iam.bootstrap_first_admin.",
