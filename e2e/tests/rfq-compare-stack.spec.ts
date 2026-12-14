@@ -120,12 +120,16 @@ test("appel d'offres : publication -> deux offres -> comparatif -> offre retenue
   await buyerPage.fill('input[name="deadline"]', deadline);
   await buyerPage.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(rfqCard(buyerPage)).toBeVisible();
-  // une seule offre n'affiche pas encore de comparatif
-  await expect(buyerPage.getByTestId("rfq-compare")).toHaveCount(0);
+  await expect(rfqCard(buyerPage).getByTestId("rfq-compare")).toHaveCount(0);
 
   // 2. deux vendeurs répondent : A moins cher mais plus lent, B plus cher mais plus rapide
   await login(aPage, sellerAEmail);
   await respond(aPage, STORE_A, "900,00", "7");
+  // Une offre visible ne suffit pas à afficher le comparatif.
+  await buyerPage.reload();
+  await expect(rfqCard(buyerPage).locator("ul")).toContainText(STORE_A);
+  await expect(rfqCard(buyerPage).getByTestId("rfq-compare")).toHaveCount(0);
+
   await login(bPage, sellerBEmail);
   await respond(bPage, STORE_B, "1000,00", "2");
 
@@ -135,11 +139,11 @@ test("appel d'offres : publication -> deux offres -> comparatif -> offre retenue
   const offersB = rfqCard(bPage).locator("ul");
   await expect(offersB).toContainText(STORE_B);
   await expect(offersB).not.toContainText(STORE_A);
-  await expect(bPage.getByTestId("rfq-compare")).toHaveCount(0);
+  await expect(rfqCard(bPage).getByTestId("rfq-compare")).toHaveCount(0);
 
   // 4. l'acheteur voit le comparatif : moins cher / plus rapide, totaux calculés
   await buyerPage.goto(`${BASE}/fr/appels-offres`);
-  const rows = buyerPage.getByTestId("rfq-compare").locator("tbody tr");
+  const rows = rfqCard(buyerPage).getByTestId("rfq-compare").locator("tbody tr");
   await expect(rows).toHaveCount(2);
   const rowA = rows.filter({ hasText: STORE_A });
   const rowB = rows.filter({ hasText: STORE_B });
