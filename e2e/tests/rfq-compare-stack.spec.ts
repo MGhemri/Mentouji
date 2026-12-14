@@ -53,7 +53,12 @@ const respond = async (page: Page, store: string, price: string, lead: string) =
   await card.locator('select[name="store"]').selectOption({ label: store });
   await card.locator('input[name="price"]').fill(price);
   await card.locator('input[name="lead"]').fill(lead);
+  // signal explicite de fin : la réponse de l'action serveur n'arrive qu'une fois l'offre enregistrée
+  const saved = page.waitForResponse(
+    (res) => res.request().method() === "POST" && res.url().includes("/appels-offres"),
+  );
   await card.getByRole("button", { name: "Envoyer l'offre" }).click();
+  expect((await saved).status()).toBeLessThan(400);
   await expect(page).toHaveURL(/\/fr\/appels-offres$/);
 };
 
