@@ -171,7 +171,7 @@ import AxeBuilder from "@axe-core/playwright";
 for (const app of APPS) {
   for (const locale of ["fr", "ar"] as const) {
     const paths = ["", "/connexion", "/etats/error", "/etats/forbidden"];
-    if (app.name === "web") paths.push("/catalogue"); // catalogue public : état « indisponible » sans configuration
+    if (app.name === "web") paths.push("/catalogue", "/confidentialite"); // catalogue public : état « indisponible » sans configuration
     for (const path of paths) {
       test(`${app.name} ${locale}${path || "/"} : axe-core sans violation critique/sérieuse`, async ({
         page,
@@ -187,4 +187,21 @@ for (const app of APPS) {
       });
     }
   }
+}
+
+// Politique de confidentialité : publique (sans connexion), dans les deux langues, exigée pour la fiche des stores.
+for (const [locale, title] of [
+  ["fr", "Politique de confidentialité"],
+  ["ar", "سياسة الخصوصية"],
+] as const) {
+  test(`web ${locale}/confidentialite : page publique avec titre et lien dans le pied de page`, async ({
+    page,
+    request,
+  }) => {
+    const r = await request.get(`${APPS[0]!.base}/${locale}/confidentialite`);
+    expect(r.status()).toBe(200);
+    await page.goto(`${APPS[0]!.base}/${locale}/confidentialite`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await expect(page.locator("footer a[href$='/confidentialite']")).toBeVisible();
+  });
 }
