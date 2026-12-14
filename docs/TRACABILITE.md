@@ -43,8 +43,8 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 | Exigence | Statut | Implémentation | Tests | Reste |
 |---|---|---|---|---|
-| B2B-01 | Partiel | organisation BUSINESS, rôle BUSINESS_BUYER, dossier, expérience Business, `supabase/migrations/20261210000018_quotes.sql` (demande, offre versionnée immuable, acceptation atomique idempotente créant la commande au prix négocié, drapeau `business.quotes`) | `supabase/tests/business.test.ts`, `supabase/tests/quotes.test.ts` (dont devis multi-lignes), `e2e/tests/quotes-stack.spec.ts` (navigateur, pile réelle, CI), `packages/domain/src/b2b.test.ts` | `apps/web/app/[locale]/devis/page.tsx` et `apps/web/app/[locale]/vendeur/devis/page.tsx` (écrans web, jusqu'à 3 lignes par demande), écrans mobile, facturation, catalogue professionnel dédié (E4) |
-| B2B-02, B2B-03 | Partiel (base) | `packages/domain/src/b2b.ts` (contrats), `supabase/migrations/20261210000017_b2b_rules.sql` (MOQ, conditionnement, prix dégressifs appliqués au panier et à la commande, visibilité réservée aux professionnels), `apps/web/app/[locale]/vendeur/produits/[id]/page.tsx` (saisie des règles) | `packages/domain/src/b2b.test.ts`, `supabase/tests/b2b-rules.test.ts` | devis versionné, appels d'offres (RFQ), réassort, comparatifs, facturation (E7 / P2) |
+| B2B-01 | Partiel | organisation BUSINESS, rôle BUSINESS_BUYER, dossier, expérience Business, `supabase/migrations/20261210000018_quotes.sql` (demande, offre versionnée immuable, acceptation atomique idempotente créant la commande au prix négocié, drapeau `business.quotes`) | `supabase/tests/business.test.ts`, `supabase/tests/quotes.test.ts` (dont devis multi-lignes), `e2e/tests/quotes-stack.spec.ts` (navigateur, pile réelle, CI), `packages/domain/src/b2b.test.ts` | `apps/web/app/[locale]/devis/page.tsx` et `apps/web/app/[locale]/vendeur/devis/page.tsx` (écrans web, jusqu'à 3 lignes par demande), écrans mobile des devis ; **fait depuis** : catalogue professionnel dédié (`/catalogue-pro`, E4), facturation avec taux B2B par client (migration 0053) |
+| B2B-02, B2B-03 | Partiel (base) | `packages/domain/src/b2b.ts` (contrats), `supabase/migrations/20261210000017_b2b_rules.sql` (MOQ, conditionnement, prix dégressifs appliqués au panier et à la commande, visibilité réservée aux professionnels), `apps/web/app/[locale]/vendeur/produits/[id]/page.tsx` (saisie des règles) | `packages/domain/src/b2b.test.ts`, `supabase/tests/b2b-rules.test.ts` | **fait depuis** : devis versionné, appels d'offres (`supabase/tests/rfq.test.ts`, `/appels-offres`), taux B2B par client (`supabase/tests/b2b-client-terms.test.ts`) ; **reste (E7 / P2)** : réassort, comparatifs ; aucun test navigateur des écrans RFQ à ce jour |
 ## Logistique
 
 | Exigence | Statut | Implémentation | Tests | Reste |
@@ -66,4 +66,22 @@ Tests de référence : `supabase/tests/rbac.test.ts`, `supabase/tests/hardening.
 
 T01, T10, T15 : couverts (`supabase/tests/rbac.test.ts`). T02 et T03 : couverts (`supabase/tests/catalog.test.ts`). T12 : partiel. T04–T09, T11, T13, T14, T16 : non implémentables avant leurs modules (catalogue, commande, ledger, devis).
 
-| PAY-01 à PAY-03 | Partiel (base) | `supabase/migrations/20261210000023_publisher_payments.sql` (informations d'éditeur éditables par l'administration avec audit, modes de paiement par boutique), `apps/backoffice/app/[locale]/editeur/page.tsx` (sans test navigateur), `docs/PAIEMENTS-FACTURATION.md` | `supabase/tests/publisher-payments.test.ts` | écran vendeur, preuves BaridiMob/virement, contrat vendeur, facture mensuelle, suspension (E7), passerelles réelles (autorisation requise) |
+| PAY-01 à PAY-03 | Partiel (base) | `supabase/migrations/20261210000023_publisher_payments.sql` (informations d'éditeur éditables par l'administration avec audit, modes de paiement par boutique), `apps/backoffice/app/[locale]/editeur/page.tsx` (sans test navigateur), `docs/PAIEMENTS-FACTURATION.md` | `supabase/tests/publisher-payments.test.ts` | écran vendeur, **(fait depuis : preuves BaridiMob, contrat vendeur, facture mensuelle, suspension ; le virement a été retiré le 12/12)** ; reste : validation comptable des mentions, passerelles réelles, passerelles réelles (autorisation requise) |
+
+## Issue #13 : état des 11 points (synchronisation documentaire, point 10)
+
+Légende : **Testé** = test automatisé exécuté et vert en CI ou en local (précisé) ; **Partiel** = implémenté mais une partie non exécutée ; **Absent** = non fait. La colonne « État » décrit la branche de la PR, la colonne « Dans main » dit ce qui est réellement fusionné (état au 13/12 : les PR #19 (`94705ca`), #20 (`dac685f`), #21 (`c4b23a5`), #25 (`18c2390`) et #24 (`f8cfcb0`) sont fusionnées ; #22 et les PR #26 à #30 ne le sont pas encore).
+
+| Point | État (sur la PR) | Dans main | Preuve / limite |
+| --- | --- | --- | --- |
+| 01 session mobile chiffrée | Partiel | oui (PR #19, `94705ca`) | tests de la logique de migration et d'effacement (PR #19) ; **SecureStore natif non exécuté** sur appareil |
+| 02 « Réessayer » | Testé (logique) | oui (PR #19, `94705ca`) | relance l'effet ; écran non exercé en connecté (smokes en mode démo) |
+| 03 course du devis de livraison | Testé | oui (PR #19, `94705ca`) | tests de garde asynchrone (PR #19) et `supabase/tests/delivery-checkout.test.ts` |
+| 04 photos | Partiel | oui (PR #21, `c4b23a5`) | `supabase/tests/label-verification.test.ts` (étendu en PR #21) ; activation préprod non faite |
+| 05 géo | Testé | oui (PR #20, `dac685f`) | tests d'adresse géographique (PR #20), `supabase/tests/geo-referential.test.ts` ; sélecteurs web et mobile |
+| 06 recette mobile métier | Absent (protocole) | non (PR #22) | voir `docs/RECETTE-MOBILE.md` ; non exécutée sur appareil |
+| 07 débit glissant | Testé | oui (PR #21, `c4b23a5`) | `supabase/tests/rate-limit.test.ts` (étendu en PR #21) |
+| 08 tâches planifiées | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; `pg_cron` réel non exécuté |
+| 09 notifications | Partiel | oui (PR #21, `c4b23a5`) | tests des tâches et notifications (PR #21) ; aucun canal réel |
+| 10 documentation | Cette mise à jour | non (PR #22) | historique des décisions conservé |
+| 11 organisation des PR | Fait | partiel (#19, #20, #21, #24 et #25 fusionnées) | PR #19 à #22, « Refs #13 » ; fusion décidée par le propriétaire |

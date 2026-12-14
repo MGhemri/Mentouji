@@ -39,7 +39,7 @@ ADR 0001 à 0005 acceptés (fiches et `docs/adr/README.md` à jour). 0002 : rôl
 
 ## Paiements, facturation et retours (décisions du 2026-12-11)
 - Détail et état : `docs/PAIEMENTS-FACTURATION.md`. Éditeur = EURL Pandora Box (RC non délivré) : mentions de facture éditables par l'administration (`/editeur`), sans valeur en dur, auditées (fait, migration 0023).
-- Modes de paiement au choix du vendeur par boutique (base faite) : livraison, CIB, Edahabia, BaridiMob avec preuve, virement. Paiement direct au vendeur. Aucun encaissement réel branché.
+- Modes de paiement au choix du vendeur par boutique (base faite) : livraison, carte CIB / Edahabia (simulée), BaridiMob avec preuve ; le virement a été retiré (décision du 12/12, historique conservé). Paiement direct au vendeur. Aucun encaissement réel branché.
 - À faire (E7) : écran vendeur et preuves de paiement, contrat vendeur, facture mensuelle au vendeur, suspension en cas d'impayé (montants à décider par le propriétaire).
 - Retours : B2C 7 jours, B2B défaut seulement sous 7 jours (migration 0022), brouillons à publier directement (administrateur ou manager, après aperçu), **à faire valider par l'avocat avant l'ouverture** (`docs/CONFIGURATION.md`).
 - Cinq règles de paiement validées (périssable) : choix par produit, acompte optionnel, blocage du paiement à la livraison après N refus, preuve validée au back-office avec annulation automatique à délai réglable, périssable exclu du retour de 7 jours sauf défaut. Détail dans `docs/PAIEMENTS-FACTURATION.md` ; à implémenter ensuite (priorité : indicateur périssable + exclusion des retours, puis surcharge par produit, compteur de refus, délai de preuve).
@@ -133,6 +133,8 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 ## Réassort B2B (13/12)
 
 Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
+
+Réassort mobile (13/12) : bouton « Recommander » sur chaque commande de l'app acheteur (`orderReorder`, test dans `packages/domain/src/mobile-data.test.ts`) ; le résultat indique les lignes remises au panier et le nombre de lignes non reprises. **Non exécuté** : écran connecté.
 
 ## Issue #13, PR 5 (mobile : avis et tickets)
 
