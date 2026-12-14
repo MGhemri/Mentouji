@@ -130,6 +130,11 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 
 `packages/domain/src/rfq-compare.ts` (`compareOffers`, testé dans `rfq-compare.test.ts`) : tri par prix puis délai, total à la quantité demandée sans perte de précision, repères « moins cher » et « plus rapide ». Aucune pondération inventée. Affiché sur `/appels-offres` pour l'acheteur propriétaire lorsqu'il y a au moins deux offres (les offres des boutiques concurrentes restent invisibles les unes des autres : règle de la base inchangée). Non fait : comparatif dans l'app mobile ; test navigateur connecté.
 
+## Parcours navigateur connecté : appel d'offres avec comparatif
+
+- `e2e/tests/rfq-compare-stack.spec.ts` (pile réelle, exécuté seulement en CI avec `E2E_STACK=1`) : un acheteur Business publie un appel d'offres, deux vendeurs répondent (prix et délais différents), l'acheteur voit le comparatif (moins cher / plus rapide, totaux), un vendeur ne voit pas l'offre du concurrent, l'acheteur retient une offre.
+- Données fictives, drapeau `business.rfq` activé seulement par la préparation SQL du test. Non exécuté localement : le résultat n'est connu que par la CI.
+
 ## Réassort B2B (13/12)
 
 Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
