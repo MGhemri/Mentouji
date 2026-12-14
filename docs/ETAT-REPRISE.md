@@ -135,6 +135,10 @@ Incidents et tickets (13/12) : `20261210000047_shipment_incidents.sql` (signalem
 - `e2e/tests/rfq-compare-stack.spec.ts` (pile réelle, exécuté seulement en CI avec `E2E_STACK=1`) : un acheteur Business publie un appel d'offres, deux vendeurs répondent (prix et délais différents), l'acheteur voit le comparatif (moins cher / plus rapide, totaux), un vendeur ne voit pas l'offre du concurrent, l'acheteur retient une offre.
 - Données fictives, drapeau `business.rfq` activé seulement par la préparation SQL du test. Non exécuté localement : le résultat n'est connu que par la CI.
 
+## Réassort B2B (13/12)
+
+Migration 0059 `order_reorder` : remet au panier les lignes d'une commande passée de l'acheteur, via `cart_set_item` (disponibilité, public visé, quantité minimale, conditionnement, règle mono-boutique appliqués aux conditions actuelles) ; une ligne refusée est signalée avec son motif, jamais ajustée en silence ; les prix ne sont pas repris (recalculés). Web : bouton « Recommander » sur `/commandes`. Test : `supabase/tests/order-reorder.test.ts`. Non fait : app mobile ; comparatif des offres.
+
 ## Issue #13, PR 5 (mobile : avis et tickets)
 
 Branche `claude/issue-13-pr5-mobile-reviews`. App acheteur : « Laisser un avis » sur une commande livrée (un avis par produit, note 1 à 5, texte 3 à 1 500 caractères) et « Mes demandes d'aide » dans le profil (ouverture, fil, réponse, clôture). Aucune migration : les fonctions `product_review_submit`, `ticket_open`, `ticket_reply`, `ticket_close` existent déjà et appliquent les droits. Tests : logique de validation et appels dans `packages/domain/src/mobile-data.test.ts`. **Non exécuté** : les écrans connectés (les smokes tournent en mode démo) ; la liaison vers le détail d'une commande depuis un ticket n'est pas faite.
