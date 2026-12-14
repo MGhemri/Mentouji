@@ -1074,7 +1074,8 @@ export const fetchDeliveryQuote = async (
   }
 };
 
-export type GeoItem = { id: string; label: string };
+/** `name` : nom français officiel (valeur conservée dans les profils de boutique). */
+export type GeoItem = { id: string; label: string; name?: string };
 
 /** Référentiel des wilayas (lecture publique) : l'identifiant est le code à deux chiffres. */
 export const fetchWilayas = async (
@@ -1096,6 +1097,7 @@ export const fetchWilayas = async (
       .filter((r) => typeof r.code === "string" && typeof r.name_fr === "string")
       .map((r) => ({
         id: r.code!,
+        name: r.name_fr!,
         label: `${r.code} — ${locale === "ar" && r.name_ar ? r.name_ar : r.name_fr}`,
       }));
   } catch {
@@ -1121,7 +1123,11 @@ export const fetchCommunes = async (
     const rows = (await res.json()) as { id?: string; name_fr?: string; name_ar?: string }[];
     return rows
       .filter((r) => typeof r.id === "string" && typeof r.name_fr === "string")
-      .map((r) => ({ id: r.id!, label: locale === "ar" && r.name_ar ? r.name_ar : r.name_fr! }));
+      .map((r) => ({
+        id: r.id!,
+        name: r.name_fr!,
+        label: locale === "ar" && r.name_ar ? r.name_ar : r.name_fr!,
+      }));
   } catch {
     return null;
   }
@@ -1155,6 +1161,135 @@ export const filterGeo = (items: GeoItem[], term: string, max = 6): GeoItem[] =>
   if (!q) return items.slice(0, max);
   return items.filter((i) => norm(i.label).includes(q)).slice(0, max);
 };
+
+// ---------- Avis vérifiés et tickets de support (acheteur) ----------
+export type OrderProduct = { productId: string; name: string };
+
+/** Produits d'une commande de l'acheteur (RLS : les siennes seulement), pour laisser un avis par produit. */
+export const fetchOrderProducts = async (
+  cfg: Cfg,
+  token: string,
+  orderId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<OrderProduct[] | null> => {
+  try {
+    // Opération serveur contrôlant la propriété : indépendante de la visibilité actuelle du catalogue.
+    const res = await fetchImpl(`${base(cfg.url)}/rest/v1/rpc/order_review_products`, {
+      method: "POST",
+      headers: { ...headers(cfg, token), "content-type": "application/json" },
+      body: JSON.stringify({ p_order: orderId }),
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as { product_id?: unknown; name?: unknown }[];
+    return rows
+      .filter((r) => typeof r.product_id === "string" && typeof r.name === "string")
+      .map((r) => ({ productId: r.product_id as string, name: r.name as string }));
+  } catch {
+    return null;
+  }
+};
+
+export type FeedbackError = "rating" | "body" | "subject";
+/** Mêmes bornes que la base : note de 1 à 5, texte de 3 à 1 500 caractères. */
+export const validateReview = (rating: number, body: string): FeedbackError | null => {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return "rating";
+  const n = body.trim().length;
+  return n < 3 || n > 1500 ? "body" : null;
+};
+/** Mêmes bornes que la base : objet de 3 à 150 caractères, message de 1 à 3 000. */
+export const validateTicket = (subject: string, body: string): FeedbackError | null => {
+  const s = subject.trim().length;
+  if (s < 3 || s > 150) return "subject";
+  const n = body.trim().length;
+  return n < 1 || n > 3000 ? "body" : null;
+};
+
+export const reviewSubmit = (
+  cfg: Cfg,
+  token: string,
+  r: { productId: string; orderId: string; rating: number; body: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> =>
+  rpc(
+    cfg,
+    token,
+    "product_review_submit",
+    { p_product: r.productId, p_order: r.orderId, p_rating: r.rating, p_body: r.body.trim() },
+    fetchImpl,
+  );
+
+export type TicketRow = {
+  id: string;
+  subject: string;
+  status: "open" | "pending" | "closed";
+  updated_at: string;
+};
+export type TicketMessage = { id: number; staff: boolean; body: string; created_at: string };
+
+// Filtre explicite sur le demandeur : un compte du support lit toutes les demandes par RLS, mais « mes demandes » ne sont que les siennes.
+export const fetchMyTickets = async (
+  cfg: Cfg,
+  token: string,
+  userId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<TicketRow[] | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/support_tickets?select=id,subject,status,updated_at&requester_id=eq.${encodeURIComponent(userId)}&order=updated_at.desc&limit=50`,
+      { headers: headers(cfg, token) },
+    );
+    return res.ok ? ((await res.json()) as TicketRow[]) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const fetchTicketMessages = async (
+  cfg: Cfg,
+  token: string,
+  ticketId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<TicketMessage[] | null> => {
+  try {
+    const res = await fetchImpl(
+      `${base(cfg.url)}/rest/v1/ticket_messages?select=id,staff,body,created_at&ticket_id=eq.${encodeURIComponent(ticketId)}&order=id.asc`,
+      { headers: headers(cfg, token) },
+    );
+    return res.ok ? ((await res.json()) as TicketMessage[]) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const ticketOpen = (
+  cfg: Cfg,
+  token: string,
+  t: { subject: string; body: string; orderId?: string | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> =>
+  rpc(
+    cfg,
+    token,
+    "ticket_open",
+    { p_subject: t.subject.trim(), p_body: t.body.trim(), p_order: t.orderId ?? null },
+    fetchImpl,
+  );
+
+export const ticketReply = (
+  cfg: Cfg,
+  token: string,
+  ticketId: string,
+  body: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> =>
+  rpc(cfg, token, "ticket_reply", { p_ticket: ticketId, p_body: body.trim() }, fetchImpl);
+
+export const ticketClose = (
+  cfg: Cfg,
+  token: string,
+  ticketId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RpcResult> => rpc(cfg, token, "ticket_close", { p_ticket: ticketId }, fetchImpl);
 
 export type ReorderResult =
   | { ok: true; added: number; skipped: { sku: string; reason: string }[] }

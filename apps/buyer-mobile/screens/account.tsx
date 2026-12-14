@@ -39,6 +39,7 @@ import {
   Txt,
 } from "@mentouji/ui-native";
 import { CFG, WEB_URL } from "../data";
+import { MyTickets, OrderReview } from "./feedback";
 
 const money = (locale: Locale, cents: number) =>
   formatDinar(toCentimes(String(cents)), intlLocale(locale));
@@ -512,6 +513,9 @@ export const Orders = ({ locale, auth, demo }: { locale: Locale; auth: Auth; dem
                 label={t(locale, "orders.reorder")}
                 onPress={() => void reorder(o.id)}
               />
+              {o.status === "delivered" ? (
+                <OrderReview locale={locale} auth={auth} orderId={o.id} />
+              ) : null}
               {o.status === "awaiting_payment" ? (
                 <PrimaryButton
                   locale={locale}
@@ -585,6 +589,7 @@ export const Profile = ({
       </Card>
     )}
     {!demo && !auth.session ? <LoginForm locale={locale} auth={auth} /> : null}
+    {!demo && auth.session ? <MyTickets locale={locale} auth={auth} /> : null}
     {auth.session ? (
       <PrimaryButton
         locale={locale}
