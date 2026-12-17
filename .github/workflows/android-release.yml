@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Vérifier la présence des secrets de signature
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
