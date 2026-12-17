@@ -76,7 +76,7 @@ jobs:
           OUT=$(keytool -printcert -jarfile "$AAB")
           echo "$OUT" | grep -E "Owner|SHA256" || true
           if echo "$OUT" | grep -qi "Android Debug"; then echo "AAB signé en débogage : refusé"; exit 1; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: aab-${{ inputs.app }}-${{ github.sha }}
           path: apps/${{ inputs.app }}/android/app/build/outputs/bundle/release/*.aab
