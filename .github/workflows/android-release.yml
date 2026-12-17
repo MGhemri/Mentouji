@@ -40,7 +40,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
       - run: pnpm install --frozen-lockfile
       - run: node scripts/sync-brand.mjs
       - run: node scripts/check-mobile-versions.mjs
